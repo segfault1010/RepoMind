@@ -1,0 +1,8 @@
+[project]
+name = "repomind"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "uvicorn[standard]"]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
