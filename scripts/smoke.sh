@@ -5,6 +5,7 @@ for url in 8000/health 3000/api/health; do
   curl -fsS "http://127.0.0.1:$url" | python3 -c 'import sys,json; assert json.load(sys.stdin)["status"]=="ok"'
 done
 echo "Frontend, API and proxy OK"
+curl -fsS http://127.0.0.1:8000/ready; echo
 if [[ -f .local/pgdata/PG_VERSION ]]; then
   export PGPASSWORD="$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)"
   psql -h 127.0.0.1 -U repomind -Atc "select '[1]'::vector <-> '[1]'::vector" | grep -x 0

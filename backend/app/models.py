@@ -1,0 +1,122 @@
+from datetime import datetime
+
+import sqlalchemy as sa
+from pgvector.sqlalchemy import Vector
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
+
+
+def parent(table: str):
+    return mapped_column(sa.ForeignKey(f"{table}.id", ondelete="CASCADE"), index=True)
+
+
+class Repository(Base):
+    __tablename__ = "repositories"
+    owner: Mapped[str]
+    name: Mapped[str]
+    github_url: Mapped[str] = mapped_column(unique=True)
+    default_branch: Mapped[str]
+    active_indexing_run_id: Mapped[int | None]
+    __table_args__ = (
+        sa.UniqueConstraint("owner", "name"),
+        sa.ForeignKeyConstraint(
+            ["id", "active_indexing_run_id"],
+            ["indexing_runs.repository_id", "indexing_runs.id"],
+            name="fk_active_run",
+            use_alter=True,
+        ),
+    )
+
+
+class IndexingRun(Base):
+    __tablename__ = "indexing_runs"
+    repository_id: Mapped[int] = parent("repositories")
+    commit_sha: Mapped[str]
+    status: Mapped[str] = mapped_column(server_default="QUEUED")
+    total_files: Mapped[int] = mapped_column(server_default="0")
+    processed_files: Mapped[int] = mapped_column(server_default="0")
+    total_chunks: Mapped[int] = mapped_column(server_default="0")
+    model_version: Mapped[str | None]
+    error_message: Mapped[str | None]
+    started_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    __table_args__ = (
+        sa.UniqueConstraint("repository_id", "id"),
+        sa.CheckConstraint(
+            "processed_files BETWEEN 0 AND total_files AND total_chunks >= 0"
+        ),
+        sa.CheckConstraint(
+            "status IN ('QUEUED','FETCHING','FETCHED','PARSING','EMBEDDING','READY','FAILED')"
+        ),
+    )
+
+
+class File(Base):
+    __tablename__ = "files"
+    indexing_run_id: Mapped[int] = parent("indexing_runs")
+    path: Mapped[str]
+    language: Mapped[str]
+    content_hash: Mapped[str]
+    line_count: Mapped[int]
+    content: Mapped[str]
+    __table_args__ = (sa.UniqueConstraint("indexing_run_id", "path"),)
+
+
+class CodeChunk(Base):
+    __tablename__ = "code_chunks"
+    file_id: Mapped[int] = parent("files")
+    symbol_name: Mapped[str | None]
+    symbol_type: Mapped[str]
+    start_line: Mapped[int]
+    end_line: Mapped[int]
+    content: Mapped[str]
+    content_hash: Mapped[str]
+    embedding = mapped_column(Vector(384), nullable=True)
+    search_vector = mapped_column(
+        sa.dialects.postgresql.TSVECTOR,
+        sa.Computed(
+            "to_tsvector('simple', coalesce(symbol_name, '') || ' ' || content)",
+            persisted=True,
+        ),
+    )
+    __table_args__ = (sa.CheckConstraint("start_line > 0 AND end_line >= start_line"),)
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    repository_id: Mapped[int] = parent("repositories")
+    title: Mapped[str]
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    conversation_id: Mapped[int] = parent("conversations")
+    role: Mapped[str]
+    content: Mapped[str]
+    model: Mapped[str | None]
+    latency_ms: Mapped[int | None]
+    token_count: Mapped[int | None]
+
+
+class Citation(Base):
+    __tablename__ = "citations"
+    message_id: Mapped[int] = parent("messages")
+    chunk_id: Mapped[int] = parent("code_chunks")
+    commit_sha: Mapped[str]
+    file_path: Mapped[str]
+    start_line: Mapped[int]
+    end_line: Mapped[int]
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    message_id: Mapped[int] = parent("messages")
+    rating: Mapped[int]
+    comment: Mapped[str | None]
+    __table_args__ = (sa.CheckConstraint("rating IN (-1, 1)"),)

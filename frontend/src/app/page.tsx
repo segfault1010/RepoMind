@@ -34,7 +34,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center p-8">
       <p className="font-mono text-xs uppercase tracking-[.18em] text-teal-300">
-        Phase 00 / Local development
+        Phase 01 / Local development
       </p>
       <h1 className="my-6 text-6xl font-semibold tracking-tighter sm:text-8xl">
         RepoMind<span className="text-teal-300">.</span>
