@@ -1,6 +1,6 @@
 export PATH := $(CURDIR)/.local/usr/bin:$(HOME)/.local/share/mise/installs/node/$(shell cat .node-version)/bin:$(PATH)
 
-.PHONY: migrate integration setup infra native native-install native-stop ollama model dev test build smoke
+.PHONY: e2e worker migrate integration setup infra native native-install native-stop ollama model dev test build smoke
 setup:
 	bash scripts/env.sh
 	cd backend && uv sync --locked
@@ -29,6 +29,12 @@ ollama:
 
 model:
 	ollama pull qwen2.5-coder:3b
+
+e2e:
+	cd frontend && npm run test:e2e
+
+worker:
+	cd backend && uv run --locked python -m app.worker
 
 dev:
 	bash scripts/dev.sh

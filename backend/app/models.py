@@ -21,7 +21,7 @@ class Repository(Base):
     owner: Mapped[str]
     name: Mapped[str]
     github_url: Mapped[str] = mapped_column(unique=True)
-    default_branch: Mapped[str]
+    default_branch: Mapped[str | None]
     active_indexing_run_id: Mapped[int | None]
     __table_args__ = (
         sa.UniqueConstraint("owner", "name"),
@@ -37,7 +37,7 @@ class Repository(Base):
 class IndexingRun(Base):
     __tablename__ = "indexing_runs"
     repository_id: Mapped[int] = parent("repositories")
-    commit_sha: Mapped[str]
+    commit_sha: Mapped[str | None]
     status: Mapped[str] = mapped_column(server_default="QUEUED")
     total_files: Mapped[int] = mapped_column(server_default="0")
     processed_files: Mapped[int] = mapped_column(server_default="0")

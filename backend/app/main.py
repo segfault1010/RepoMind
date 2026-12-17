@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
     engine.dispose()
 
 
-app = FastAPI(title="RepoMind", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="RepoMind", version="0.2.0", lifespan=lifespan)
 app.include_router(router)
 
 
@@ -86,7 +86,7 @@ async def trace(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET", "DELETE"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["X-Request-ID"],
     expose_headers=["X-Request-ID"],
 )

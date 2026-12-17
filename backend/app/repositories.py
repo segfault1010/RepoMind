@@ -1,13 +1,16 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .database import get_session
-from .models import Repository
+from .github import parse_url
+from .ingestion import TIMEOUT, fail, imports, ingest
+from .models import File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
 DB = Annotated[Session, Depends(get_session)]
@@ -18,7 +21,7 @@ class RepositoryCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     owner: str = Field(pattern=r"^[a-zA-Z0-9-]{1,39}$")
     name: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,100}$")
-    default_branch: str = Field(min_length=1)
+    default_branch: str | None = Field(default=None, min_length=1)
 
 
 class RepositoryRead(RepositoryCreate):
@@ -64,5 +67,132 @@ def detail(repo: Annotated[Repository, Depends(get_repository)]):
 
 @router.delete("/{id}", status_code=204)
 def delete_repository(db: DB, repo: Annotated[Repository, Depends(get_repository)]):
+    if busy(latest(db, repo.id)):
+        raise HTTPException(409, "Wait for the current import to finish.")
     db.delete(repo)
     db.commit()
+
+
+class ImportRequest(BaseModel):
+    url: str = Field(max_length=256)
+
+
+class ImportAccepted(BaseModel):
+    repository_id: int
+    job_id: str
+    status: str
+
+
+class Progress(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    status: str
+    processed_files: int
+    total_files: int
+    commit_sha: str | None
+    error_message: str | None
+
+
+class FileInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    path: str
+    language: str
+    line_count: int
+    content_hash: str
+
+
+class Source(FileInfo):
+    content: str
+
+
+def latest(db: Session, repo_id: int):
+    return db.scalar(
+        select(IndexingRun)
+        .where(IndexingRun.repository_id == repo_id)
+        .order_by(IndexingRun.id.desc())
+        .limit(1)
+    )
+
+
+def busy(run: IndexingRun | None):
+    return run and run.status in {"QUEUED", "FETCHING", "PARSING", "EMBEDDING"}
+
+
+def expired(run: IndexingRun):
+    return busy(run) and datetime.now(UTC) - (
+        run.started_at or run.created_at
+    ) > timedelta(seconds=TIMEOUT + 60)
+
+
+@router.post("", status_code=202)
+def submit(data: ImportRequest, db: DB) -> ImportAccepted:
+    try:
+        owner, name = parse_url(data.url)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    repo = db.scalar(
+        select(Repository).filter_by(owner=owner, name=name).with_for_update()
+    )
+    if repo is None:
+        repo = create_repository(db, RepositoryCreate(owner=owner, name=name))
+    else:
+        previous = latest(db, repo.id)
+        if previous and expired(previous):
+            previous.status = "FAILED"
+            previous.error_message = "Import timed out."
+            previous.completed_at = datetime.now(UTC)
+        elif previous and previous.status != "FAILED":
+            raise HTTPException(409, "Repository already imported or queued.")
+    rid = repo.id
+    run = IndexingRun(repository_id=rid)
+    db.add(run)
+    db.flush()
+    run_id = run.id
+    db.commit()
+    job_id = f"repomind-{run_id}"
+    try:
+        imports.enqueue(ingest, run_id, job_id=job_id, job_timeout=TIMEOUT, ttl=TIMEOUT)
+    except RedisError as exc:
+        fail(db, run_id, "Queue unavailable. Restore Redis and retry.")
+        raise HTTPException(503, "Import queue unavailable. Retry later.") from exc
+    return ImportAccepted(repository_id=rid, job_id=job_id, status="QUEUED")
+
+
+@router.get("/{id}/status", response_model=Progress)
+def progress(db: DB, id: RepoId):
+    run = latest(db, id)
+    if not run:
+        raise HTTPException(404, "No import found")
+    if expired(run):
+        fail(db, run.id, "Import timed out. Check the worker and retry.")
+        db.refresh(run)
+    return run
+
+
+def snapshot(db: Session, id: int):
+    run = latest(db, id)
+    if not run:
+        raise HTTPException(404, "No import found")
+    if run.status not in {"FETCHED", "READY"}:
+        raise HTTPException(409, "No complete snapshot available.")
+    return run.id
+
+
+@router.get("/{id}/tree", response_model=list[FileInfo])
+def tree(db: DB, id: RepoId):
+    return db.execute(
+        select(File.id, File.path, File.language, File.line_count, File.content_hash)
+        .where(File.indexing_run_id == snapshot(db, id))
+        .order_by(File.path)
+    ).all()
+
+
+@router.get("/{id}/files/{file_id}", response_model=Source)
+def source(db: DB, id: RepoId, file_id: RepoId):
+    file = db.scalar(
+        select(File).filter_by(id=file_id, indexing_run_id=snapshot(db, id))
+    )
+    if file is None:
+        raise HTTPException(404, "File not found")
+    return file

@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     )
     database_url: str
     redis_url: str
+    github_token: str = ""
 
 
 settings = Settings()
