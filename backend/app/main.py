@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
     engine.dispose()
 
 
-app = FastAPI(title="RepoMind", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="RepoMind", version="0.3.0", lifespan=lifespan)
 app.include_router(router)
 
 

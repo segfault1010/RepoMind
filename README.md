@@ -1,8 +1,9 @@
-# RepoMind · Phase 2
+# RepoMind · Phase 3
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
-executing it. Parsing, search and AI chat are planned for later phases.
+executing it. Inspect Python symbols and Markdown sections with exact source
+locations. Embeddings, semantic search and chat are planned for later phases.
 
 ## Try an import
 
@@ -10,6 +11,26 @@ Open the workspace, paste a URL such as `https://github.com/segfault1010/RepoMin
 and choose **Import repository**. The app shows progress while the worker
 fetches files. Select a file to view its source or follow the commit link
 to see the original snapshot. Removal deletes only the local copy.
+
+Select **Full file** above the source to browse named chunks. Each option
+shows its original line range. The token count includes the context that
+will accompany the code when embeddings are generated.
+
+## Upgrade from Phase 2
+
+Stop the previous worker, start your local database and Redis, then run:
+
+```sh
+make setup
+make migrate
+make parse
+make dev
+```
+
+`make parse` processes existing FETCHED snapshots without downloading the
+source again. It skips snapshots already parsed. New imports parse automatically.
+Setup downloads only the [BGE tokenizer](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json)
+for this step. The checksum is verified before use and parsing runs offline.
 
 ## First run
 
@@ -63,9 +84,9 @@ The database role needs permission to create the extension on first use.
 | GET /health | Process liveness |
 | GET /ready | Checks the repository table, vector type and Redis ping. Returns 503 if unavailable. |
 | POST /api/v1/repos | JSON body `{"url":"https://github.com/owner/repo"}`. Returns 202 with repository_id and job_id. |
-| GET /api/v1/repos/{id}/status | Latest run, progress, SHA and any failure reason |
+| GET /api/v1/repos/{id}/status | Latest run, file progress, total_chunks, SHA and any failure reason |
 | GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
-| GET /api/v1/repos/{id}/files/{file_id} | Source and metadata for one file |
+| GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |
 | GET /api/v1/repos | Newest first, with limit (1–100, default 50) and offset (default 0) |
 | GET /api/v1/repos/{id} | Repository metadata or 404 |
 | DELETE /api/v1/repos/{id} | Deletes the repository and associated records. Returns 204 or 404. |
@@ -83,12 +104,12 @@ drop only that test database. Ordinary `make test` skips these live database tes
 
 - The worker resolves the public default branch, reads Git trees and downloads
   eligible blobs. Truncated trees are traversed directory by directory.
-- Imports move through QUEUED, FETCHING and FETCHED. Progress counts candidates
+- Imports move through QUEUED, FETCHING, PARSING and PARSED. Progress counts candidates
   checked. Binary, non-UTF-8, generated, dependency and likely sensitive content
   can be skipped. File filtering is heuristic. Only import public code.
 - Limit of 1,000 eligible files and 25 MB per snapshot. Individual files over
   500 KB are skipped. Symlinks and submodules are excluded. Only complete
-  snapshots are published. A fetched snapshot is not yet a searchable index.
+  snapshots are published. A parsed snapshot is not yet a searchable index.
 - GitHub API limits apply, especially because each file requires a request.
   Set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
   then restart the worker. Never include a token in a repository URL.
@@ -98,6 +119,24 @@ drop only that test database. Ordinary `make test` skips these live database tes
 - Run `make worker` only if starting services individually. Jobs have a
   30-minute queue lifetime and a 30-minute execution limit. A status check
   marks abandoned runs failed after a one-minute grace period.
+
+## Chunk format
+
+- Tree-sitter identifies Python functions, classes, methods, imports and module
+  code. Qualified names retain nesting. Small definitions stay whole and
+  nested symbols also get their own entries, so source ranges may overlap.
+  Large definitions split around child symbols and at statement boundaries.
+- CommonMark sections start at top-level ATX or Setext headings. Heading-like
+  text in fenced code blocks stays in its section. Files with Python syntax
+  errors detected by Tree-sitter use fallback text windows. Empty files
+  remain browsable without creating empty chunks.
+- Each piece uses at most 400 source tokens. The complete BGE input must fit
+  512 tokens including special tokens. Long lines can produce multiple
+  chunks on the same line. Line numbers are one-based and inclusive.
+  `start_char` and `char_count` use zero-based Unicode code points in the
+  original file. SHA-256 covers the unmodified UTF-8 slice.
+- The database publishes the source and its chunks in one transaction.
+  A failed parse leaves no partial results. Embedding columns remain null.
 
 ## Browser tests
 

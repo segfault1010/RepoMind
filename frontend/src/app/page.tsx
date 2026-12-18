@@ -37,10 +37,21 @@ type Progress = {
   commit_sha: string | null;
   processed_files: number;
   total_files: number;
+  total_chunks: number;
   error_message: string | null;
 };
 type Entry = { id: number; path: string; language: string; line_count: number };
-type Source = Entry & { content: string };
+type Chunk = {
+  id: number;
+  symbol_type: string;
+  symbol_name: string | null;
+  start_line: number;
+  end_line: number;
+  start_char: number;
+  char_count: number;
+  token_count: number;
+};
+type Source = Entry & { content: string; chunks?: Chunk[] };
 
 async function request(path: string, options?: RequestInit) {
   const response = await fetch("/api/v1/repos" + path, {
@@ -121,6 +132,53 @@ function Tree({
   );
 }
 
+function SourcePane({ file }: { file: Source }) {
+  const [id, choose] = useState("");
+  const chunks = file.chunks ?? [];
+  const chunk = chunks.find((item) => String(item.id) === id);
+  // PostgreSQL and Python count code points. JavaScript slice uses UTF-16.
+  const text = chunk
+    ? Array.from(file.content)
+        .slice(chunk.start_char, chunk.start_char + chunk.char_count)
+        .join("")
+    : file.content;
+  return (
+    <>
+      {chunks.length > 0 && (
+        <div className="outline-row">
+          <label>
+            <select
+              aria-label="Browse source chunks"
+              value={id}
+              onChange={(event) => choose(event.target.value)}
+            >
+              <option value="">
+                Full file · {chunks.length}{" "}
+                {chunks.length === 1 ? "chunk" : "chunks"}
+              </option>
+              {chunks.map((item, index) => (
+                <option key={item.id} value={item.id}>
+                  {index + 1}. {item.symbol_name || item.symbol_type} · L
+                  {item.start_line}–{item.end_line}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+          {chunk && (
+            <span>
+              {chunk.symbol_type} · {chunk.token_count} tokens
+            </span>
+          )}
+        </div>
+      )}
+      <pre tabIndex={0} key={id}>
+        {text || "Empty file"}
+      </pre>
+    </>
+  );
+}
+
 function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
   const [files, setFiles] = useState<Entry[]>([]);
   const [selected, select] = useState<Entry>();
@@ -189,6 +247,9 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
           <ArrowUpRight />
         </a>
         <span>{files.length} files</span>
+        {progress.total_chunks > 0 && (
+          <span>{progress.total_chunks} chunks</span>
+        )}
       </div>
       <div className="browser">
         <aside>
@@ -203,9 +264,11 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
             <span title={selected?.path}>{selected?.path}</span>
             <small>{shown?.line_count ?? "…"} lines</small>
           </div>
-          <pre tabIndex={0}>
-            {shown ? shown.content || "Empty file" : "Loading source…"}
-          </pre>
+          {shown ? (
+            <SourcePane key={shown.id} file={shown} />
+          ) : (
+            <pre>Loading source…</pre>
+          )}
         </article>
       </div>
     </>
@@ -236,7 +299,7 @@ function Snapshot({
         const data = await api<Progress>("/" + repo.id + "/status");
         if (!active) return;
         setState(data);
-        if (["FETCHED", "READY"].includes(data.status)) {
+        if (["FETCHED", "PARSED", "READY"].includes(data.status)) {
           if (!repo.default_branch) refresh();
         } else if (data.status !== "FAILED") timer = setTimeout(poll, 1000);
       } catch (e) {
@@ -249,7 +312,7 @@ function Snapshot({
       clearTimeout(timer);
     };
   }, [repo.id, repo.default_branch, refresh, attempt]);
-  const done = state && ["FETCHED", "READY"].includes(state.status);
+  const done = state && ["FETCHED", "PARSED", "READY"].includes(state.status);
   const failed = state?.status === "FAILED";
   return (
     <section>
@@ -263,7 +326,11 @@ function Snapshot({
         {done && (
           <span className="badge">
             <Check />
-            Fetched
+            {state.status === "PARSED"
+              ? "Parsed"
+              : state.status === "READY"
+                ? "Ready"
+                : "Fetched"}
           </span>
         )}
         {(done || failed) && (
@@ -305,11 +372,17 @@ function Snapshot({
           <LoaderCircle className="spin" />
           {state?.status === "QUEUED"
             ? "Queued for import"
-            : state?.total_files
-              ? `Checking files · ${state.processed_files} / ${state.total_files}`
-              : "Reading repository…"}
+            : state?.status === "PARSING"
+              ? "Parsing source files…"
+              : state?.total_files
+                ? `Checking files · ${state.processed_files} / ${state.total_files}`
+                : "Reading repository…"}
           <progress
-            value={state?.total_files ? state.processed_files : undefined}
+            value={
+              state?.status !== "PARSING" && state?.total_files
+                ? state.processed_files
+                : undefined
+            }
             max={state?.total_files || 1}
           />
         </div>

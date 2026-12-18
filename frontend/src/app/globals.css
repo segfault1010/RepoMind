@@ -353,3 +353,35 @@ progress {
     font-size: 16px;
   }
 }
+.outline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 18px;
+  background: #10161d;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.outline-row label {
+  min-width: 0;
+  color: var(--accent);
+}
+.outline-row span {
+  white-space: nowrap;
+}
+.outline-row + pre {
+  height: calc(clamp(340px, 51vh, 680px) - 40px);
+}
+@media (max-width: 700px) {
+  .outline-row {
+    padding: 6px 10px;
+    flex-wrap: wrap;
+  }
+  .outline-row label {
+    max-width: 100%;
+  }
+}

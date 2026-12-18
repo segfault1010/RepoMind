@@ -103,3 +103,70 @@ test("retry a failed import without adding a duplicate", async ({ page }) => {
   expect(attempts).toBe(1);
   await expect(page.getByText("1 saved")).toBeVisible();
 });
+
+test("inspect a parsed symbol after Unicode text and return to the full file", async ({
+  page,
+}) => {
+  const repo = {
+    id: 11,
+    owner: "demo",
+    name: "parsed",
+    github_url: "https://github.com/demo/parsed",
+    default_branch: "main",
+  };
+  const file = {
+    id: 27,
+    path: "src/entry.py",
+    language: "python",
+    line_count: 3,
+  };
+  const prefix = "# 🦊\r\n";
+  const code = "def load():\r\n    pass";
+  await page.route(/\/api\/v1\/repos(\?|\/|$)/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: { status: "PARSED", total_chunks: 2, commit_sha: "abc1234" },
+      });
+    if (path.endsWith("/tree")) return route.fulfill({ json: [file] });
+    if (path.endsWith("/files/27"))
+      return route.fulfill({
+        json: {
+          ...file,
+          content: prefix + code,
+          chunks: [
+            {
+              id: 1,
+              symbol_type: "module",
+              symbol_name: null,
+              start_line: 1,
+              end_line: 1,
+              start_char: 0,
+              char_count: 5,
+              token_count: 18,
+            },
+            {
+              id: 2,
+              symbol_type: "function",
+              symbol_name: "load",
+              start_line: 2,
+              end_line: 3,
+              start_char: 5,
+              char_count: code.length,
+              token_count: 25,
+            },
+          ],
+        },
+      });
+    return route.fulfill({ json: [repo] });
+  });
+  await page.goto("/");
+  const picker = page.getByRole("combobox", { name: "Browse source chunks" });
+  await expect(page.getByText("Parsed", { exact: true })).toBeVisible();
+  await picker.selectOption("2");
+  await expect(page.locator("pre")).toHaveText(code);
+  await expect(page.getByText("function · 25 tokens")).toBeVisible();
+  await expect(picker.locator("option:checked")).toContainText("load · L2–3");
+  await picker.selectOption("");
+  await expect(page.locator("pre")).toHaveText(prefix + code);
+});

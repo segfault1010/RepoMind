@@ -8,8 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import ingestion
-from app.models import File, IndexingRun
-from app.repositories import imports
+from app.backfill import backfill
+from app.models import CodeChunk, File, IndexingRun
+from app.repositories import RepositoryCreate, create_repository, imports
 
 BASE = "/api/v1/repos"
 URL = {"url": "https://github.com/Example/demo.git"}
@@ -86,16 +87,53 @@ async def test_pipeline(database, client, monkeypatch):
     assert (await client.get(path + "/tree")).status_code == 409
     fail = False
     assert (await client.post(BASE, json=URL)).json()["repository_id"] == rid
+    # Inject a failure after the first chunk is written. Nothing may be visible.
+    real_chunker = ingestion.chunk_file
+    observed = []
+
+    def broken(path, language, text):
+        if path == "d.py":
+            with Session(database) as db:
+                observed.append(
+                    (
+                        db.get(IndexingRun, enqueue.call_args.args[1]).status,
+                        db.scalar(select(File)),
+                        db.scalar(select(CodeChunk)),
+                    )
+                )
+            raise ValueError("private data")
+        return real_chunker(path, language, text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ingestion, "chunk_file", broken)
+        ingestion.ingest(enqueue.call_args.args[1])
+    assert observed == [("PARSING", None, None)]
+    progress = (await client.get(path + "/status")).json()
+    assert (
+        progress["status"] == "FAILED"
+        and "private data" not in progress["error_message"]
+    )
+    with Session(database) as db:
+        assert db.scalar(select(File)) is None
+        assert db.scalar(select(CodeChunk)) is None
+    assert (await client.post(BASE, json=URL)).status_code == 202
     ingestion.ingest(enqueue.call_args.args[1])
     ingestion.ingest(enqueue.call_args.args[1])
     progress = (await client.get(path + "/status")).json()
-    assert progress["status"] == "FETCHED" and progress["commit_sha"] == "a" * 40
+    assert progress["status"] == "PARSED" and progress["commit_sha"] == "a" * 40
+    assert progress["total_chunks"] == 2
     assert progress["total_files"] == progress["processed_files"] == 2
     files = (await client.get(path + "/tree")).json()
     assert [f["path"] for f in files] == ["c.py", "d.py"]
     assert "content" not in files[0]
     source = f"/files/{files[0]['id']}"
-    assert (await client.get(path + source)).json()["content"] == "pass"
+    data = (await client.get(path + source)).json()
+    assert data["content"] == "pass"
+    (chunk,) = data["chunks"]
+    assert chunk["content_hash"] == files[0]["content_hash"]
+    assert chunk["start_char"] == 0 and chunk["char_count"] == 4
+    assert chunk["start_line"] == chunk["end_line"] == 1
+    assert chunk["symbol_type"] == "module" and 0 < chunk["token_count"] <= 512
     assert (await client.post(BASE, json=URL)).status_code == 409
     other = await client.post(BASE, json={"url": "https://github.com/example/demo2"})
     with Session(database) as db:
@@ -125,3 +163,40 @@ async def test_broker_failure_and_expiry(database, client, monkeypatch):
     ).json()
     assert progress["status"] == "FAILED"
     assert (await client.post(BASE, json=URL)).status_code == 202
+
+
+async def test_backfill(database, client):
+    with Session(database) as db:
+        repo = create_repository(db, RepositoryCreate(owner="a", name="legacy"))
+        rid = repo.id
+        run = IndexingRun(repository_id=rid, status="FETCHED", commit_sha="a" * 40)
+        db.add(run)
+        db.flush()
+        for path, language, text in [
+            ("a.py", "python", "def bad("),
+            ("README.md", "markdown", "# Getting started\n\n## Next steps\n"),
+            ("blank.py", "python", ""),
+        ]:
+            db.add(
+                File(
+                    indexing_run_id=run.id,
+                    path=path,
+                    content=text,
+                    language=language,
+                    content_hash="test",
+                    line_count=len(text.splitlines()),
+                )
+            )
+        db.commit()
+        assert backfill(db) == 1
+        assert backfill(db) == 0
+        assert run.total_chunks == 3
+        assert run.status == "PARSED"
+        chunks = db.scalars(select(CodeChunk).order_by(CodeChunk.id)).all()
+        assert [c.symbol_type for c in chunks] == ["markdown", "markdown", "fallback"]
+        assert all(c.embedding is None for c in chunks)
+    path = f"{BASE}/{rid}"
+    assert (await client.get(path + "/status")).json()["total_chunks"] == 3
+    assert (await client.delete(path)).status_code == 204
+    with Session(database) as db:
+        assert db.scalar(select(CodeChunk)) is None

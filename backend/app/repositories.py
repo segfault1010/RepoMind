@@ -4,13 +4,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
 from redis.exceptions import RedisError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .database import get_session
 from .github import parse_url
 from .ingestion import TIMEOUT, fail, imports, ingest
-from .models import File, IndexingRun, Repository
+from .models import CodeChunk, File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
 DB = Annotated[Session, Depends(get_session)]
@@ -89,6 +89,7 @@ class Progress(BaseModel):
     status: str
     processed_files: int
     total_files: int
+    total_chunks: int
     commit_sha: str | None
     error_message: str | None
 
@@ -102,8 +103,22 @@ class FileInfo(BaseModel):
     content_hash: str
 
 
+class ChunkInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    symbol_type: str
+    symbol_name: str | None
+    start_line: int
+    end_line: int
+    start_char: int
+    char_count: int
+    content_hash: str
+    token_count: int
+
+
 class Source(FileInfo):
     content: str
+    chunks: list[ChunkInfo]
 
 
 def latest(db: Session, repo_id: int):
@@ -174,7 +189,7 @@ def snapshot(db: Session, id: int):
     run = latest(db, id)
     if not run:
         raise HTTPException(404, "No import found")
-    if run.status not in {"FETCHED", "READY"}:
+    if run.status not in {"FETCHED", "PARSED", "READY"}:
         raise HTTPException(409, "No complete snapshot available.")
     return run.id
 
@@ -195,4 +210,27 @@ def source(db: DB, id: RepoId, file_id: RepoId):
     )
     if file is None:
         raise HTTPException(404, "File not found")
-    return file
+    chunks = db.execute(
+        select(
+            CodeChunk.id,
+            CodeChunk.symbol_type,
+            CodeChunk.symbol_name,
+            CodeChunk.start_line,
+            CodeChunk.end_line,
+            CodeChunk.start_char,
+            func.char_length(CodeChunk.content).label("char_count"),
+            CodeChunk.content_hash,
+            CodeChunk.token_count,
+        )
+        .where(
+            CodeChunk.file_id == file.id,
+            CodeChunk.start_char.is_not(None),
+            CodeChunk.token_count.is_not(None),
+        )
+        .order_by(CodeChunk.start_char, CodeChunk.id)
+    ).all()
+    return Source(
+        **FileInfo.model_validate(file).model_dump(),
+        content=file.content,
+        chunks=chunks,
+    )

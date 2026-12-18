@@ -1,15 +1,21 @@
 export PATH := $(CURDIR)/.local/usr/bin:$(HOME)/.local/share/mise/installs/node/$(shell cat .node-version)/bin:$(PATH)
 
-.PHONY: e2e worker migrate integration setup infra native native-install native-stop ollama model dev test build smoke
-setup:
+.PHONY: tokenizer parse e2e worker migrate integration setup infra native native-install native-stop ollama model dev test build smoke
+setup: tokenizer
 	bash scripts/env.sh
 	cd backend && uv sync --locked
 	cd frontend && npm ci
 
+tokenizer:
+	bash scripts/tokenizer.sh
+
+parse: tokenizer
+	cd backend && uv run --locked python -m app.backfill
+
 migrate:
 	cd backend && uv run --locked alembic upgrade head
 
-integration:
+integration: tokenizer
 	cd backend && uv run --locked python -m pytest -q --integration
 
 infra:
@@ -33,13 +39,13 @@ model:
 e2e:
 	cd frontend && npm run test:e2e
 
-worker:
+worker: tokenizer
 	cd backend && uv run --locked python -m app.worker
 
-dev:
+dev: tokenizer
 	bash scripts/dev.sh
 
-test:
+test: tokenizer
 	cd backend && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked python -m pytest -q
 	cd frontend && npm run lint && npx --no-install prettier --check src
 

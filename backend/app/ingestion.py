@@ -1,15 +1,17 @@
 import logging
+from dataclasses import asdict
 from datetime import UTC, datetime
 
 import httpx
 from rq import Queue
 from rq.serializers import JSONSerializer
-from sqlalchemy import update
+from sqlalchemy import insert, update
 from sqlalchemy.orm import Session
 
+from .chunking import chunk_file
 from .database import engine, queue, settings
 from .github import GitHub, ImportFailure
-from .models import File, IndexingRun, Repository
+from .models import CodeChunk, File, IndexingRun, Repository
 
 QUEUE_NAME = "repomind-imports"
 TIMEOUT = 1800
@@ -21,7 +23,10 @@ def fail(db: Session, run_id: int, message: str):
     db.rollback()
     db.execute(
         update(IndexingRun)
-        .where(IndexingRun.id == run_id, IndexingRun.status.in_(["QUEUED", "FETCHING"]))
+        .where(
+            IndexingRun.id == run_id,
+            IndexingRun.status.in_(["QUEUED", "FETCHING", "PARSING"]),
+        )
         .values(status="FAILED", error_message=message, completed_at=datetime.now(UTC))
     )
     db.commit()
@@ -63,10 +68,27 @@ def download(db: Session, run_id: int, client: httpx.Client):
         db.commit()
     if not files:
         raise ImportFailure("No readable, eligible text files were found.")
-    db.add_all(files)
-    run.status = "FETCHED"
-    run.completed_at = datetime.now(UTC)
+    run.status = "PARSING"
     db.commit()
+    db.add_all(files)
+    db.flush()
+    parse_snapshot(db, run, files)
+    db.commit()
+
+
+def parse_snapshot(db: Session, run: IndexingRun, files: list[File]):
+    """Publish the snapshot and all its chunks in a single transaction."""
+    count = 0
+    for source in files:
+        chunks = chunk_file(source.path, source.language, source.content)
+        if chunks:
+            db.execute(
+                insert(CodeChunk), [{"file_id": source.id, **asdict(c)} for c in chunks]
+            )
+            count += len(chunks)
+    run.total_chunks = count
+    run.status = "PARSED"
+    run.completed_at = datetime.now(UTC)
 
 
 def ingest(run_id: int):

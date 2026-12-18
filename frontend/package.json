@@ -6,7 +6,7 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
-    "lint": "eslint src tests playwright.config.ts && tsc --noEmit",
+    "lint": "eslint src tests playwright.config.ts && next typegen && tsc --noEmit",
     "format": "prettier --write src",
     "test:e2e": "playwright test"
   },

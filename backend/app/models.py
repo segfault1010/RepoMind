@@ -52,7 +52,7 @@ class IndexingRun(Base):
             "processed_files BETWEEN 0 AND total_files AND total_chunks >= 0"
         ),
         sa.CheckConstraint(
-            "status IN ('QUEUED','FETCHING','FETCHED','PARSING','EMBEDDING','READY','FAILED')"
+            "status IN ('QUEUED','FETCHING','FETCHED','PARSING','PARSED','EMBEDDING','READY','FAILED')"
         ),
     )
 
@@ -77,6 +77,8 @@ class CodeChunk(Base):
     end_line: Mapped[int]
     content: Mapped[str]
     content_hash: Mapped[str]
+    start_char: Mapped[int | None]
+    token_count: Mapped[int | None]
     embedding = mapped_column(Vector(384), nullable=True)
     search_vector = mapped_column(
         sa.dialects.postgresql.TSVECTOR,
@@ -85,7 +87,13 @@ class CodeChunk(Base):
             persisted=True,
         ),
     )
-    __table_args__ = (sa.CheckConstraint("start_line > 0 AND end_line >= start_line"),)
+    __table_args__ = (
+        sa.CheckConstraint("start_line > 0 AND end_line >= start_line"),
+        sa.CheckConstraint(
+            "start_char >= 0 AND token_count BETWEEN 1 AND 512",
+            name="valid_chunk_bounds",
+        ),
+    )
 
 
 class Conversation(Base):
