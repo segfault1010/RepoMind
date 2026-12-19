@@ -1,9 +1,9 @@
-# RepoMind · Phase 3
+# RepoMind · Phase 4
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
 executing it. Inspect Python symbols and Markdown sections with exact source
-locations. Embeddings, semantic search and chat are planned for later phases.
+locations. Search code and documentation locally using natural language.
 
 ## Try an import
 
@@ -14,9 +14,33 @@ to see the original snapshot. Removal deletes only the local copy.
 
 Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
-will accompany the code when embeddings are generated.
+accompanies the code during embedding.
 
-## Upgrade from Phase 2
+## Semantic search
+
+Once the badge reads **Ready**, try “join strings with a separator” on
+`pallets/markupsafe`. Select a result to open its exact source range. Choose
+**Full file** to read surrounding code. Scores measure cosine similarity. Even an unrelated query can return nearest neighbors.
+
+```sh
+curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"database connection settings","top_k":5}'
+```
+
+Replace `1` with a local repository ID. Queries must contain 1–512 characters
+and fit the 512-token input including the retrieval instruction. `top_k` is
+an integer from 1 to 20 and defaults to 5. An empty index returns `[]`.
+Missing repositories return 404, unavailable or incompatible indexes 409,
+invalid requests 422 and model outages 503.
+
+The worker encodes batches of up to 16 passages with the pinned BGE-small-en-v1.5
+ONNX model on CPU. It normalizes the first token's 384-dimensional vector and
+stores it in pgvector. Only queries get the BGE retrieval instruction. Search
+uses exact cosine distance within the active run, breaking ties by chunk ID.
+The scan cost grows with snapshot size. No external inference service is used.
+
+## Upgrade from Phase 2 or 3
 
 Stop the previous worker, start your local database and Redis, then run:
 
@@ -24,13 +48,17 @@ Stop the previous worker, start your local database and Redis, then run:
 make setup
 make migrate
 make parse
+make embed
 make dev
 ```
 
 `make parse` processes existing FETCHED snapshots without downloading the
 source again. It skips snapshots already parsed. New imports parse automatically.
-Setup downloads only the [BGE tokenizer](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json)
-for this step. The checksum is verified before use and parsing runs offline.
+`make embed` indexes the latest PARSED snapshot per repository and skips READY
+runs. A failed backfill rolls back that snapshot and can be rerun. Setup caches
+the [tokenizer and ONNX weights](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
+under `.local` (about 134 MB). `make encoder` verifies both SHA-256 checksums.
+If a checksum fails, remove the affected cache file and run `make encoder` again.
 
 ## First run
 
@@ -85,6 +113,7 @@ The database role needs permission to create the extension on first use.
 | GET /ready | Checks the repository table, vector type and Redis ping. Returns 503 if unavailable. |
 | POST /api/v1/repos | JSON body `{"url":"https://github.com/owner/repo"}`. Returns 202 with repository_id and job_id. |
 | GET /api/v1/repos/{id}/status | Latest run, file progress, total_chunks, SHA and any failure reason |
+| POST /api/v1/repos/{id}/search | Ranked chunks with scores, paths, symbols, inclusive line ranges, text and commit SHA |
 | GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
 | GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |
 | GET /api/v1/repos | Newest first, with limit (1–100, default 50) and offset (default 0) |
@@ -104,12 +133,12 @@ drop only that test database. Ordinary `make test` skips these live database tes
 
 - The worker resolves the public default branch, reads Git trees and downloads
   eligible blobs. Truncated trees are traversed directory by directory.
-- Imports move through QUEUED, FETCHING, PARSING and PARSED. Progress counts candidates
+- Imports move through QUEUED, FETCHING, PARSING, EMBEDDING and READY. Progress counts candidates
   checked. Binary, non-UTF-8, generated, dependency and likely sensitive content
   can be skipped. File filtering is heuristic. Only import public code.
 - Limit of 1,000 eligible files and 25 MB per snapshot. Individual files over
   500 KB are skipped. Symlinks and submodules are excluded. Only complete
-  snapshots are published. A parsed snapshot is not yet a searchable index.
+  snapshots are published. Only READY snapshots are searchable.
 - GitHub API limits apply, especially because each file requires a request.
   Set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
   then restart the worker. Never include a token in a repository URL.
@@ -136,7 +165,7 @@ drop only that test database. Ordinary `make test` skips these live database tes
   `start_char` and `char_count` use zero-based Unicode code points in the
   original file. SHA-256 covers the unmodified UTF-8 slice.
 - The database publishes the source and its chunks in one transaction.
-  A failed parse leaves no partial results. Embedding columns remain null.
+  A failed parse leaves no partial results. Vectors, model revision and the active run pointer are published together after inference succeeds.
 
 ## Browser tests
 

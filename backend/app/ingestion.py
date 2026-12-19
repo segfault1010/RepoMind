@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 import httpx
 from rq import Queue
 from rq.serializers import JSONSerializer
-from sqlalchemy import insert, update
+from sqlalchemy import delete, insert, update
 from sqlalchemy.orm import Session
 
 from .chunking import chunk_file
 from .database import engine, queue, settings
+from .embeddings import publish
 from .github import GitHub, ImportFailure
 from .models import CodeChunk, File, IndexingRun, Repository
 
@@ -19,16 +20,24 @@ imports = Queue(QUEUE_NAME, connection=queue, serializer=JSONSerializer)
 log = logging.getLogger(__name__)
 
 
-def fail(db: Session, run_id: int, message: str):
-    db.rollback()
-    db.execute(
+def discard_failed_run(db: Session, run_id: int, message: str):
+    failed = db.scalar(
         update(IndexingRun)
         .where(
             IndexingRun.id == run_id,
-            IndexingRun.status.in_(["QUEUED", "FETCHING", "PARSING"]),
+            IndexingRun.status.in_(["QUEUED", "FETCHING", "PARSING", "EMBEDDING"]),
         )
         .values(status="FAILED", error_message=message, completed_at=datetime.now(UTC))
+        .returning(IndexingRun.id)
     )
+    if failed is not None:
+        # Only unpublished imports reach this branch. Chunks cascade with files.
+        db.execute(delete(File).where(File.indexing_run_id == failed))
+
+
+def fail(db: Session, run_id: int, message: str):
+    db.rollback()
+    discard_failed_run(db, run_id, message)
     db.commit()
 
 
@@ -73,6 +82,10 @@ def download(db: Session, run_id: int, client: httpx.Client):
     db.add_all(files)
     db.flush()
     parse_snapshot(db, run, files)
+    run.status = "EMBEDDING"
+    run.completed_at = None
+    db.commit()
+    publish(db, run)
     db.commit()
 
 

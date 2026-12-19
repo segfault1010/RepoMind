@@ -7,9 +7,10 @@ from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import embeddings
 from .database import get_session
 from .github import parse_url
-from .ingestion import TIMEOUT, fail, imports, ingest
+from .ingestion import TIMEOUT, discard_failed_run, fail, imports, ingest
 from .models import CodeChunk, File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
@@ -92,6 +93,7 @@ class Progress(BaseModel):
     total_chunks: int
     commit_sha: str | None
     error_message: str | None
+    model_version: str | None
 
 
 class FileInfo(BaseModel):
@@ -154,9 +156,7 @@ def submit(data: ImportRequest, db: DB) -> ImportAccepted:
     else:
         previous = latest(db, repo.id)
         if previous and expired(previous):
-            previous.status = "FAILED"
-            previous.error_message = "Import timed out."
-            previous.completed_at = datetime.now(UTC)
+            discard_failed_run(db, previous.id, "Import timed out.")
         elif previous and previous.status != "FAILED":
             raise HTTPException(409, "Repository already imported or queued.")
     rid = repo.id
@@ -234,3 +234,64 @@ def source(db: DB, id: RepoId, file_id: RepoId):
         content=file.content,
         chunks=chunks,
     )
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    query: str = Field(min_length=1, max_length=512)
+    top_k: int = Field(default=5, ge=1, le=20, strict=True)
+
+
+class Match(BaseModel):
+    chunk_id: int
+    file_id: int
+    path: str
+    symbol_name: str | None
+    symbol_type: str
+    start_line: int
+    end_line: int
+    content: str
+    score: float
+    commit_sha: str
+
+
+@router.post("/{id}/search", response_model=list[Match])
+def search(db: DB, id: RepoId, data: SearchRequest):
+    repo = get_repository(db, id)
+    run = latest(db, id)
+    if (
+        not run
+        or run.id != repo.active_indexing_run_id
+        or run.status != "READY"
+        or run.model_version != embeddings.MODEL
+    ):
+        raise HTTPException(409, "Search index unavailable. Finish indexing first.")
+    try:
+        vector = embeddings.encode([embeddings.PREFIX + data.query])[0]
+    except embeddings.InputTooLong as exc:
+        raise HTTPException(422, "Query exceeds the token limit.") from exc
+    except Exception as exc:
+        raise HTTPException(
+            503, "Search model unavailable. Check the local encoder."
+        ) from exc
+    distance = CodeChunk.embedding.cosine_distance(vector)
+    return db.execute(
+        select(
+            CodeChunk.id.label("chunk_id"),
+            CodeChunk.file_id,
+            File.path,
+            CodeChunk.symbol_name,
+            CodeChunk.symbol_type,
+            CodeChunk.start_line,
+            CodeChunk.end_line,
+            CodeChunk.content,
+            (1 - distance).label("score"),
+            IndexingRun.commit_sha,
+        )
+        .select_from(CodeChunk)
+        .join(File)
+        .join(IndexingRun)
+        .where(File.indexing_run_id == run.id, CodeChunk.embedding.is_not(None))
+        .order_by(distance, CodeChunk.id)
+        .limit(data.top_k)
+    ).all()

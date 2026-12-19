@@ -385,3 +385,49 @@ progress {
     max-width: 100%;
   }
 }
+.semantic {
+  padding: 0 clamp(10px, 2vw, 24px) 16px;
+}
+.semantic form {
+  margin: 0;
+  background: #0a0e13;
+  flex-direction: row;
+  padding: 6px 6px 6px 12px;
+}
+.semantic form button {
+  width: auto;
+  padding: 9px 14px;
+}
+.matches {
+  max-height: 290px;
+  overflow: auto;
+}
+.matches button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.matches button:hover,
+.matches button:focus-visible {
+  background: #18252c;
+}
+.matches strong {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.matches span,
+.matches code {
+  grid-column: 1/-1;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.matches code {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

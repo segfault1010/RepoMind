@@ -170,3 +170,90 @@ test("inspect a parsed symbol after Unicode text and return to the full file", a
   await picker.selectOption("");
   await expect(page.locator("pre")).toHaveText(prefix + code);
 });
+
+test("search recovers from errors and opens the matched file and symbol", async ({
+  page,
+}) => {
+  const repo = {
+    id: 9,
+    name: "search",
+    owner: "demo",
+    default_branch: "main",
+    github_url: "https://github.com/demo/search",
+  };
+  const files = [
+    { id: 4, path: "README.md", language: "markdown", line_count: 1 },
+    { id: 5, path: "src/db.py", language: "python", line_count: 2 },
+  ];
+  const content = "def connect(): pass";
+  const chunk = {
+    id: 11,
+    symbol_type: "function",
+    symbol_name: "connect",
+    start_line: 2,
+    end_line: 2,
+    start_char: 4,
+    char_count: content.length,
+    token_count: 24,
+  };
+  let attempts = 0;
+  await page.route(/\/api\/v1\/repos(\?|\/|$)/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: { status: "READY", total_chunks: 1, commit_sha: "abcdef0" },
+      });
+    if (path.endsWith("/tree")) return route.fulfill({ json: files });
+    if (path.endsWith("/files/4"))
+      return route.fulfill({
+        json: { ...files[0], content: "Read me", chunks: [] },
+      });
+    if (path.endsWith("/files/5"))
+      return route.fulfill({
+        json: { ...files[1], content: "# 🐘\n" + content, chunks: [chunk] },
+      });
+    if (path.endsWith("/9/search")) {
+      expect(route.request().postDataJSON()).toEqual({
+        query: "connect to database",
+      });
+      if (++attempts === 1)
+        return route.fulfill({
+          status: 503,
+          json: { detail: "Search model unavailable." },
+        });
+      if (attempts === 2) return route.fulfill({ json: [] });
+      return route.fulfill({
+        json: [
+          {
+            ...chunk,
+            chunk_id: 11,
+            file_id: 5,
+            path: files[1].path,
+            score: 0.789,
+            content,
+          },
+        ],
+      });
+    }
+    return route.fulfill({ json: [repo] });
+  });
+  await page.goto("/");
+  const input = page.getByLabel("Search repository");
+  const search = page.getByRole("button", { name: "Search", exact: true });
+  await expect(search).toBeDisabled();
+  await input.fill(" connect to database ");
+  await search.click();
+  await expect(page.locator(".semantic").getByRole("alert")).toContainText(
+    "Search model unavailable",
+  );
+  await search.click();
+  await expect(page.getByText("No indexed chunks found.")).toBeVisible();
+  await search.click();
+  await page.getByRole("button", { name: /Cosine 0.789/ }).click();
+  await expect(page.locator("pre")).toHaveText(content);
+  await expect(page.getByLabel("Browse source chunks")).toHaveValue("11");
+  await page.getByRole("button", { name: "db.py", exact: true }).click();
+  await expect(page.locator("pre")).toHaveText("# 🐘\n" + content);
+  await input.clear();
+  await expect(page.locator(".matches button")).toHaveCount(0);
+});

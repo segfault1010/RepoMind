@@ -22,6 +22,7 @@ import {
   LoaderCircle,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
 
@@ -132,8 +133,15 @@ function Tree({
   );
 }
 
-function SourcePane({ file }: { file: Source }) {
-  const [id, choose] = useState("");
+function SourcePane({
+  file,
+  id,
+  choose,
+}: {
+  file: Source;
+  id: string;
+  choose: (value: string) => void;
+}) {
   const chunks = file.chunks ?? [];
   const chunk = chunks.find((item) => String(item.id) === id);
   // PostgreSQL and Python count code points. JavaScript slice uses UTF-16.
@@ -179,7 +187,91 @@ function SourcePane({ file }: { file: Source }) {
   );
 }
 
+type Match = Pick<
+  Chunk,
+  "symbol_name" | "symbol_type" | "start_line" | "end_line"
+> & {
+  chunk_id: number;
+  file_id: number;
+  path: string;
+  score: number;
+  content: string;
+};
+
+function SemanticSearch({
+  repoId,
+  open,
+}: {
+  repoId: number;
+  open: (match: Match) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [matches, setMatches] = useState<Match[]>();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (!query.trim() || pending) return;
+    setPending(true);
+    setError("");
+    setMatches(undefined);
+    try {
+      setMatches(
+        await api<Match[]>(`/${repoId}/search`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: query.trim() }),
+        }),
+      );
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="semantic">
+      <form role="search" onSubmit={search}>
+        <Search />
+        <input
+          aria-label="Search repository"
+          placeholder="Describe the code you need"
+          maxLength={512}
+          value={query}
+          disabled={pending}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setMatches(undefined);
+            setError("");
+          }}
+        />
+        <button disabled={!query.trim() || pending}>
+          {pending ? "Searching…" : "Search"}
+        </button>
+      </form>
+      {error && <div role="alert">{error}</div>}
+      {matches && (
+        <div aria-live="polite" className="matches">
+          {matches.length === 0 && <p>No indexed chunks found.</p>}
+          {matches.map((m) => (
+            <button key={m.chunk_id} onClick={() => open(m)}>
+              <strong>{m.symbol_name || m.symbol_type}</strong>
+              <small>Cosine {m.score.toFixed(3)}</small>
+              <span>
+                {m.path} · L{m.start_line}–{m.end_line}
+              </span>
+              <code>{m.content.slice(0, 180)}</code>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
+  const [chunkId, chooseChunk] = useState("");
+  const viewer = useRef<HTMLElement>(null);
   const [files, setFiles] = useState<Entry[]>([]);
   const [selected, select] = useState<Entry>();
   const [source, setSource] = useState<Source>();
@@ -251,21 +343,47 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
           <span>{progress.total_chunks} chunks</span>
         )}
       </div>
+      {progress.status === "READY" && files.length > 0 && (
+        <SemanticSearch
+          repoId={repo.id}
+          open={(m) => {
+            const file = files.find((f) => f.id === m.file_id);
+            if (file) {
+              select(file);
+              chooseChunk(String(m.chunk_id));
+              viewer.current?.focus();
+              viewer.current?.scrollIntoView({ block: "start" });
+            }
+          }}
+        />
+      )}
       <div className="browser">
         <aside>
           <div className="bar">Files</div>
           <div className="tree">
-            <Tree entries={files} selected={selected?.id} onSelect={select} />
+            <Tree
+              entries={files}
+              selected={selected?.id}
+              onSelect={(file) => {
+                chooseChunk("");
+                select(file);
+              }}
+            />
           </div>
         </aside>
-        <article>
+        <article ref={viewer} tabIndex={-1}>
           <div className="bar">
             <Code2 />
             <span title={selected?.path}>{selected?.path}</span>
             <small>{shown?.line_count ?? "…"} lines</small>
           </div>
           {shown ? (
-            <SourcePane key={shown.id} file={shown} />
+            <SourcePane
+              key={shown.id}
+              file={shown}
+              id={chunkId}
+              choose={chooseChunk}
+            />
           ) : (
             <pre>Loading source…</pre>
           )}
@@ -372,14 +490,18 @@ function Snapshot({
           <LoaderCircle className="spin" />
           {state?.status === "QUEUED"
             ? "Queued for import"
-            : state?.status === "PARSING"
-              ? "Parsing source files…"
-              : state?.total_files
-                ? `Checking files · ${state.processed_files} / ${state.total_files}`
-                : "Reading repository…"}
+            : state?.status === "EMBEDDING"
+              ? "Indexing source for search…"
+              : state?.status === "PARSING"
+                ? "Parsing source files…"
+                : state?.total_files
+                  ? `Checking files · ${state.processed_files} / ${state.total_files}`
+                  : "Reading repository…"}
           <progress
             value={
-              state?.status !== "PARSING" && state?.total_files
+              state?.status !== "PARSING" &&
+              state?.status !== "EMBEDDING" &&
+              state?.total_files
                 ? state.processed_files
                 : undefined
             }
@@ -470,8 +592,8 @@ export default function Home() {
       </header>
       <h1>Repositories</h1>
       <p>
-        Import a public GitHub repository to browse its Python and Markdown
-        files.
+        Import a public GitHub repository to search and browse its Python and
+        Markdown files.
       </p>
       <form
         onSubmit={(e: FormEvent) => {

@@ -117,10 +117,32 @@ async def test_pipeline(database, client, monkeypatch):
         assert db.scalar(select(File)) is None
         assert db.scalar(select(CodeChunk)) is None
     assert (await client.post(BASE, json=URL)).status_code == 202
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            ingestion, "publish", Mock(side_effect=RuntimeError("private data"))
+        )
+        ingestion.ingest(enqueue.call_args.args[1])
+    with Session(database) as db:
+        assert db.scalar(select(File)) is None
+        assert db.scalar(select(CodeChunk)) is None
+    failed = (await client.get(path + "/status")).json()
+    assert (
+        failed["status"] == "FAILED" and "private data" not in failed["error_message"]
+    )
+    assert (
+        await client.post(path + "/search", json={"query": "pass"})
+    ).status_code == 409
+    assert (await client.post(BASE, json=URL)).status_code == 202
     ingestion.ingest(enqueue.call_args.args[1])
     ingestion.ingest(enqueue.call_args.args[1])
     progress = (await client.get(path + "/status")).json()
-    assert progress["status"] == "PARSED" and progress["commit_sha"] == "a" * 40
+    assert progress["status"] == "READY" and progress["commit_sha"] == "a" * 40
+    matches = (
+        (await client.post(path + "/search", json={"query": "pass"}))
+        .raise_for_status()
+        .json()
+    )
+    assert len(matches) == 2
     assert progress["total_chunks"] == 2
     assert progress["total_files"] == progress["processed_files"] == 2
     files = (await client.get(path + "/tree")).json()

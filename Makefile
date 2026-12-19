@@ -1,10 +1,16 @@
 export PATH := $(CURDIR)/.local/usr/bin:$(HOME)/.local/share/mise/installs/node/$(shell cat .node-version)/bin:$(PATH)
 
-.PHONY: tokenizer parse e2e worker migrate integration setup infra native native-install native-stop ollama model dev test build smoke
-setup: tokenizer
+.PHONY: embed encoder tokenizer parse e2e worker migrate integration setup infra native native-install native-stop ollama model dev test build smoke
+setup: encoder
 	bash scripts/env.sh
 	cd backend && uv sync --locked
 	cd frontend && npm ci
+
+encoder:
+	bash scripts/tokenizer.sh --model
+
+embed: encoder
+	cd backend && uv run --locked python -m app.embeddings
 
 tokenizer:
 	bash scripts/tokenizer.sh
@@ -15,7 +21,7 @@ parse: tokenizer
 migrate:
 	cd backend && uv run --locked alembic upgrade head
 
-integration: tokenizer
+integration: encoder
 	cd backend && uv run --locked python -m pytest -q --integration
 
 infra:
@@ -39,13 +45,13 @@ model:
 e2e:
 	cd frontend && npm run test:e2e
 
-worker: tokenizer
+worker: encoder
 	cd backend && uv run --locked python -m app.worker
 
-dev: tokenizer
+dev: encoder
 	bash scripts/dev.sh
 
-test: tokenizer
+test: encoder
 	cd backend && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked python -m pytest -q
 	cd frontend && npm run lint && npx --no-install prettier --check src
 
