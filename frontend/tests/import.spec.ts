@@ -227,6 +227,7 @@ test("search recovers from errors and opens the matched file and symbol", async 
       });
     if (path.endsWith("/9/search")) {
       expect(route.request().postDataJSON()).toEqual({
+        mode: "semantic",
         query: "connect to database",
       });
       if (++attempts === 1)
@@ -254,13 +255,14 @@ test("search recovers from errors and opens the matched file and symbol", async 
   const input = page.getByLabel("Search repository");
   const search = page.getByRole("button", { name: "Search", exact: true });
   await expect(search).toBeDisabled();
+  await page.getByLabel("Retrieval mode").selectOption("semantic");
   await input.fill(" connect to database ");
   await search.click();
   await expect(page.locator(".semantic").getByRole("alert")).toContainText(
     "Search model unavailable",
   );
   await search.click();
-  await expect(page.getByText("No indexed chunks found.")).toBeVisible();
+  await expect(page.getByText("No matching chunks found.")).toBeVisible();
   await search.click();
   await page.getByRole("button", { name: /Cosine 0.789/ }).click();
   await expect(page.locator(".range-highlight").first()).toBeVisible();

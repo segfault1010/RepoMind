@@ -65,7 +65,14 @@ class File(Base):
     content_hash: Mapped[str]
     line_count: Mapped[int]
     content: Mapped[str]
-    __table_args__ = (sa.UniqueConstraint("indexing_run_id", "path"),)
+    path_terms = mapped_column(
+        sa.dialects.postgresql.TSVECTOR,
+        sa.Computed("repomind_terms(path)", persisted=True),
+    )
+    __table_args__ = (
+        sa.UniqueConstraint("indexing_run_id", "path"),
+        sa.Index("ix_path_terms", "path_terms", postgresql_using="gin"),
+    )
 
 
 class CodeChunk(Base):
@@ -80,6 +87,13 @@ class CodeChunk(Base):
     start_char: Mapped[int | None]
     token_count: Mapped[int | None]
     embedding = mapped_column(Vector(384), nullable=True)
+    code_terms = mapped_column(
+        sa.dialects.postgresql.TSVECTOR,
+        sa.Computed(
+            "repomind_terms(coalesce(symbol_name, '') || ' ' || content)",
+            persisted=True,
+        ),
+    )
     search_vector = mapped_column(
         sa.dialects.postgresql.TSVECTOR,
         sa.Computed(
@@ -88,6 +102,7 @@ class CodeChunk(Base):
         ),
     )
     __table_args__ = (
+        sa.Index("ix_code_terms", "code_terms", postgresql_using="gin"),
         sa.CheckConstraint("start_line > 0 AND end_line >= start_line"),
         sa.CheckConstraint(
             "start_char >= 0 AND token_count BETWEEN 1 AND 512",

@@ -2,11 +2,11 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app import embeddings
+from app import embeddings, retrieval
 from app.ingestion import parse_snapshot
 from app.models import CodeChunk, File, IndexingRun, Repository
 from app.repositories import RepositoryCreate, create_repository
@@ -46,6 +46,7 @@ def test_invalid_vectors(monkeypatch, value):
         {"query": "x", "top_k": 0},
         {"query": "x", "top_k": 21},
         {"query": "x", "top_k": True},
+        {"query": "x", "mode": "unknown"},
     ],
 )
 async def test_validation(client, body):
@@ -147,3 +148,74 @@ def test_publication_racing_cleanup(database):
         assert db.get(Repository, rid).active_indexing_run_id is None
         assert db.scalar(select(CodeChunk.embedding)) is None
         assert embeddings.index_existing(db) == 1
+
+
+def test_fusion_and_overlap():
+    from types import SimpleNamespace
+
+    from app.retrieval import distinct, fuse, terms
+
+    assert terms("parseHTTPResponse/get_userId.py") == [
+        "parse",
+        "http",
+        "response",
+        "get",
+        "user",
+        "id",
+        "py",
+    ]
+    a, b, c = [
+        SimpleNamespace(chunk_id=i, file_id=1, start_char=start, content="abc")
+        for i, start in [(1, 0), (2, 1), (3, 3)]
+    ]
+    ranked = fuse([b, a, c], [a, b])
+    assert ranked == [(a, 1 / 61 + 1 / 62), (b, 1 / 61 + 1 / 62), (c, 1 / 63)]
+    assert [r.chunk_id for r, _ in distinct(ranked)] == [1, 3]
+
+
+@pytest.mark.anyio
+async def test_modes(database, client, monkeypatch):
+    with Session(database) as db:
+        rid = snapshot(
+            db,
+            "tools",
+            "def connect_database():\n    return postgres.connect()\n\ndef resizeImage():\n    return jpeg.resize()\n",
+        )
+        embeddings.index_existing(db)
+        assert set(
+            db.scalars(
+                text(
+                    "SELECT indexname FROM pg_indexes WHERE indexdef LIKE '%USING gin%'"
+                )
+            )
+        ) >= {"ix_code_terms", "ix_path_terms"}
+    url = f"/api/v1/repos/{rid}/search"
+
+    async def ask(query, mode):
+        res = (
+            await client.post(url, json={"mode": mode, "query": query})
+        ).raise_for_status()
+        duration = float(res.headers["server-timing"].split("=")[1])
+        assert (duration > 0) == (mode == "hybrid_reranked")
+        return res.json()
+
+    for mode in ("keyword", "semantic", "hybrid", "hybrid_reranked"):
+        results = await ask("connect_database", mode)
+        assert results[0]["symbol_name"] == "connect_database"
+        assert len({r["chunk_id"] for r in results}) == len(results)
+    assert await ask("open database connection", "hybrid") == await ask(
+        "open database connection", "hybrid"
+    )
+    assert (await ask("open database connection", "hybrid"))[0][
+        "symbol_name"
+    ] == "connect_database"
+    with monkeypatch.context() as patch:
+        patch.setattr(retrieval, "reranker", Mock(side_effect=RuntimeError("private")))
+        res = await client.post(url, json={"query": "demo", "mode": "hybrid_reranked"})
+        assert res.status_code == 503 and "private" not in res.text
+    monkeypatch.setattr(embeddings, "encode", Mock(side_effect=RuntimeError("private")))
+    for query in ["resize_image", "resizeImage", "resize image"]:
+        assert (await ask(query, "keyword"))[0]["symbol_name"] == "resizeImage"
+    assert len(await ask("tools.py", "keyword")) == 2
+    assert not await ask("! | & ()", "keyword")
+    assert not await ask("nonexistent", "keyword")

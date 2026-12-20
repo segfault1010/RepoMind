@@ -93,6 +93,7 @@ test.beforeEach(async ({ page }) => {
     }
     if (path.endsWith("/search")) {
       expect(route.request().postDataJSON()).toEqual({
+        mode: "hybrid",
         query: "demo",
         language: "python",
         file_id: 2,
@@ -243,4 +244,39 @@ test("cancel, discard a broken draft and retry a model error", async ({
   }
   await button(page, "Send question").click();
   await expect(page.locator(".citation")).toBeVisible();
+});
+
+test("reranking displays independent model timing and clears stale scores", async ({
+  page,
+}) => {
+  await page.route("**/search", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      query: "demo",
+      mode: "hybrid_reranked",
+    });
+    return route.fulfill({
+      headers: { "Server-Timing": "rerank;dur=83.125" },
+      json: [
+        {
+          ...chunk,
+          chunk_id: 10,
+          path: files[1].path,
+          file_id: 2,
+          content: "def demo():",
+          score: -2.3,
+        },
+      ],
+    });
+  });
+  const picker = page.getByLabel("Retrieval mode");
+  await expect(picker).toHaveValue("hybrid");
+  await picker.selectOption("hybrid_reranked");
+  await page.getByLabel("Search repository").fill("demo");
+  await button(page, "Search").click();
+  await expect(page.locator(".results-head")).toContainText(
+    "Reranking 83.1 ms",
+  );
+  await expect(page.locator(".matches")).toContainText("Logit -2.300");
+  await picker.selectOption("keyword");
+  await expect(page.locator(".matches")).toHaveCount(0);
 });

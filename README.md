@@ -1,4 +1,4 @@
-# RepoMind · Phase 6
+# RepoMind · Phase 7
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
@@ -22,22 +22,49 @@ Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
 
-## Semantic search
+## Hybrid search
 
 Once the badge reads **Ready**, try “join strings with a separator” on
 `pallets/markupsafe`. Select a result to open its exact source range. Choose
 **Full file** to read surrounding code. Language and file filters run before
 ranking. The elapsed time includes the API round trip.
-Scores measure cosine similarity. Even an unrelated query can return nearest neighbors.
+
+Select a retrieval mode in the search bar or send `mode` to the same endpoint.
+Scores are comparable only within a mode. Vector retrieval can return nearest
+neighbors even for unrelated queries.
+
+| Mode | Ranking and score |
+| --- | --- |
+| `keyword` | PostgreSQL full-text rank with bonuses for exact symbols and file paths. No model inference. |
+| `semantic` | Cosine similarity to the local BGE query vector. |
+| `hybrid` (default) | Reciprocal rank fusion (RRF) of keyword and semantic candidates. |
+| `hybrid_reranked` | MiniLM cross-encoder logit for each query and passage pair. |
+
+GIN indexes cover normalized code, symbols and paths. Keyword matching splits
+snake_case, camelCase and acronym boundaries and accepts any query term.
+Each branch returns up to 20 candidates. Each chunk earns `1 / (60 + rank)`
+per branch, starting at rank 1. Ties break by chunk ID. Search keeps the
+highest-ranked overlapping span per file, retaining independent locations
+even when the text is identical. The reranker scores up to 15 distinct
+candidates, expanding to `top_k` for explicit requests above 15.
+Equal logits retain fusion order. The `Server-Timing` response header reports
+`rerank;dur=...` in milliseconds, including tokenization and cold model loading.
+It is zero when reranking does not run.
+
+On a local CPU with MarkupSafe at `4e11127`, all modes ranked `Markup.join`
+first for its qualified name. For “join strings with a separator”, semantic
+and hybrid ranked it first. Reranking moved it to second and took 661 ms.
+This is a single observation. Hybrid stays the provisional default pending
+broader evaluation.
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
   -H 'Content-Type: application/json' \
-  -d '{"query":"database connection settings","top_k":5}'
+  -d '{"query":"database connection settings","mode":"hybrid","top_k":5}'
 ```
 
 Replace `1` with a local repository ID. Queries must contain 1–512 characters
-and fit the 512-token input including the retrieval instruction. `top_k` is
+and, except in keyword mode, fit the 512-token BGE input with its instruction. `top_k` is
 an integer from 1 to 20 and defaults to 5. An empty index returns `[]`.
 The optional `language` filter accepts `python` or `markdown`. Use a positive
 `file_id` from the repository tree to restrict the search to one file.
@@ -46,7 +73,7 @@ invalid requests 422 and model outages 503.
 
 The worker encodes batches of up to 16 passages with the pinned BGE-small-en-v1.5
 ONNX model on CPU. It normalizes the first token's 384-dimensional vector and
-stores it in pgvector. Only queries get the BGE retrieval instruction. Search
+stores it in pgvector. Only queries get the BGE retrieval instruction. Semantic search
 uses exact cosine distance within the active run, breaking ties by chunk ID.
 The scan cost grows with snapshot size. No external inference service is used.
 
@@ -59,10 +86,10 @@ highlighted source lines or use the arrow to visit the pinned GitHub file.
 Use **Conversation history** to reopen a thread and ask a follow-up.
 Switching repositories or leaving the workspace cancels an active request.
 
-To upgrade from Phase 4 or 5, stop the app, run `make setup` and
+To upgrade from Phase 4, 5 or 6, stop the app, run `make setup` and
 `make migrate`, then restart. The npm install step copies Monaco and its
 workers into the ignored `frontend/public/monaco` directory.
-Your current index stays usable. Start Ollama and pull the model as described
+Migration 0005 builds full-text indexes on existing rows without re-embedding. Start Ollama and pull the model as described
 below. Use a READY repository ID in place of `3`.
 
 ```sh
@@ -84,7 +111,7 @@ Discard the draft on an `error` event or a disconnect before completion.
 Closing the stream cancels generation. History marks unfinished turns
 as interrupted, with a four-minute grace period after an abrupt process exit.
 
-The API takes up to five distinct passages from the top 20 search results.
+The API takes up to five distinct passages from the top eight hybrid search results.
 It bounds the system and user prompt to 7,400 UTF-8 bytes, reserving space
 for chat formatting and 512 generated tokens in an 8,192-token window.
 Only local Ollama receives the prompt. The model gets no tools. Repository
@@ -119,7 +146,8 @@ source again. It skips snapshots already parsed. New imports parse automatically
 `make embed` indexes the latest PARSED snapshot per repository and skips READY
 runs. A failed backfill rolls back that snapshot and can be rerun. Setup caches
 the [tokenizer and ONNX weights](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
-under `.local` (about 134 MB). `make encoder` verifies both SHA-256 checksums.
+and the [MiniLM reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a)
+under `.local` (about 225 MB total). `make encoder` verifies all three SHA-256 checksums.
 If a checksum fails, remove the affected cache file and run `make encoder` again.
 
 ## First run

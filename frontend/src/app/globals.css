@@ -900,6 +900,14 @@ aside,
   .semantic select + select {
     grid-column: 3;
   }
+  .semantic select.mode {
+    grid-row: 3;
+    grid-column: 1/-1;
+    color: var(--accent);
+  }
+  .results-head {
+    flex-wrap: wrap;
+  }
   .semantic input {
     padding: 6px 0;
     font-size: 14px;

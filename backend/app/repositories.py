@@ -1,13 +1,13 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import embeddings
+from . import embeddings, retrieval
 from .database import get_session
 from .github import parse_url
 from .ingestion import TIMEOUT, discard_failed_run, fail, imports, ingest
@@ -238,7 +238,8 @@ def source(db: DB, id: RepoId, file_id: RepoId):
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    query: str = Field(min_length=1, max_length=512)
+    mode: retrieval.Mode = "hybrid"
+    query: str = Field(min_length=1, max_length=512, pattern=r"^[^\x00]+$")
     file_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
     language: str | None = Field(default=None, pattern="^(python|markdown)$")
     top_k: int = Field(default=5, ge=1, le=20, strict=True)
@@ -258,7 +259,13 @@ class Match(BaseModel):
 
 
 @router.post("/{id}/search", response_model=list[Match])
-def search(db: DB, id: RepoId, data: SearchRequest):
+def search(db: DB, id: RepoId, data: SearchRequest, response: Response):
+    results, elapsed = search_snapshot(db, id, data)
+    response.headers["Server-Timing"] = f"rerank;dur={elapsed:.3f}"
+    return results
+
+
+def search_snapshot(db: DB, id: RepoId, data: SearchRequest):
     repo = get_repository(db, id)
     run = latest(db, id)
     if (
@@ -268,37 +275,4 @@ def search(db: DB, id: RepoId, data: SearchRequest):
         or run.model_version != embeddings.MODEL
     ):
         raise HTTPException(409, "Search index unavailable. Finish indexing first.")
-    try:
-        vector = embeddings.encode([embeddings.PREFIX + data.query])[0]
-    except embeddings.InputTooLong as exc:
-        raise HTTPException(422, "Query exceeds the token limit.") from exc
-    except Exception as exc:
-        raise HTTPException(
-            503, "Search model unavailable. Check the local encoder."
-        ) from exc
-    distance = CodeChunk.embedding.cosine_distance(vector)
-    filters = [File.indexing_run_id == run.id, CodeChunk.embedding.is_not(None)]
-    if data.file_id is not None:
-        filters.append(File.id == data.file_id)
-    if data.language is not None:
-        filters.append(File.language == data.language)
-    return db.execute(
-        select(
-            CodeChunk.id.label("chunk_id"),
-            CodeChunk.file_id,
-            File.path,
-            CodeChunk.symbol_name,
-            CodeChunk.symbol_type,
-            CodeChunk.start_line,
-            CodeChunk.end_line,
-            CodeChunk.content,
-            (1 - distance).label("score"),
-            IndexingRun.commit_sha,
-        )
-        .select_from(CodeChunk)
-        .join(File)
-        .join(IndexingRun)
-        .where(*filters)
-        .order_by(distance, CodeChunk.id)
-        .limit(data.top_k)
-    ).all()
+    return retrieval.retrieve(db, run.id, data)

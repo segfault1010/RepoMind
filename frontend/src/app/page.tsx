@@ -228,7 +228,13 @@ type Match = Pick<
   content: string;
 };
 
-function SemanticSearch({
+const scores = {
+  hybrid: "RRF",
+  semantic: "Cosine",
+  keyword: "Keyword",
+  hybrid_reranked: "Logit",
+};
+function RepositorySearch({
   repoId,
   files,
   open,
@@ -237,6 +243,8 @@ function SemanticSearch({
   files: Entry[];
   open: (match: Match) => void;
 }) {
+  const [mode, setMode] = useState<keyof typeof scores>("hybrid");
+  const [rerankMs, setRerankMs] = useState(0);
   const [language, filter] = useState("");
   const [fileId, pick] = useState("");
   const [elapsed, time] = useState(0);
@@ -252,17 +260,25 @@ function SemanticSearch({
     setMatches(undefined);
     const started = performance.now();
     try {
-      setMatches(
-        await api<Match[]>(`/${repoId}/search`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            query: query.trim(),
-            language: language || undefined,
-            file_id: fileId ? Number(fileId) : undefined,
-          }),
+      const response = await request(`/${repoId}/search`, {
+        signal: AbortSignal.timeout(60000),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          query: query.trim(),
+          language: language || undefined,
+          file_id: fileId ? Number(fileId) : undefined,
         }),
+      });
+      setRerankMs(
+        Number(
+          response.headers
+            .get("Server-Timing")
+            ?.match(/rerank;dur=([\d.]+)/)?.[1] ?? 0,
+        ),
       );
+      setMatches(await response.json());
     } catch (e) {
       setError(problem(e));
     } finally {
@@ -318,6 +334,22 @@ function SemanticSearch({
               </option>
             ))}
         </select>
+        <select
+          className="mode"
+          aria-label="Retrieval mode"
+          value={mode}
+          disabled={pending}
+          onChange={(e) => {
+            setMode(e.target.value as keyof typeof scores);
+            setMatches(undefined);
+            setError("");
+          }}
+        >
+          <option value="hybrid">Hybrid</option>
+          <option value="semantic">Semantic</option>
+          <option value="keyword">Keyword</option>
+          <option value="hybrid_reranked">Hybrid + reranking</option>
+        </select>
         <button disabled={!query.trim() || pending}>
           {pending ? "Searching…" : "Search"}
         </button>
@@ -327,16 +359,20 @@ function SemanticSearch({
       {matches && (
         <div aria-live="polite" className="matches">
           <div className="results-head">
-            {matches.length} results · {elapsed} ms
+            {matches.length} results · {elapsed} ms{" "}
+            {mode === "hybrid_reranked" &&
+              ` · Reranking ${rerankMs.toFixed(1)} ms`}
             <button onClick={() => setMatches(undefined)}>Close results</button>
           </div>
-          {matches.length === 0 && <p>No indexed chunks found.</p>}
+          {matches.length === 0 && <p>No matching chunks found.</p>}
           {matches.map((m, index) => (
             <button key={m.chunk_id} onClick={() => open(m)}>
               <strong>
                 {index + 1}. {m.symbol_name || m.symbol_type}
               </strong>
-              <small>Cosine {m.score.toFixed(3)}</small>
+              <small>
+                {scores[mode]} {m.score.toFixed(mode === "hybrid" ? 6 : 3)}
+              </small>
               <span>
                 {m.path} · L{m.start_line}–{m.end_line}
               </span>
@@ -461,7 +497,7 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
       ) : (
         <>
           {progress.status === "READY" && (
-            <SemanticSearch
+            <RepositorySearch
               files={files}
               repoId={repo.id}
               open={(m) => {

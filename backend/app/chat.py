@@ -16,7 +16,14 @@ from starlette.concurrency import run_in_threadpool
 
 from . import rag
 from .models import Citation, Conversation, Feedback, Message, Repository
-from .repositories import DB, Match, RepoId, SearchRequest, get_repository, search
+from .repositories import (
+    DB,
+    Match,
+    RepoId,
+    SearchRequest,
+    get_repository,
+    search_snapshot,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
 
@@ -74,11 +81,11 @@ def prepare(db: DB, id: RepoId, data: Question):
     if len(history) >= 2 and history[-2]["role"] == "user":
         query = (query + " " + history[-2]["content"])[:512]
     try:
-        rows = search(db, id, SearchRequest(query=query, top_k=20))
+        rows, _ = search_snapshot(db, id, SearchRequest(query=query, top_k=8))
     except HTTPException as exc:
         if exc.status_code != 422 or query == data.question:
             raise
-        rows = search(db, id, SearchRequest(query=data.question, top_k=20))
+        rows, _ = search_snapshot(db, id, SearchRequest(query=data.question, top_k=8))
     prompt, sources = rag.prompt(
         data.question,
         history,
