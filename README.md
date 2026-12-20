@@ -1,9 +1,10 @@
-# RepoMind · Phase 4
+# RepoMind · Phase 5
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
 executing it. Inspect Python symbols and Markdown sections with exact source
-locations. Search code and documentation locally using natural language.
+locations. Search code and documentation locally using natural language. Ask questions
+through the API and get answers with commit-specific source links.
 
 ## Try an import
 
@@ -40,6 +41,49 @@ stores it in pgvector. Only queries get the BGE retrieval instruction. Search
 uses exact cosine distance within the active run, breaking ties by chunk ID.
 The scan cost grows with snapshot size. No external inference service is used.
 
+## Ask a repository
+
+For an existing Phase 4 installation, run `make migrate` and restart the app.
+Your current index stays usable. Start Ollama and pull the model as described
+below. Use a READY repository ID in place of `3`.
+
+```sh
+curl -fsS http://127.0.0.1:8000/api/v1/repos/3/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"How does Markup.join handle each item?"}'
+```
+
+Pass the returned `conversation_id` alongside the next `question` to continue.
+Questions accept 1–512 characters. The API uses the previous question for
+retrieval and up to two completed turns for context. Only one answer can be
+in progress per conversation. Chat is API-only in this phase.
+
+For streaming, use `curl -N` with the same request at `/chat/stream`.
+Read server-sent events in order. `sources` lists candidate references and
+the conversation and message IDs. Append `delta.text` as provisional plain
+text. Replace it with `done.answer` and display only `done.citations` as links.
+Discard the draft on an `error` event or a disconnect before completion.
+Closing the stream cancels generation. History marks unfinished turns
+as interrupted, with a four-minute grace period after an abrupt process exit.
+
+The API takes up to five distinct passages from the top 20 search results.
+It bounds the system and user prompt to 7,400 UTF-8 bytes, reserving space
+for chat formatting and 512 generated tokens in an 8,192-token window.
+Only local Ollama receives the prompt. The model gets no tools. Repository
+text and history are untrusted. An empty context or the model's insufficient
+evidence signal produces an explicit answer without citations. The server
+checks citation numbers and constructs GitHub links from the original file,
+commit and inclusive line range. It cannot prove that every claim follows
+from its citation. Review the linked source before relying on an answer.
+
+Invalid or incomplete model answers return 502, unavailable Ollama returns
+503 and timeouts return 504. After streaming starts, these codes appear in
+the error event. Questions, completed answers and feedback stay in local
+PostgreSQL until the repository is removed. Avoid entering secrets.
+
+Run `REPOMIND_LIVE_CHAT=1 make integration` to include the real Qwen
+grounding, follow-up and unsupported-question checks on a disposable fixture.
+
 ## Upgrade from Phase 2 or 3
 
 Stop the previous worker, start your local database and Redis, then run:
@@ -69,8 +113,8 @@ installation on Linux. Run commands from the repository root.
 1. Run `make setup` to generate a private .env if absent and install locked
    Python 3.12 and frontend dependencies.
 2. Choose **one** database setup below, then run `make migrate`.
-3. Optional for the model smoke check only. Start `make ollama` in a separate terminal unless Ollama is already serving.
-4. For that check, run `make model` once to download Qwen2.5-Coder 3B (about 1.9 GB).
+3. For chat and smoke checks, start `make ollama` in a separate terminal unless Ollama is already serving.
+4. Run `make model` once to download Qwen2.5-Coder 3B (about 1.9 GB).
 5. Run `make dev` for Next.js, FastAPI and one serial RQ worker and open [RepoMind](http://127.0.0.1:3000).
    [API docs](http://127.0.0.1:8000/docs) include the process health check.
 6. Run `make smoke` in another terminal to verify the UI, API, proxy, vector
@@ -114,6 +158,11 @@ The database role needs permission to create the extension on first use.
 | POST /api/v1/repos | JSON body `{"url":"https://github.com/owner/repo"}`. Returns 202 with repository_id and job_id. |
 | GET /api/v1/repos/{id}/status | Latest run, file progress, total_chunks, SHA and any failure reason |
 | POST /api/v1/repos/{id}/search | Ranked chunks with scores, paths, symbols, inclusive line ranges, text and commit SHA |
+| POST /api/v1/repos/{id}/chat | Answer a question with validated citations |
+| POST /api/v1/repos/{id}/chat/stream | Stream sources, deltas and a final answer or error |
+| GET /api/v1/repos/{id}/conversations | List conversations newest first |
+| GET /api/v1/conversations/{id} | Read ordered messages, turn status and citations |
+| POST /api/v1/messages/{id}/feedback | Rate a completed answer with integer `rating` of 1 or -1 and optional `comment` up to 2,000 characters |
 | GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
 | GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |
 | GET /api/v1/repos | Newest first, with limit (1–100, default 50) and offset (default 0) |

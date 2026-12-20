@@ -103,6 +103,7 @@ class Conversation(Base):
 
 
 class Message(Base):
+    status: Mapped[str] = mapped_column(server_default="complete")
     __tablename__ = "messages"
     conversation_id: Mapped[int] = parent("conversations")
     role: Mapped[str]
@@ -113,6 +114,7 @@ class Message(Base):
 
 
 class Citation(Base):
+    source_id: Mapped[int | None]
     __tablename__ = "citations"
     message_id: Mapped[int] = parent("messages")
     chunk_id: Mapped[int] = parent("code_chunks")
