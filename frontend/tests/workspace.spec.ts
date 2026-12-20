@@ -1,0 +1,246 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const repo = {
+  id: 7,
+  name: "example",
+  owner: "demo",
+  github_url: "https://github.com/demo/example",
+  default_branch: "main",
+};
+const files = [
+  { id: 1, path: "README.md", language: "markdown", line_count: 1 },
+  { id: 2, path: "src/lib/demo.py", language: "python", line_count: 3 },
+];
+const chunk = {
+  id: 10,
+  start_line: 2,
+  end_line: 3,
+  start_char: 4,
+  char_count: 27,
+  symbol_name: "demo",
+  symbol_type: "function",
+  token_count: 25,
+};
+const citation = {
+  source_id: 1,
+  chunk_id: 10,
+  file_path: files[1].path,
+  start_line: 2,
+  end_line: 3,
+  commit_sha: "abc1234",
+  url: repo.github_url + "/blob/abc1234/src/lib/demo.py#L2-L3",
+};
+const question = "What does demo return?";
+const answer =
+  "**Returns** a number [1].\n\n```python\nreturn 42\n```\n\n<script>alert(1)</script> ![invalid](https://invalid.example/pixel)";
+const done = {
+  conversation_id: 20,
+  message_id: 21,
+  answer,
+  citations: [citation],
+};
+const event = (name: string, data: unknown) =>
+  "event: " + name + "\r\ndata: " + JSON.stringify(data) + "\r\n\r\n";
+const start = event("sources", { conversation_id: 20, sources: [citation] });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+async function ask(page: Page) {
+  const tab = button(page, "Ask AI");
+  if (await tab.isVisible()) await tab.press("Enter");
+  const field = page.getByLabel("Ask a question");
+  await field.fill(question);
+  await field.press("Enter");
+}
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/repos")) return route.fulfill({ json: [repo] });
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: { status: "READY", total_chunks: 1, commit_sha: "abc1234" },
+      });
+    if (path.endsWith("/tree")) return route.fulfill({ json: files });
+    if (path.endsWith("/files/1"))
+      return route.fulfill({ json: { ...files[0], content: "Read me" } });
+    if (path.endsWith("/files/2"))
+      return route.fulfill({
+        json: {
+          ...files[1],
+          content: "# 🐍\ndef demo():\n    return 42",
+          chunks: [chunk],
+        },
+      });
+    if (path.endsWith("/conversations"))
+      return route.fulfill({ json: [{ id: 20, title: question }] });
+    if (path.endsWith("/conversations/20"))
+      return route.fulfill({
+        json: {
+          messages: [
+            { id: 19, role: "user", content: question },
+            {
+              id: 21,
+              role: "assistant",
+              content: answer,
+              citations: [citation],
+              status: "complete",
+            },
+          ],
+        },
+      });
+    if (path.endsWith("/messages/21/feedback")) {
+      expect(route.request().postDataJSON()).toEqual({ rating: 1 });
+      return route.fulfill({ status: 201, json: { id: 1 } });
+    }
+    if (path.endsWith("/search")) {
+      expect(route.request().postDataJSON()).toEqual({
+        query: "demo",
+        language: "python",
+        file_id: 2,
+      });
+      return route.fulfill({
+        json: [
+          {
+            ...chunk,
+            chunk_id: 10,
+            path: files[1].path,
+            file_id: 2,
+            content: "def demo():",
+            score: 0.9,
+          },
+        ],
+      });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto("/");
+  await expect(page.getByLabel("Search repository")).toBeVisible();
+});
+
+test("dashboard, keyboard navigation, filters and read-only source", async ({
+  page,
+}) => {
+  await button(page, "Repositories").press("Enter");
+  await expect(page.locator(".stats")).toHaveText("2 files1 Python1 Markdown");
+  await button(page, "Open workspace").press("Enter");
+  await page.getByLabel("Search repository").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Filter by language")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Filter by file")).toBeFocused();
+  await page.getByLabel("Filter by language").selectOption("python");
+  await expect(page.getByLabel("Filter by file").locator("option")).toHaveCount(
+    2,
+  );
+  await page.getByLabel("Filter by file").selectOption("2");
+  await page.getByLabel("Search repository").fill("demo");
+  await page.getByLabel("Search repository").press("Enter");
+  await expect(page.locator(".results-head")).toContainText(/\d+ ms/);
+  await page.locator(".matches>button").press("Enter");
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+  await expect(page.locator(".monaco-editor .line-numbers").first()).toHaveText(
+    "2",
+  );
+  const lines = page.locator(".monaco-editor .view-lines");
+  const original = await lines.textContent();
+  await lines.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  expect(await lines.textContent()).toBe(original);
+  await page.keyboard.press("Escape");
+  const collapse = button(page, "Collapse explorer");
+  if (await collapse.isVisible()) {
+    await collapse.press("Enter");
+    await expect(page.locator(".tree")).toBeHidden();
+    await button(page, "Expand explorer").press("Enter");
+  } else await button(page, "Files").press("Enter");
+  await expect(button(page, "demo.py")).toBeVisible();
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).resolves.toBe(true);
+});
+
+test("safe highlighted answer, feedback, citation and conversation history", async ({
+  page,
+}) => {
+  const remote: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().startsWith("https:")) remote.push(r.url());
+  });
+  let attempts = 0;
+  await page.route("**/chat/stream", (route) => {
+    expect(route.request().postDataJSON()).toEqual(
+      ++attempts === 1 ? { question } : { question, conversation_id: 20 },
+    );
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body:
+        start +
+        event("delta", { text: "draft" }) +
+        event("done", { ...done, message_id: 20 + attempts }),
+    });
+  });
+  await ask(page);
+  await expect(page.locator(".markdown strong")).toHaveText("Returns");
+  await expect(page.locator(".markdown .hljs-keyword")).toHaveText("return");
+  await expect(page.locator(".markdown img,.markdown script")).toHaveCount(0);
+  await button(page, "Helpful answer").press("Enter");
+  await expect(page.getByText("Feedback saved")).toBeVisible();
+  await expect(page.locator(".citation a")).toHaveAttribute(
+    "href",
+    citation.url,
+  );
+  await page.locator(".citation button").press("Enter");
+  await expect(page.getByLabel("Browse source chunks")).toHaveValue("10");
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+  if (await button(page, "Ask AI").isVisible())
+    await button(page, "Ask AI").press("Enter");
+  await button(page, "New conversation").press("Enter");
+  await button(page, "Conversation history").press("Enter");
+  await button(page, question).press("Enter");
+  await expect(page.locator(".citation")).toBeVisible();
+  await ask(page);
+  await expect(page.locator(".citation")).toHaveCount(2);
+  expect(remote).toEqual([]);
+});
+
+test("cancel, discard a broken draft and retry a model error", async ({
+  page,
+}) => {
+  let count = 0;
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route("**/chat/stream", async (route) => {
+    count++;
+    if (count === 1) {
+      await pending;
+      return route.abort();
+    }
+    const tail =
+      count === 2
+        ? ""
+        : count === 3
+          ? event("error", { detail: "Ollama unavailable." })
+          : event("done", done);
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: start + event("delta", { text: "Unverified text" }) + tail,
+    });
+  });
+  await ask(page);
+  await expect.poll(() => count).toBe(1);
+  await button(page, "Stop generation").press("Enter");
+  finish();
+  await expect(page.locator(".chat").getByRole("alert")).toContainText(
+    "Generation stopped",
+  );
+  for (const error of ["interrupted", "Ollama unavailable"]) {
+    await expect(page.getByLabel("Ask a question")).toHaveValue(question);
+    await button(page, "Send question").click();
+    await expect(page.locator(".chat").getByRole("alert")).toContainText(error);
+    await expect(page.getByText("Unverified text")).toHaveCount(0);
+  }
+  await button(page, "Send question").click();
+  await expect(page.locator(".citation")).toBeVisible();
+});

@@ -109,6 +109,12 @@ async def test_backfill_search_and_failure(database, client, monkeypatch):
             "connect_database",
             "resize_image",
         ]
+        for filters, expected in [
+            ({"file_id": matches[0]["file_id"], "language": "python"}, matches),
+            ({"file_id": matches[0]["file_id"] + 1}, []),
+            ({"language": "markdown"}, []),
+        ]:
+            assert (await client.post(url, json={**data, **filters})).json() == expected
         assert matches[0]["score"] > matches[1]["score"]
         assert matches[0]["commit_sha"] == "c" * 40 and matches[0]["start_line"] == 1
         assert all(m["path"] == "example.py" and "embedding" not in m for m in matches)

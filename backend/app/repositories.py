@@ -239,6 +239,8 @@ def source(db: DB, id: RepoId, file_id: RepoId):
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     query: str = Field(min_length=1, max_length=512)
+    file_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
+    language: str | None = Field(default=None, pattern="^(python|markdown)$")
     top_k: int = Field(default=5, ge=1, le=20, strict=True)
 
 
@@ -275,6 +277,11 @@ def search(db: DB, id: RepoId, data: SearchRequest):
             503, "Search model unavailable. Check the local encoder."
         ) from exc
     distance = CodeChunk.embedding.cosine_distance(vector)
+    filters = [File.indexing_run_id == run.id, CodeChunk.embedding.is_not(None)]
+    if data.file_id is not None:
+        filters.append(File.id == data.file_id)
+    if data.language is not None:
+        filters.append(File.language == data.language)
     return db.execute(
         select(
             CodeChunk.id.label("chunk_id"),
@@ -291,7 +298,7 @@ def search(db: DB, id: RepoId, data: SearchRequest):
         .select_from(CodeChunk)
         .join(File)
         .join(IndexingRun)
-        .where(File.indexing_run_id == run.id, CodeChunk.embedding.is_not(None))
+        .where(*filters)
         .order_by(distance, CodeChunk.id)
         .limit(data.top_k)
     ).all()

@@ -1,5 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import Chat from "./chat";
+import type { Citation } from "./stream";
 import {
   useCallback,
   useEffect,
@@ -11,6 +14,9 @@ import {
   ArrowUpRight,
   BookOpen,
   Box,
+  Layers3,
+  PanelsTopLeft,
+  PanelLeft,
   Check,
   ChevronDown,
   ChevronRight,
@@ -26,6 +32,10 @@ import {
   Trash2,
 } from "lucide-react";
 
+const SourceEditor = dynamic(() => import("./editor"), {
+  ssr: false,
+  loading: () => <div className="skeleton">Loading editor…</div>,
+});
 type Repo = {
   id: number;
   name: string;
@@ -102,7 +112,10 @@ function Tree({
   return (
     <>
       {Array.from(folders, ([folder, items]) => (
-        <details key={folder} open={base === ""}>
+        <details
+          key={folder}
+          open={base === "" || items.some((item) => item.id === selected)}
+        >
           <summary>
             <ChevronRight className="caret" />
             <Folder />
@@ -142,6 +155,7 @@ function SourcePane({
   id: string;
   choose: (value: string) => void;
 }) {
+  const [plain, raw] = useState(false);
   const chunks = file.chunks ?? [];
   const chunk = chunks.find((item) => String(item.id) === id);
   // PostgreSQL and Python count code points. JavaScript slice uses UTF-16.
@@ -152,8 +166,8 @@ function SourcePane({
     : file.content;
   return (
     <>
-      {chunks.length > 0 && (
-        <div className="outline-row">
+      <div className="outline-row">
+        {chunks.length > 0 && (
           <label>
             <select
               aria-label="Browse source chunks"
@@ -173,16 +187,32 @@ function SourcePane({
             </select>
             <ChevronDown />
           </label>
-          {chunk && (
-            <span>
-              {chunk.symbol_type} · {chunk.token_count} tokens
-            </span>
-          )}
+        )}
+        {chunk && (
+          <span>
+            {chunk.symbol_type} · {chunk.token_count} tokens
+          </span>
+        )}
+        <button className="push" onClick={() => raw(!plain)}>
+          {plain ? "Editor" : "Plain text"}
+        </button>
+      </div>
+      {!text || plain ? (
+        <pre tabIndex={0} key={id}>
+          {text || "Empty file"}
+        </pre>
+      ) : (
+        <div className="editor">
+          <SourceEditor
+            key={id}
+            path={file.path}
+            language={file.language}
+            start={chunk?.start_line}
+            end={chunk?.end_line}
+            text={text}
+          />
         </div>
       )}
-      <pre tabIndex={0} key={id}>
-        {text || "Empty file"}
-      </pre>
     </>
   );
 }
@@ -200,11 +230,16 @@ type Match = Pick<
 
 function SemanticSearch({
   repoId,
+  files,
   open,
 }: {
   repoId: number;
+  files: Entry[];
   open: (match: Match) => void;
 }) {
+  const [language, filter] = useState("");
+  const [fileId, pick] = useState("");
+  const [elapsed, time] = useState(0);
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<Match[]>();
   const [pending, setPending] = useState(false);
@@ -215,17 +250,23 @@ function SemanticSearch({
     setPending(true);
     setError("");
     setMatches(undefined);
+    const started = performance.now();
     try {
       setMatches(
         await api<Match[]>(`/${repoId}/search`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: query.trim() }),
+          body: JSON.stringify({
+            query: query.trim(),
+            language: language || undefined,
+            file_id: fileId ? Number(fileId) : undefined,
+          }),
         }),
       );
     } catch (e) {
       setError(problem(e));
     } finally {
+      time(Math.round(performance.now() - started));
       setPending(false);
     }
   }
@@ -235,7 +276,7 @@ function SemanticSearch({
         <Search />
         <input
           aria-label="Search repository"
-          placeholder="Describe the code you need"
+          placeholder="Search source code"
           maxLength={512}
           value={query}
           disabled={pending}
@@ -245,17 +286,56 @@ function SemanticSearch({
             setError("");
           }}
         />
+        <select
+          aria-label="Filter by language"
+          disabled={pending}
+          value={language}
+          onChange={(e) => {
+            filter(e.target.value);
+            pick("");
+            setMatches(undefined);
+          }}
+        >
+          <option value="">All languages</option>
+          <option value="python">Python</option>
+          <option value="markdown">Markdown</option>
+        </select>
+        <select
+          aria-label="Filter by file"
+          disabled={pending}
+          value={fileId}
+          onChange={(e) => {
+            pick(e.target.value);
+            setMatches(undefined);
+          }}
+        >
+          <option value="">All files</option>
+          {files
+            .filter((f) => !language || f.language === language)
+            .map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.path}
+              </option>
+            ))}
+        </select>
         <button disabled={!query.trim() || pending}>
           {pending ? "Searching…" : "Search"}
         </button>
       </form>
       {error && <div role="alert">{error}</div>}
+      {pending && <div className="skeleton">Searching indexed sources…</div>}
       {matches && (
         <div aria-live="polite" className="matches">
+          <div className="results-head">
+            {matches.length} results · {elapsed} ms
+            <button onClick={() => setMatches(undefined)}>Close results</button>
+          </div>
           {matches.length === 0 && <p>No indexed chunks found.</p>}
-          {matches.map((m) => (
+          {matches.map((m, index) => (
             <button key={m.chunk_id} onClick={() => open(m)}>
-              <strong>{m.symbol_name || m.symbol_type}</strong>
+              <strong>
+                {index + 1}. {m.symbol_name || m.symbol_type}
+              </strong>
               <small>Cosine {m.score.toFixed(3)}</small>
               <span>
                 {m.path} · L{m.start_line}–{m.end_line}
@@ -270,7 +350,12 @@ function SemanticSearch({
 }
 
 function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
+  const [tab, show] = useState("Source");
+  const [collapsed, collapse] = useState(false);
+  const [loaded, ready] = useState(false);
+  const [sourceError, fail] = useState("");
   const [chunkId, chooseChunk] = useState("");
+  const [location, revisit] = useState(0);
   const viewer = useRef<HTMLElement>(null);
   const [files, setFiles] = useState<Entry[]>([]);
   const [selected, select] = useState<Entry>();
@@ -283,6 +368,7 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
       .then((data) => {
         if (active) {
           setFiles(data);
+          ready(true);
           select(data.find((f) => f.path === "README.md") ?? data[0]);
         }
       })
@@ -298,15 +384,18 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
     let active = true;
     api<Source>("/" + repo.id + "/files/" + selected.id)
       .then((data) => {
-        if (active) setSource(data);
+        if (active) {
+          setSource(data);
+          fail("");
+        }
       })
       .catch((e) => {
-        if (active) setError(problem(e));
+        if (active) fail(problem(e));
       });
     return () => {
       active = false;
     };
-  }, [repo.id, selected, attempt]);
+  }, [repo.id, selected]);
   if (error)
     return (
       <div role="alert">
@@ -321,6 +410,26 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
         </button>
       </div>
     );
+  function navigate(file: Entry, chunk?: number) {
+    fail("");
+    select({ ...file });
+    chooseChunk(chunk ? String(chunk) : "");
+    if (chunk) revisit((n) => n + 1);
+    show("Source");
+    requestAnimationFrame(() => {
+      viewer.current?.focus({ preventScroll: true });
+      viewer.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function cite(c: Citation) {
+    const file = files.find((f) => f.path === c.file_path);
+    if (file && c.commit_sha === progress.commit_sha)
+      navigate(file, c.chunk_id);
+    else {
+      fail("Citation belongs to another snapshot. Use the GitHub link.");
+      show("Source");
+    }
+  }
   const shown = source && source.id === selected?.id ? source : null;
   return (
     <>
@@ -343,63 +452,136 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
           <span>{progress.total_chunks} chunks</span>
         )}
       </div>
-      {progress.status === "READY" && files.length > 0 && (
-        <SemanticSearch
-          repoId={repo.id}
-          open={(m) => {
-            const file = files.find((f) => f.id === m.file_id);
-            if (file) {
-              select(file);
-              chooseChunk(String(m.chunk_id));
-              viewer.current?.focus();
-              viewer.current?.scrollIntoView({ block: "start" });
-            }
-          }}
-        />
-      )}
-      <div className="browser">
-        <aside>
-          <div className="bar">Files</div>
-          <div className="tree">
-            <Tree
-              entries={files}
-              selected={selected?.id}
-              onSelect={(file) => {
-                chooseChunk("");
-                select(file);
+      {!loaded ? (
+        <div className="skeleton">Loading files…</div>
+      ) : !files.length ? (
+        <div className="empty">
+          No Python or Markdown files in this snapshot.
+        </div>
+      ) : (
+        <>
+          {progress.status === "READY" && (
+            <SemanticSearch
+              files={files}
+              repoId={repo.id}
+              open={(m) => {
+                const file = files.find((f) => f.id === m.file_id);
+                if (file) navigate(file, m.chunk_id);
               }}
             />
-          </div>
-        </aside>
-        <article ref={viewer} tabIndex={-1}>
-          <div className="bar">
-            <Code2 />
-            <span title={selected?.path}>{selected?.path}</span>
-            <small>{shown?.line_count ?? "…"} lines</small>
-          </div>
-          {shown ? (
-            <SourcePane
-              key={shown.id}
-              file={shown}
-              id={chunkId}
-              choose={chooseChunk}
-            />
-          ) : (
-            <pre>Loading source…</pre>
           )}
-        </article>
-      </div>
+          <nav className="tabs" aria-label="Workspace panels">
+            {[
+              "Files",
+              "Source",
+              ...(progress.status === "READY" ? ["Ask AI"] : []),
+            ].map((t) => (
+              <button key={t} aria-pressed={tab === t} onClick={() => show(t)}>
+                {t}
+              </button>
+            ))}
+          </nav>
+          <div
+            data-panel={tab}
+            className={`browser ${collapsed ? "collapsed" : ""} ${progress.status === "READY" ? "ready" : ""}`}
+          >
+            <aside>
+              <div className="bar">
+                <button
+                  aria-label={
+                    collapsed ? "Expand explorer" : "Collapse explorer"
+                  }
+                  onClick={() => collapse(!collapsed)}
+                >
+                  <PanelLeft />
+                </button>
+                <span>Explorer</span>
+              </div>
+              <div className="tree">
+                <Tree
+                  entries={files}
+                  selected={selected?.id}
+                  onSelect={(file) => navigate(file)}
+                />
+              </div>
+            </aside>
+            <article ref={viewer} tabIndex={-1}>
+              <div className="bar">
+                <Code2 />
+                <span title={selected?.path}>{selected?.path}</span>
+                <small>{shown?.line_count ?? "…"} lines</small>
+              </div>
+              {sourceError ? (
+                <div role="alert">
+                  {sourceError}
+                  <button
+                    onClick={() =>
+                      selected && navigate(selected, Number(chunkId))
+                    }
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : shown ? (
+                <SourcePane
+                  key={shown.id + "-" + location}
+                  file={shown}
+                  id={chunkId}
+                  choose={chooseChunk}
+                />
+              ) : (
+                <div className="skeleton">Loading source…</div>
+              )}
+            </article>
+            {progress.status === "READY" && (
+              <Chat repoId={repo.id} open={cite} />
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 }
 
+function Statistics({ id }: { id: number }) {
+  const [files, set] = useState<Entry[]>();
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<Entry[]>("/" + id + "/tree")
+      .then((data) => {
+        if (active) set(data);
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  if (!files)
+    return <p>{error ? "Open workspace to retry" : "Loading files…"}</p>;
+  const python = files.filter((f) => f.language === "python").length;
+  return (
+    <div className="stats">
+      <span>{files.length} files</span>
+      <span>{python} Python</span>
+      <span>{files.length - python} Markdown</span>
+    </div>
+  );
+}
+
 function Snapshot({
+  overview,
+  enter,
   repo,
   refresh,
   submit,
   remove,
   pending,
 }: {
+  overview?: boolean;
+  enter?: () => void;
   repo: Repo;
   refresh: () => void;
   submit: (url: string) => void;
@@ -476,7 +658,16 @@ function Snapshot({
           </button>
         </div>
       ) : done ? (
-        <Browser repo={repo} progress={state} />
+        overview ? (
+          <>
+            <Statistics id={repo.id} />
+            <button className="enter" onClick={enter}>
+              Open workspace <ArrowUpRight />
+            </button>
+          </>
+        ) : (
+          <Browser repo={repo} progress={state} />
+        )
       ) : failed ? (
         <div role="alert">
           {state.error_message}
@@ -514,6 +705,7 @@ function Snapshot({
 }
 
 export default function Home() {
+  const [dashboard, overview] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
   const [id, choose] = useState<number>();
   const [url, setUrl] = useState("");
@@ -553,6 +745,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: value.trim() }),
       });
+      overview(false);
       choose(job.repository_id);
       setUrl("");
       bump((v) => v + 1);
@@ -563,18 +756,18 @@ export default function Home() {
       setPending(false);
     }
   }
-  async function remove() {
+  async function remove(target: Repo) {
     if (
       !window.confirm(
-        "Remove this repository and its files from RepoMind? GitHub will be unchanged.",
+        `Remove ${target.owner}/${target.name}, its files and conversations from RepoMind? GitHub will be unchanged.`,
       )
     )
       return;
     setPending(true);
     setError("");
     try {
-      await request("/" + repo.id, { method: "DELETE" });
-      choose(undefined);
+      await request("/" + target.id, { method: "DELETE" });
+      if (target.id === repo.id) choose(undefined);
       await refresh();
     } catch (e) {
       setError(problem(e));
@@ -586,36 +779,70 @@ export default function Home() {
     <main>
       <header>
         <span className="logo">
-          <Code2 />
+          <Layers3 />
         </span>
-        RepoMind<small>Local workspace</small>
+        RepoMind
+        {repo && (
+          <nav>
+            <button aria-pressed={dashboard} onClick={() => overview(true)}>
+              Repositories
+            </button>
+            <button aria-pressed={!dashboard} onClick={() => overview(false)}>
+              Workspace
+            </button>
+          </nav>
+        )}
+        <small>
+          <i /> Local workspace
+        </small>
       </header>
-      <h1>Repositories</h1>
-      <p>
-        Import a public GitHub repository to search and browse its Python and
-        Markdown files.
-      </p>
-      <form
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          void submit(url);
-        }}
-      >
-        <GitBranch />
-        <input
-          type="url"
-          required
-          maxLength={256}
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://github.com/owner/repository"
-          aria-label="GitHub repository URL"
-        />
-        <button disabled={pending || !url.trim()}>
-          <Plus />
-          Import repository
-        </button>
-      </form>
+      {(dashboard || !repo) && loaded && (
+        <div className="dashboard">
+          <h1>Repositories</h1>
+          <p>
+            Import a public GitHub repository to search and browse its Python
+            and Markdown files.
+          </p>
+          <form
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              void submit(url);
+            }}
+          >
+            <GitBranch />
+            <input
+              type="url"
+              required
+              maxLength={256}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://github.com/owner/repository"
+              aria-label="GitHub repository URL"
+            />
+            <button disabled={pending || !url.trim()}>
+              <Plus />
+              Import repository
+            </button>
+          </form>
+          <div className="cards">
+            {repos.map((r) => (
+              <Snapshot
+                key={r.id + "-" + version}
+                overview
+                enter={() => {
+                  choose(r.id);
+                  overview(false);
+                }}
+                repo={r}
+                refresh={refresh}
+                submit={submit}
+                remove={() => remove(r)}
+                pending={pending}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       {error && (
         <div role="alert">
           {error}
@@ -630,34 +857,40 @@ export default function Home() {
         </div>
       )}
       {repo ? (
-        <>
-          <div className="picker">
-            <label>
-              <Box />
-              <select
-                aria-label="Select repository"
-                value={repo.id}
-                onChange={(e) => choose(Number(e.target.value))}
-              >
-                {repos.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.owner}/{r.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown />
-            </label>
-            <span>{repos.length} saved</span>
-          </div>
-          <Snapshot
-            key={repo.id + "-" + version}
-            repo={repo}
-            refresh={refresh}
-            submit={submit}
-            remove={remove}
-            pending={pending}
-          />
-        </>
+        !dashboard && (
+          <>
+            <div className="picker">
+              <label>
+                <PanelsTopLeft />
+                <select
+                  aria-label="Select repository"
+                  value={repo.id}
+                  onChange={(e) => choose(Number(e.target.value))}
+                >
+                  {repos.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.owner}/{r.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+              <span>{repos.length} saved</span>
+              <button className="import push" onClick={() => overview(true)}>
+                <Plus />
+                Import
+              </button>
+            </div>
+            <Snapshot
+              key={repo.id + "-" + version}
+              repo={repo}
+              refresh={refresh}
+              submit={submit}
+              remove={() => remove(repo)}
+              pending={pending}
+            />
+          </>
+        )
       ) : loaded ? (
         <div className="empty">
           <Folder />
@@ -665,7 +898,7 @@ export default function Home() {
           your first snapshot.
         </div>
       ) : (
-        !error && <p>Loading repositories…</p>
+        !error && <div className="skeleton">Loading repositories…</div>
       )}
     </main>
   );

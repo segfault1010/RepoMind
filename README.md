@@ -1,18 +1,23 @@
-# RepoMind · Phase 5
+# RepoMind · Phase 6
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
 executing it. Inspect Python symbols and Markdown sections with exact source
 locations. Search code and documentation locally using natural language. Ask questions
-through the API and get answers with commit-specific source links.
+in the workspace and get answers with commit-specific source links.
 
 ## Try an import
 
-Open the workspace, paste a URL such as `https://github.com/segfault1010/RepoMind`
+Open **Repositories**, paste `https://github.com/pypa/sampleproject`
 and choose **Import repository**. The app shows progress while the worker
-fetches files. Select a file to view its source or follow the commit link
+fetches, parses and indexes files. The dashboard cards show file counts by
+language. Choose **Open workspace** to return to a saved repository.
+Select a file to view its source or follow the commit link
 to see the original snapshot. Removal deletes only the local copy.
 
+The read-only Monaco editor loads from the local Next.js server.
+Choose **Plain text** for an accessible alternative. On narrow screens
+switch between **Files**, **Source** and **Ask AI** without losing the chat.
 Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
@@ -21,7 +26,9 @@ accompanies the code during embedding.
 
 Once the badge reads **Ready**, try “join strings with a separator” on
 `pallets/markupsafe`. Select a result to open its exact source range. Choose
-**Full file** to read surrounding code. Scores measure cosine similarity. Even an unrelated query can return nearest neighbors.
+**Full file** to read surrounding code. Language and file filters run before
+ranking. The elapsed time includes the API round trip.
+Scores measure cosine similarity. Even an unrelated query can return nearest neighbors.
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
@@ -32,6 +39,8 @@ curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
 Replace `1` with a local repository ID. Queries must contain 1–512 characters
 and fit the 512-token input including the retrieval instruction. `top_k` is
 an integer from 1 to 20 and defaults to 5. An empty index returns `[]`.
+The optional `language` filter accepts `python` or `markdown`. Use a positive
+`file_id` from the repository tree to restrict the search to one file.
 Missing repositories return 404, unavailable or incompatible indexes 409,
 invalid requests 422 and model outages 503.
 
@@ -43,7 +52,16 @@ The scan cost grows with snapshot size. No external inference service is used.
 
 ## Ask a repository
 
-For an existing Phase 4 installation, run `make migrate` and restart the app.
+In **Ask AI**, try “What does the function add_one return?” on the sample
+project. Press Enter to send or Shift+Enter for a new line. Stop generation
+to discard the draft and edit your question. Select a citation to open the
+highlighted source lines or use the arrow to visit the pinned GitHub file.
+Use **Conversation history** to reopen a thread and ask a follow-up.
+Switching repositories or leaving the workspace cancels an active request.
+
+To upgrade from Phase 4 or 5, stop the app, run `make setup` and
+`make migrate`, then restart. The npm install step copies Monaco and its
+workers into the ignored `frontend/public/monaco` directory.
 Your current index stays usable. Start Ollama and pull the model as described
 below. Use a READY repository ID in place of `3`.
 
@@ -56,7 +74,7 @@ curl -fsS http://127.0.0.1:8000/api/v1/repos/3/chat \
 Pass the returned `conversation_id` alongside the next `question` to continue.
 Questions accept 1–512 characters. The API uses the previous question for
 retrieval and up to two completed turns for context. Only one answer can be
-in progress per conversation. Chat is API-only in this phase.
+in progress per conversation.
 
 For streaming, use `curl -N` with the same request at `/chat/stream`.
 Read server-sent events in order. `sources` lists candidate references and
@@ -138,7 +156,7 @@ major version without migration. Run `make native-stop` to stop the databases.
 
 ## Development
 
-- `make test` runs API tests, Ruff, ESLint, TypeScript and Prettier checks.
+- `make test` runs API and frontend stream tests, Ruff, ESLint, TypeScript and Prettier checks.
 - `make build` builds the production frontend.
 - Ctrl+C stops the dev servers. Stop the Ollama terminal separately.
 - Keep .env, local databases and model files private. Services bind to

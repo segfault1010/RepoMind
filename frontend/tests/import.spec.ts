@@ -1,4 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function showFiles(page: Page) {
+  const button = page.getByRole("button", { name: "Files", exact: true });
+  if (await button.isVisible()) await button.click();
+}
+async function plain(page: Page) {
+  await page.getByRole("button", { name: "Plain text", exact: true }).click();
+}
 
 test("import, inspect escaped source, reopen on reload and remove", async ({
   page,
@@ -55,9 +63,12 @@ test("import, inspect escaped source, reopen on reload and remove", async ({
   await expect(page.getByRole("progressbar")).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
   finished = true;
-  await expect(page.locator("pre")).toHaveText("Read me");
+  await plain(page);
+  await expect(page.locator("article pre")).toHaveText("Read me");
+  await showFiles(page);
   await page.getByRole("button", { name: "app.py" }).click();
-  await expect(page.locator("pre")).toContainText("<script>");
+  await plain(page);
+  await expect(page.locator("article pre")).toContainText("<script>");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -164,6 +175,8 @@ test("inspect a parsed symbol after Unicode text and return to the full file", a
   const picker = page.getByRole("combobox", { name: "Browse source chunks" });
   await expect(page.getByText("Parsed", { exact: true })).toBeVisible();
   await picker.selectOption("2");
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+  await plain(page);
   await expect(page.locator("pre")).toHaveText(code);
   await expect(page.getByText("function · 25 tokens")).toBeVisible();
   await expect(picker.locator("option:checked")).toContainText("load · L2–3");
@@ -250,8 +263,11 @@ test("search recovers from errors and opens the matched file and symbol", async 
   await expect(page.getByText("No indexed chunks found.")).toBeVisible();
   await search.click();
   await page.getByRole("button", { name: /Cosine 0.789/ }).click();
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+  await plain(page);
   await expect(page.locator("pre")).toHaveText(content);
   await expect(page.getByLabel("Browse source chunks")).toHaveValue("11");
+  await showFiles(page);
   await page.getByRole("button", { name: "db.py", exact: true }).click();
   await expect(page.locator("pre")).toHaveText("# 🐘\n" + content);
   await input.clear();

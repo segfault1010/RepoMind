@@ -128,6 +128,7 @@ async def test_stream_history_feedback(repo, client, fake, database):
     response = await client.post(
         repo + "/chat/stream", json={"question": "What database?"}
     )
+    assert "no-transform" in response.headers["cache-control"]
     assert response.headers["content-type"].startswith("text/event-stream")
     events = [e.splitlines() for e in response.text.strip().split("\n\n")]
     assert [e[0] for e in events] == [

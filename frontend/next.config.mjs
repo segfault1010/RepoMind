@@ -1,4 +1,7 @@
 export default {
+  devIndicators: false,
+  // Let the API enforce its 180-second local generation deadline.
+  experimental: { proxyTimeout: 200_000 },
   async rewrites() {
     return [
       { source: "/api/health", destination: "http://127.0.0.1:8000/health" },
