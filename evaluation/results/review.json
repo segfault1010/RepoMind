@@ -1,0 +1,95 @@
+{
+  "answers_sha256": "3ef4c845f0795eb4af3facae7ea186984f588ef27654569186c2e1f8674c6cb9",
+  "grades": {
+    "2": {
+      "score": 2,
+      "supported": [
+        "1"
+      ],
+      "reason": "The method docstring describes prefix removal, JSON parsing, sorted keys and double-underscore nesting."
+    },
+    "5": {
+      "score": 1,
+      "supported": [
+        "1",
+        "2",
+        "3",
+        "5"
+      ],
+      "reason": "The dispatch and callback sources support short-circuiting and blueprint scope. Source 4 concerns teardown."
+    },
+    "8": {
+      "score": 1,
+      "supported": [
+        "4"
+      ],
+      "reason": "Only _render shows both sends surrounding render. Imports, signal definitions and stream_template do not establish order."
+    },
+    "21": {
+      "score": 1,
+      "supported": [
+        "1"
+      ],
+      "reason": "The adapter registration is accurate. The answer omits the ordering of shorter prefixes."
+    },
+    "46": {
+      "score": 1,
+      "supported": [
+        "1",
+        "2",
+        "3",
+        "5"
+      ],
+      "reason": "Sources establish Exit, close-before-raise and resource cleanup. The claim that the unwinding helper catches Exit is false, and exit raises it instead of catching it."
+    },
+    "54": {
+      "score": 1,
+      "supported": [
+        "1"
+      ],
+      "reason": "The cited helper appends to the thread-local stack. The answer gives the right link but omits the caller source in core.py."
+    },
+    "56": {
+      "score": 2,
+      "supported": [
+        "1"
+      ],
+      "reason": "The loop skips empty values and returns the first non-empty variable."
+    },
+    "9": {
+      "score": 2,
+      "supported": [
+        "1"
+      ],
+      "reason": "The session interface docstring explicitly specifies the null session fallback."
+    },
+    "16": {
+      "score": 2,
+      "supported": [
+        "1"
+      ],
+      "reason": "The silent branch checks exactly these three errno values including missing files."
+    },
+    "37": {
+      "score": 1,
+      "supported": [
+        "1"
+      ],
+      "reason": "The code raises InvalidSchema as stated. The answer incorrectly places get_adapter in adapters instead of sessions."
+    },
+    "42": {
+      "score": 1,
+      "supported": [
+        "1"
+      ],
+      "reason": "The helper description matches its docstring but misses the BadParameter exception and context."
+    },
+    "48": {
+      "score": 2,
+      "supported": [
+        "1"
+      ],
+      "reason": "The non-silent missing-context branch raises RuntimeError."
+    }
+  }
+}

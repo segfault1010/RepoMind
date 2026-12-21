@@ -1,4 +1,4 @@
-# RepoMind · Phase 7
+# RepoMind · Phase 8
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
@@ -22,7 +22,7 @@ Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
 
-## Hybrid search
+## Repository search
 
 Once the badge reads **Ready**, try “join strings with a separator” on
 `pallets/markupsafe`. Select a result to open its exact source range. Choose
@@ -36,8 +36,8 @@ neighbors even for unrelated queries.
 | Mode | Ranking and score |
 | --- | --- |
 | `keyword` | PostgreSQL full-text rank with bonuses for exact symbols and file paths. No model inference. |
-| `semantic` | Cosine similarity to the local BGE query vector. |
-| `hybrid` (default) | Reciprocal rank fusion (RRF) of keyword and semantic candidates. |
+| `semantic` (default) | Cosine similarity to the local BGE query vector. |
+| `hybrid` | Reciprocal rank fusion (RRF) of keyword and semantic candidates. |
 | `hybrid_reranked` | MiniLM cross-encoder logit for each query and passage pair. |
 
 GIN indexes cover normalized code, symbols and paths. Keyword matching splits
@@ -51,11 +51,11 @@ Equal logits retain fusion order. The `Server-Timing` response header reports
 `rerank;dur=...` in milliseconds, including tokenization and cold model loading.
 It is zero when reranking does not run.
 
-On a local CPU with MarkupSafe at `4e11127`, all modes ranked `Markup.join`
-first for its qualified name. For “join strings with a separator”, semantic
-and hybrid ranked it first. Reranking moved it to second and took 661 ms.
-This is a single observation. Hybrid stays the provisional default pending
-broader evaluation.
+Search and chat default to semantic retrieval over AST chunks. On the
+[Phase 8 benchmark](evaluation/README.md), it found evidence for 13 of 17
+answerable held-out questions in the first five results with an 11.9 ms
+retrieval p95. Reranking exceeded the development latency limit.
+Run `make benchmark` after local setup to repeat all five experiments.
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
@@ -111,7 +111,7 @@ Discard the draft on an `error` event or a disconnect before completion.
 Closing the stream cancels generation. History marks unfinished turns
 as interrupted, with a four-minute grace period after an abrupt process exit.
 
-The API takes up to five distinct passages from the top eight hybrid search results.
+The API takes up to five distinct passages from the top eight semantic search results.
 It bounds the system and user prompt to 7,400 UTF-8 bytes, reserving space
 for chat formatting and 512 generated tokens in an 8,192-token window.
 Only local Ollama receives the prompt. The model gets no tools. Repository

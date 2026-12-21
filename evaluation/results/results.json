@@ -1,0 +1,175 @@
+{
+  "index": [
+    {
+      "repo": "pallets/flask",
+      "method": "fixed",
+      "files": 24,
+      "chunks": 248,
+      "seconds": 18.670698599999994,
+      "files_per_second": 1.285436635991757,
+      "chunks_per_second": 13.282845238581489
+    },
+    {
+      "repo": "pallets/flask",
+      "method": "ast",
+      "files": 24,
+      "chunks": 976,
+      "seconds": 51.20441638300001,
+      "files_per_second": 0.46870957029339483,
+      "chunks_per_second": 19.060855858598057
+    },
+    {
+      "repo": "psf/requests",
+      "method": "fixed",
+      "files": 19,
+      "chunks": 162,
+      "seconds": 11.982356089999996,
+      "files_per_second": 1.5856647772182846,
+      "chunks_per_second": 13.519878626808532
+    },
+    {
+      "repo": "psf/requests",
+      "method": "ast",
+      "files": 19,
+      "chunks": 673,
+      "seconds": 32.204368684,
+      "files_per_second": 0.5899820669187567,
+      "chunks_per_second": 20.89778584401701
+    },
+    {
+      "repo": "pallets/click",
+      "method": "fixed",
+      "files": 17,
+      "chunks": 308,
+      "seconds": 23.63861300100001,
+      "files_per_second": 0.7191623298406227,
+      "chunks_per_second": 13.029529270053633
+    },
+    {
+      "repo": "pallets/click",
+      "method": "ast",
+      "files": 17,
+      "chunks": 1196,
+      "seconds": 70.79871885900002,
+      "files_per_second": 0.24011733932440982,
+      "chunks_per_second": 16.892961048940833
+    }
+  ],
+  "configs": {
+    "A": [
+      "fixed",
+      "keyword"
+    ],
+    "B": [
+      "fixed",
+      "semantic"
+    ],
+    "C": [
+      "ast",
+      "semantic"
+    ],
+    "D": [
+      "ast",
+      "hybrid"
+    ],
+    "E": [
+      "ast",
+      "hybrid_reranked"
+    ]
+  },
+  "commits": {
+    "pallets/flask": "49943b5a94413a530761350f04e896f76e8d620e",
+    "psf/requests": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "pallets/click": "656c391b60c93f2cb052967f7e9c66a8d678900d"
+  },
+  "encoder": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "generator": "qwen2.5-coder:3b",
+  "dev": {
+    "A": {
+      "recall": 0.25757575757575757,
+      "hit": 0.30303030303030304,
+      "rr": 0.20202020202020202,
+      "p50_ms": 10.108,
+      "p95_ms": 15.492
+    },
+    "B": {
+      "recall": 0.7272727272727273,
+      "hit": 0.7878787878787878,
+      "rr": 0.45656565656565656,
+      "p50_ms": 8.456,
+      "p95_ms": 11.382
+    },
+    "C": {
+      "recall": 0.7575757575757576,
+      "hit": 0.7878787878787878,
+      "rr": 0.6106060606060606,
+      "p50_ms": 8.927,
+      "p95_ms": 10.284
+    },
+    "D": {
+      "recall": 0.6666666666666666,
+      "hit": 0.7272727272727273,
+      "rr": 0.5666666666666667,
+      "p50_ms": 24.684,
+      "p95_ms": 47.741
+    },
+    "E": {
+      "recall": 0.7727272727272727,
+      "hit": 0.8181818181818182,
+      "rr": 0.5666666666666667,
+      "p50_ms": 690.539,
+      "p95_ms": 756.169
+    },
+    "generation": {
+      "p50_ms": 21147.867,
+      "p95_ms": 32113.187,
+      "abstention_accuracy": 1,
+      "invalid": 24
+    }
+  },
+  "selected": "C",
+  "test": {
+    "A": {
+      "recall": 0.4117647058823529,
+      "hit": 0.4117647058823529,
+      "rr": 0.3137254901960784,
+      "p50_ms": 8.98,
+      "p95_ms": 13.736
+    },
+    "B": {
+      "recall": 0.5588235294117647,
+      "hit": 0.5882352941176471,
+      "rr": 0.42549019607843136,
+      "p50_ms": 12.669,
+      "p95_ms": 13.905
+    },
+    "C": {
+      "recall": 0.7058823529411765,
+      "hit": 0.7647058823529411,
+      "rr": 0.5647058823529412,
+      "p50_ms": 9.419,
+      "p95_ms": 11.901
+    },
+    "D": {
+      "recall": 0.6470588235294118,
+      "hit": 0.6470588235294118,
+      "rr": 0.4950980392156863,
+      "p50_ms": 20.965,
+      "p95_ms": 27.701
+    },
+    "E": {
+      "recall": 0.6764705882352942,
+      "hit": 0.7058823529411765,
+      "rr": 0.5215686274509804,
+      "p50_ms": 686.696,
+      "p95_ms": 734.992
+    },
+    "generation": {
+      "p50_ms": 17437.062,
+      "p95_ms": 26470.534,
+      "abstention_accuracy": 1,
+      "invalid": 12
+    }
+  },
+  "peak_runner_mib": 1870.8828125
+}

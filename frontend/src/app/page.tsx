@@ -243,7 +243,7 @@ function RepositorySearch({
   files: Entry[];
   open: (match: Match) => void;
 }) {
-  const [mode, setMode] = useState<keyof typeof scores>("hybrid");
+  const [mode, setMode] = useState<keyof typeof scores>("semantic");
   const [rerankMs, setRerankMs] = useState(0);
   const [language, filter] = useState("");
   const [fileId, pick] = useState("");

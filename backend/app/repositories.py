@@ -238,7 +238,7 @@ def source(db: DB, id: RepoId, file_id: RepoId):
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    mode: retrieval.Mode = "hybrid"
+    mode: retrieval.Mode = "semantic"
     query: str = Field(min_length=1, max_length=512, pattern=r"^[^\x00]+$")
     file_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
     language: str | None = Field(default=None, pattern="^(python|markdown)$")

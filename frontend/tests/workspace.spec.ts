@@ -93,7 +93,7 @@ test.beforeEach(async ({ page }) => {
     }
     if (path.endsWith("/search")) {
       expect(route.request().postDataJSON()).toEqual({
-        mode: "hybrid",
+        mode: "semantic",
         query: "demo",
         language: "python",
         file_id: 2,
@@ -269,7 +269,7 @@ test("reranking displays independent model timing and clears stale scores", asyn
     });
   });
   const picker = page.getByLabel("Retrieval mode");
-  await expect(picker).toHaveValue("hybrid");
+  await expect(picker).toHaveValue("semantic");
   await picker.selectOption("hybrid_reranked");
   await page.getByLabel("Search repository").fill("demo");
   await button(page, "Search").click();

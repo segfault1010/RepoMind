@@ -1,0 +1,16 @@
+{
+  "dev": {
+    "mean_score": 0.575,
+    "full_credit": 9,
+    "supported": 13,
+    "citations": 19,
+    "citation_precision": 0.6842105263157895
+  },
+  "test": {
+    "mean_score": 0.7,
+    "full_credit": 6,
+    "supported": 5,
+    "citations": 5,
+    "citation_precision": 1.0
+  }
+}

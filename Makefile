@@ -60,3 +60,7 @@ build:
 
 smoke:
 	bash scripts/smoke.sh
+
+.PHONY: benchmark
+benchmark: encoder
+	cd backend && uv run --locked python benchmark.py
