@@ -1,10 +1,70 @@
-# RepoMind · Phase 9
+# RepoMind · Phase 10
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
 executing it. Inspect Python symbols and Markdown sections with exact source
 locations. Search code and documentation locally using natural language. Ask questions
 in the workspace and get answers with commit-specific source links.
+
+## Public beta
+
+[Explore Flask, Requests and Click](https://repomind.repomind-labs.workers.dev/)
+without signing in. The public site contains only the pinned Python package
+sources. To index other repositories, run the local workspace below.
+
+Search for a symbol or enter a question and choose **Search**. Select a
+result to jump to the source. **Ask AI** sends your question and up to six
+excerpt IDs to Cloudflare Workers AI. Avoid entering secrets. The Worker
+loads the corresponding code itself and streams a Llama 3.2 answer.
+Numbered references open the same snapshot. If an answer has no valid
+references, the UI labels the retrieved excerpts separately.
+
+Keyword search runs in a Web Worker. Optional semantic search downloads
+BGE (~134 MB) from Hugging Face and combines both rankings with reciprocal
+rank fusion. After a hosted failure, you can opt into Qwen2.5 0.5B Instruct
+(~790 MB, quantized) on your device. It uses the first three excerpts and
+may give less accurate answers. Both downloads depend on browser support,
+memory and storage. Search and file browsing work without either model.
+IndexedDB keeps indexes and up to 20 recent answers per snapshot when
+available. **Clear history** removes that snapshot’s saved answers.
+
+### Build and verify the public site
+
+After local setup, start PostgreSQL with pgvector. The database role must
+be able to create a temporary database. Run these from the repository root.
+
+```sh
+make public-export
+make public-build
+CHROMIUM_PATH=/usr/bin/chromium make public-test
+```
+
+The exporter uses the [evaluation pins](backend/benchmark.py), verifies
+package and license hashes, and indexes a disposable database. It exports
+source files, line maps, chunks and 384-dimensional normalized float32
+vectors. The browser build generates MiniSearch indexes and a separate
+Next.js static site in `frontend/demo/out`. The locally generated data
+and model binaries stay out of Git. Each exported data file is under
+10 MiB. The ONNX runtime is a separate WebAssembly asset.
+
+Use `LIVE_BGE=1` to compare a browser embedding with Python and
+`LIVE_BROWSER_AI=1` to exercise the full optional Qwen download.
+The default browser checks simulate quota exhaustion, a hosted outage
+and failed model loading. Set `PUBLIC_URL=https://repomind.repomind-labs.workers.dev`
+to test a real hosted answer instead of the local fixture.
+Omit `CHROMIUM_PATH` when using Playwright’s bundled Chromium.
+
+Review the generated site before deploying. Authenticate Wrangler on a
+Workers Free account with a registered workers.dev subdomain. From
+`frontend/`, run `npx --no-install wrangler deploy --config ../public-worker/wrangler.jsonc`.
+Only the static export and Worker are published. No GitHub token, database
+connection or model API key is needed. The rate limiter allows six requests
+per minute per client IP at each Cloudflare location. There is no paid
+fallback. The release check used a fresh Chromium session with local
+service requests blocked. A separate physical device with the development
+machine disconnected and hardware-specific WebGPU acceleration remain
+unverified. Citation checks validate the source ID and line navigation.
+Generated claims can still be inaccurate.
 
 ## Try an import
 

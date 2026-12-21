@@ -4,7 +4,7 @@ export PATH := $(CURDIR)/.local/usr/bin:$(HOME)/.local/share/mise/installs/node/
 setup: encoder
 	bash scripts/env.sh
 	cd backend && uv sync --locked
-	cd frontend && npm ci
+	cd frontend && SHARP_IGNORE_GLOBAL_LIBVIPS=1 ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
 
 encoder:
 	bash scripts/tokenizer.sh --model
@@ -68,3 +68,14 @@ benchmark: encoder
 .PHONY: benchmark-sync
 benchmark-sync: encoder
 	cd backend && uv run --locked python sync_benchmark.py
+
+.PHONY: public-export public-build public-test
+public-export: encoder
+	cd backend && uv run --locked python public_export.py
+
+public-build:
+	cd frontend && node scripts/public.mjs && cd demo && ../node_modules/.bin/next build --webpack
+
+public-test:
+	node --test public-worker/tests/*.test.mjs
+	cd frontend && npx --no-install eslint demo/app demo/runtime scripts/*public.mjs && node scripts/validate-public.mjs && node scripts/check-public.mjs

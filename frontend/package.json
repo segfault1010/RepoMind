@@ -13,9 +13,12 @@
     "test": "node --test tests/stream.test.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@monaco-editor/react": "^4.7.0",
     "highlight.js": "^11.13.0",
+    "idb-keyval": "6.3.0",
     "lucide-react": "^1.94.0",
+    "minisearch": "7.2.0",
     "monaco-editor": "^0.58.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
@@ -29,12 +32,14 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "4.176.1"
   },
   "type": "module"
 }

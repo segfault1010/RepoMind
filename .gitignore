@@ -16,3 +16,7 @@ next-env.d.ts
 frontend/test-results/
 frontend/playwright-report/
 frontend/public/monaco/
+frontend/demo/public/
+frontend/demo/.wrangler/
+.wrangler/
+.dev.vars*
