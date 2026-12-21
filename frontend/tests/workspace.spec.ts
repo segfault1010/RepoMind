@@ -280,3 +280,117 @@ test("reranking displays independent model timing and clears stale scores", asyn
   await picker.selectOption("keyword");
   await expect(page.locator(".matches")).toHaveCount(0);
 });
+
+test("sync keeps the active workspace through failure and refreshes on retry", async ({
+  page,
+}) => {
+  let attempts = 0;
+  let failed = false;
+  const active = {
+    id: 3,
+    status: "READY",
+    commit_sha: "abc1234",
+    total_chunks: 1,
+  };
+  await page.route("**/repos/7/sync", (route) => {
+    expect(route.request().method()).toBe("POST");
+    attempts++;
+    return route.fulfill({
+      status: 202,
+      json: { repository_id: 7, status: "QUEUED" },
+    });
+  });
+  await page.route("**/repos/7/status", (route) => {
+    if (attempts === 1)
+      return route.fulfill({
+        json: {
+          active,
+          id: 4,
+          status: failed ? "FAILED" : "EMBEDDING",
+          error_message: failed ? "Worker stopped" : null,
+        },
+      });
+    const next = { ...active, id: 5, commit_sha: "def5678" };
+    return route.fulfill({
+      json: {
+        ...next,
+        active: next,
+        changes: {
+          added: 0,
+          modified: 1,
+          deleted: 1,
+          renamed: 0,
+          reused: 3,
+          embedded: 1,
+        },
+      },
+    });
+  });
+  await page.route("**/repos/7/tree", (route) =>
+    route.fulfill({ json: [files[1]] }),
+  );
+  await button(page, "Sync").click();
+  await expect(button(page, "Syncing…")).toBeDisabled();
+  await expect(page.getByLabel("Search repository")).toBeVisible();
+  await expect(page.getByText("abc1234")).toBeVisible();
+  failed = true;
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Sync failed" }),
+  ).toContainText("Worker stopped");
+  await expect(page.getByLabel("Search repository")).toBeVisible();
+  await button(page, "Retry sync").click();
+  await expect(page.getByText("def5678")).toBeVisible();
+  await expect(page.getByText(/3 vectors reused/)).toBeVisible();
+  await expect(page.getByLabel("Filter by file").locator("option")).toHaveCount(
+    2,
+  );
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).resolves.toBe(true);
+});
+
+test("a historical citation opens the archived file even after deletion", async ({
+  page,
+}) => {
+  await page.route("**/conversations/20", (route) =>
+    route.fulfill({
+      json: {
+        messages: [
+          {
+            id: 21,
+            role: "assistant",
+            content: answer,
+            status: "complete",
+            citations: [
+              {
+                ...citation,
+                archived_file_id: 9,
+                file_path: "deleted.py",
+                commit_sha: "aabbccd",
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/repos/7/chunks/10/source", (route) =>
+    route.fulfill({
+      json: {
+        ...files[1],
+        id: 9,
+        path: "deleted.py",
+        content: "# 🐍\ndef demo():\n    return 42",
+        chunks: [chunk],
+      },
+    }),
+  );
+  if (await button(page, "Ask AI").isVisible())
+    await button(page, "Ask AI").click();
+  await button(page, "Conversation history").click();
+  await button(page, question).click();
+  await page.locator(".citation button").click();
+  await expect(page.getByText("Archived · aabbccd")).toBeVisible();
+  await expect(page.getByLabel("Browse source chunks")).toHaveValue("10");
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+});

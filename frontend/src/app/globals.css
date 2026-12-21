@@ -929,3 +929,29 @@ aside,
     animation: none;
   }
 }
+.sync {
+  margin-left: auto;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--accent);
+  background: #102923;
+  border: 1px solid #275246;
+  border-radius: 7px;
+}
+.sync:hover:not(:disabled) {
+  background: #193e35;
+}
+.sync + .delete {
+  margin-left: 0;
+}
+.sync-note {
+  margin: 4px 20px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bar a {
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: 12px;
+}

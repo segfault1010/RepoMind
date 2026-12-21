@@ -1,6 +1,7 @@
 export type Citation = {
   source_id: number;
   file_path: string;
+  archived_file_id?: number;
   chunk_id: number;
   start_line: number;
   end_line: number;

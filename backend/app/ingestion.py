@@ -5,9 +5,10 @@ from datetime import UTC, datetime
 import httpx
 from rq import Queue
 from rq.serializers import JSONSerializer
-from sqlalchemy import delete, insert, update
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import Session
 
+from . import chunking, incremental
 from .chunking import chunk_file
 from .database import engine, queue, settings
 from .embeddings import publish
@@ -50,14 +51,55 @@ def download(db: Session, run_id: int, client: httpx.Client):
     run.status = "FETCHING"
     run.started_at = datetime.now(UTC)
     db.commit()
-    repo.default_branch, run.commit_sha, root = github.snapshot()
+    branch, commit, root = github.snapshot()
+    previous = (
+        db.get(IndexingRun, repo.active_indexing_run_id)
+        if repo.active_indexing_run_id
+        else None
+    )
+    reuse = incremental.compatible(previous)
+    if reuse and previous.commit_sha == commit:
+        # A check with no new revision leaves IDs (including local citations) stable.
+        db.refresh(run, with_for_update=True)
+        if run.status != "FETCHING":
+            return
+        run.commit_sha = commit
+        run.status = "READY"
+        run.completed_at = datetime.now(UTC)
+        run.total_files = run.processed_files = previous.total_files
+        run.total_chunks = previous.total_chunks
+        run.parser_version = previous.parser_version
+        run.model_version = previous.model_version
+        run.changes = {
+            "embedded": 0,
+            "reused": previous.total_chunks,
+            "up_to_date": True,
+        }
+        repo.default_branch = branch
+        db.commit()
+        return
+    run.commit_sha = commit
     db.commit()
-    entries = github.entries(root)
+    entries = (
+        github.entries(root, allow_empty=True) if previous else github.entries(root)
+    )
     run.total_files = len(entries)
     db.commit()
+    old = (
+        {
+            f.path: f
+            for f in db.scalars(select(File).where(File.indexing_run_id == previous.id))
+        }
+        if previous
+        else {}
+    )
+    blobs = {incremental.blob_id(f.content): f for f in old.values()}
     files = []
     for i, entry in enumerate(entries, 1):
-        result = github.content(entry)
+        cached = blobs.get(entry.oid)
+        result = (
+            (cached.content, cached.content_hash) if cached else github.content(entry)
+        )
         if result is not None:
             content, digest = result
             files.append(
@@ -73,24 +115,56 @@ def download(db: Session, run_id: int, client: httpx.Client):
                 )
             )
         # Persist progress independently of the bounded, unpublished file set.
-        run.processed_files = i
-        db.commit()
-    if not files:
+        if not previous or i % 25 == 0 or i == len(entries):
+            run.processed_files = i
+            db.commit()
+    if not files and not previous:
         raise ImportFailure("No readable, eligible text files were found.")
+    changes = (
+        incremental.changes(
+            old, files, lambda: github.renames(previous.commit_sha, commit)
+        )
+        if previous
+        else None
+    )
+    db.refresh(run, with_for_update=True)
+    if run.status != "FETCHING":
+        return
     run.status = "PARSING"
     db.commit()
+    # Serialize parsing with timeout cleanup, including the gap after commit.
+    db.refresh(run, with_for_update=True)
+    if run.status != "PARSING":
+        return
+    run.changes = changes
     db.add_all(files)
     db.flush()
-    parse_snapshot(db, run, files)
+    if reuse:
+        copied = incremental.copy_unchanged(db, previous.id, run.id)
+        changed = [
+            f
+            for f in files
+            if f.path not in old
+            or (f.content_hash, f.language)
+            != (old[f.path].content_hash, old[f.path].language)
+        ]
+        parse_snapshot(db, run, changed)
+        run.total_chunks += copied
+        if run.changes["modified"]:
+            incremental.reuse_modified(db, previous.id, run.id)
+    else:
+        parse_snapshot(db, run, files)
     run.status = "EMBEDDING"
     run.completed_at = None
     db.commit()
     publish(db, run)
+    repo.default_branch = branch
     db.commit()
 
 
 def parse_snapshot(db: Session, run: IndexingRun, files: list[File]):
     """Publish the snapshot and all its chunks in a single transaction."""
+    run.parser_version = chunking.PARSER_VERSION
     count = 0
     for source in files:
         chunks = chunk_file(source.path, source.language, source.content)

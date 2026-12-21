@@ -174,3 +174,24 @@ def test_backoff(monkeypatch):
     with pytest.raises(ImportFailure):
         github(lambda req: httpx.Response(503)).get()
     assert sleeps == [0.5, 1, 0.5, 1]
+
+
+def test_edited_rename_and_unavailable_comparison():
+    def handle(req):
+        assert req.url.path.endswith(f"/compare/{ROOT}...{BLOB}")
+        return httpx.Response(
+            200,
+            json={
+                "files": [
+                    {
+                        "status": "renamed",
+                        "filename": "new.py",
+                        "previous_filename": "old.py",
+                    },
+                    {"status": "added", "filename": "newer.py"},
+                ]
+            },
+        )
+
+    assert github(handle).renames(ROOT, BLOB) == [("old.py", "new.py")]
+    assert github(lambda _: httpx.Response(404)).renames(ROOT, BLOB) == []

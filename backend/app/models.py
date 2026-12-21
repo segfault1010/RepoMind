@@ -43,6 +43,8 @@ class IndexingRun(Base):
     processed_files: Mapped[int] = mapped_column(server_default="0")
     total_chunks: Mapped[int] = mapped_column(server_default="0")
     model_version: Mapped[str | None]
+    parser_version: Mapped[str | None]
+    changes: Mapped[dict | None] = mapped_column(sa.JSON)
     error_message: Mapped[str | None]
     started_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))

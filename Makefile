@@ -64,3 +64,7 @@ smoke:
 .PHONY: benchmark
 benchmark: encoder
 	cd backend && uv run --locked python benchmark.py
+
+.PHONY: benchmark-sync
+benchmark-sync: encoder
+	cd backend && uv run --locked python sync_benchmark.py

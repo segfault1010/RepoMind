@@ -67,7 +67,10 @@ def detail(repo: Annotated[Repository, Depends(get_repository)]):
 
 
 @router.delete("/{id}", status_code=204)
-def delete_repository(db: DB, repo: Annotated[Repository, Depends(get_repository)]):
+def delete_repository(db: DB, id: RepoId):
+    repo = db.get(Repository, id, with_for_update=True)
+    if not repo:
+        raise HTTPException(404, "Repository not found")
     if busy(latest(db, repo.id)):
         raise HTTPException(409, "Wait for the current import to finish.")
     db.delete(repo)
@@ -84,7 +87,7 @@ class ImportAccepted(BaseModel):
     status: str
 
 
-class Progress(BaseModel):
+class SnapshotInfo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     status: str
@@ -94,6 +97,12 @@ class Progress(BaseModel):
     commit_sha: str | None
     error_message: str | None
     model_version: str | None
+    parser_version: str | None
+    changes: dict | None
+
+
+class Progress(SnapshotInfo):
+    active: SnapshotInfo | None
 
 
 class FileInfo(BaseModel):
@@ -153,12 +162,33 @@ def submit(data: ImportRequest, db: DB) -> ImportAccepted:
     )
     if repo is None:
         repo = create_repository(db, RepositoryCreate(owner=owner, name=name))
+    elif repo.active_indexing_run_id:
+        raise HTTPException(409, "Repository already imported. Use Sync to update it.")
     else:
         previous = latest(db, repo.id)
         if previous and expired(previous):
             discard_failed_run(db, previous.id, "Import timed out.")
         elif previous and previous.status != "FAILED":
             raise HTTPException(409, "Repository already imported or queued.")
+    return enqueue_run(db, repo)
+
+
+@router.post("/{id}/sync", status_code=202)
+def sync(db: DB, id: RepoId) -> ImportAccepted:
+    repo = db.get(Repository, id, with_for_update=True)
+    if not repo:
+        raise HTTPException(404, "Repository not found")
+    previous = latest(db, id)
+    if not repo.active_indexing_run_id:
+        raise HTTPException(409, "Finish the initial import before syncing.")
+    if previous and expired(previous):
+        discard_failed_run(db, previous.id, "Sync timed out.")
+    elif busy(previous):
+        raise HTTPException(409, "A sync is already running.")
+    return enqueue_run(db, repo)
+
+
+def enqueue_run(db, repo):
     rid = repo.id
     run = IndexingRun(repository_id=rid)
     db.add(run)
@@ -182,10 +212,19 @@ def progress(db: DB, id: RepoId):
     if expired(run):
         fail(db, run.id, "Import timed out. Check the worker and retry.")
         db.refresh(run)
-    return run
+    repo = get_repository(db, id)
+    active = (
+        db.get(IndexingRun, repo.active_indexing_run_id)
+        if repo.active_indexing_run_id
+        else None
+    )
+    return Progress(**SnapshotInfo.model_validate(run).model_dump(), active=active)
 
 
 def snapshot(db: Session, id: int):
+    repo = get_repository(db, id)
+    if repo.active_indexing_run_id:
+        return repo.active_indexing_run_id
     run = latest(db, id)
     if not run:
         raise HTTPException(404, "No import found")
@@ -208,6 +247,25 @@ def source(db: DB, id: RepoId, file_id: RepoId):
     file = db.scalar(
         select(File).filter_by(id=file_id, indexing_run_id=snapshot(db, id))
     )
+    return read_source(db, file)
+
+
+@router.get("/{id}/chunks/{chunk_id}/source", response_model=Source)
+def historical_source(db: DB, id: RepoId, chunk_id: RepoId):
+    file = db.scalar(
+        select(File)
+        .join(IndexingRun)
+        .join(CodeChunk, CodeChunk.file_id == File.id)
+        .where(
+            IndexingRun.repository_id == id,
+            IndexingRun.status == "READY",
+            CodeChunk.id == chunk_id,
+        )
+    )
+    return read_source(db, file)
+
+
+def read_source(db, file):
     if file is None:
         raise HTTPException(404, "File not found")
     chunks = db.execute(
@@ -267,12 +325,11 @@ def search(db: DB, id: RepoId, data: SearchRequest, response: Response):
 
 def search_snapshot(db: DB, id: RepoId, data: SearchRequest):
     repo = get_repository(db, id)
-    run = latest(db, id)
-    if (
-        not run
-        or run.id != repo.active_indexing_run_id
-        or run.status != "READY"
-        or run.model_version != embeddings.MODEL
-    ):
+    run = (
+        db.get(IndexingRun, repo.active_indexing_run_id)
+        if repo.active_indexing_run_id
+        else None
+    )
+    if not run or run.status != "READY" or run.model_version != embeddings.MODEL:
         raise HTTPException(409, "Search index unavailable. Finish indexing first.")
     return retrieval.retrieve(db, run.id, data)

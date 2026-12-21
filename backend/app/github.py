@@ -126,6 +126,19 @@ class GitHub:
         commit = self.get("/commits/" + quote(branch, safe=""))
         return branch, sha(commit["sha"]), sha(commit["commit"]["tree"]["sha"])
 
+    def renames(self, base: str, head: str):
+        """Optional hints for moves that also edited the blob."""
+        try:
+            compare = self.get(f"/compare/{sha(base)}...{sha(head)}")
+        except ImportFailure:
+            # A force-pushed base may be unavailable. The tree is authoritative.
+            return []
+        return [
+            (item["previous_filename"], item["filename"])
+            for item in compare.get("files", [])
+            if item.get("status") == "renamed" and item.get("previous_filename")
+        ]
+
     def objects(self, root: str):
         prefix = "/git/trees/"
         tree = self.get(prefix + sha(root) + "?recursive=1")
@@ -150,7 +163,7 @@ class GitHub:
                 else:
                     yield path, item
 
-    def entries(self, root: str):
+    def entries(self, root: str, *, allow_empty: bool = False):
         entries = []
         total = 0
         for path, item in self.objects(root):
@@ -169,7 +182,7 @@ class GitHub:
                     "Repository exceeds 1,000 files or 25 MB of eligible source."
                 )
             entries.append(Entry(path, sha(item["sha"]), size))
-        if not entries:
+        if not entries and not allow_empty:
             raise ImportFailure("No eligible Python or Markdown files up to 500 KB.")
         return entries
 

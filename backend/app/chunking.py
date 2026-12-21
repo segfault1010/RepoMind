@@ -12,6 +12,8 @@ from markdown_it import MarkdownIt
 from tokenizers import Tokenizer
 from tree_sitter import Language, Parser
 
+# Bump when segmentation, tokenization or embedding_text metadata changes.
+PARSER_VERSION = "ast-v1"
 PYTHON = Language(tree_sitter_python.language())
 TOKENIZER = Path(__file__).resolve().parents[2] / ".local/bge-tokenizer.json"
 SOURCE_LIMIT = 400

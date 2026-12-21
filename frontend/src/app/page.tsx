@@ -43,13 +43,26 @@ type Repo = {
   github_url: string;
   default_branch: string | null;
 };
-type Progress = {
+type SnapshotInfo = {
+  id: number;
   status: string;
   commit_sha: string | null;
   processed_files: number;
   total_files: number;
   total_chunks: number;
   error_message: string | null;
+};
+type Progress = SnapshotInfo & {
+  active?: SnapshotInfo | null;
+  changes?: {
+    up_to_date?: boolean;
+    added: number;
+    modified: number;
+    deleted: number;
+    renamed: number;
+    embedded: number;
+    reused: number;
+  } | null;
 };
 type Entry = { id: number; path: string; language: string; line_count: number };
 type Chunk = {
@@ -62,6 +75,7 @@ type Chunk = {
   char_count: number;
   token_count: number;
 };
+type Selection = Entry & { archive?: Citation };
 type Source = Entry & { content: string; chunks?: Chunk[] };
 
 async function request(path: string, options?: RequestInit) {
@@ -385,7 +399,7 @@ function RepositorySearch({
   );
 }
 
-function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
+function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
   const [tab, show] = useState("Source");
   const [collapsed, collapse] = useState(false);
   const [loaded, ready] = useState(false);
@@ -394,7 +408,7 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
   const [location, revisit] = useState(0);
   const viewer = useRef<HTMLElement>(null);
   const [files, setFiles] = useState<Entry[]>([]);
-  const [selected, select] = useState<Entry>();
+  const [selected, select] = useState<Selection>();
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -418,7 +432,11 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
   useEffect(() => {
     if (!selected) return;
     let active = true;
-    api<Source>("/" + repo.id + "/files/" + selected.id)
+    api<Source>(
+      selected.archive
+        ? `/${repo.id}/chunks/${selected.archive.chunk_id}/source`
+        : "/" + repo.id + "/files/" + selected.id,
+    )
       .then((data) => {
         if (active) {
           setSource(data);
@@ -446,7 +464,7 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
         </button>
       </div>
     );
-  function navigate(file: Entry, chunk?: number) {
+  function navigate(file: Selection, chunk?: number) {
     fail("");
     select({ ...file });
     chooseChunk(chunk ? String(chunk) : "");
@@ -459,7 +477,18 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
   }
   function cite(c: Citation) {
     const file = files.find((f) => f.path === c.file_path);
-    if (file && c.commit_sha === progress.commit_sha)
+    if (c.archived_file_id) {
+      navigate(
+        {
+          id: c.archived_file_id,
+          path: c.file_path,
+          language: c.file_path.endsWith(".py") ? "python" : "markdown",
+          line_count: 0,
+          archive: c,
+        },
+        c.chunk_id,
+      );
+    } else if (file && c.commit_sha === progress.commit_sha)
       navigate(file, c.chunk_id);
     else {
       fail("Citation belongs to another snapshot. Use the GitHub link.");
@@ -490,13 +519,9 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
       </div>
       {!loaded ? (
         <div className="skeleton">Loading files…</div>
-      ) : !files.length ? (
-        <div className="empty">
-          No Python or Markdown files in this snapshot.
-        </div>
       ) : (
         <>
-          {progress.status === "READY" && (
+          {progress.status === "READY" && files.length > 0 && (
             <RepositorySearch
               files={files}
               repoId={repo.id}
@@ -544,10 +569,23 @@ function Browser({ repo, progress }: { repo: Repo; progress: Progress }) {
             <article ref={viewer} tabIndex={-1}>
               <div className="bar">
                 <Code2 />
+                {selected?.archive && (
+                  <a
+                    href={selected.archive.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Archived · {selected.archive.commit_sha.slice(0, 7)}
+                  </a>
+                )}
                 <span title={selected?.path}>{selected?.path}</span>
                 <small>{shown?.line_count ?? "…"} lines</small>
               </div>
-              {sourceError ? (
+              {!selected && !files.length ? (
+                <div className="empty">
+                  No Python or Markdown files in this snapshot.
+                </div>
+              ) : sourceError ? (
                 <div role="alert">
                   {sourceError}
                   <button
@@ -625,6 +663,29 @@ function Snapshot({
   pending: boolean;
 }) {
   const [state, setState] = useState<Progress>();
+  const [starting, setStarting] = useState(false);
+  async function sync() {
+    setStarting(true);
+    setError("");
+    try {
+      await request("/" + repo.id + "/sync", { method: "POST" });
+      setState(
+        (prev) =>
+          prev && {
+            ...prev,
+            active: prev.active ?? prev,
+            status: "QUEUED",
+            changes: null,
+            error_message: null,
+          },
+      );
+      retry((v) => v + 1);
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setStarting(false);
+    }
+  }
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -636,7 +697,7 @@ function Snapshot({
         if (!active) return;
         setState(data);
         if (["FETCHED", "PARSED", "READY"].includes(data.status)) {
-          if (!repo.default_branch) refresh();
+          if (!repo.default_branch || (data.changes && attempt)) refresh();
         } else if (data.status !== "FAILED") timer = setTimeout(poll, 1000);
       } catch (e) {
         if (active) setError(problem(e));
@@ -650,6 +711,9 @@ function Snapshot({
   }, [repo.id, repo.default_branch, refresh, attempt]);
   const done = state && ["FETCHED", "PARSED", "READY"].includes(state.status);
   const failed = state?.status === "FAILED";
+  const visible = state?.active ?? (done ? state : undefined);
+  const syncing = starting || (!!visible && !done && !failed);
+  const changes = state?.status === "READY" ? state.changes : null;
   return (
     <section>
       <div className="heading">
@@ -659,19 +723,25 @@ function Snapshot({
             {repo.owner} / <strong>{repo.name}</strong>
           </span>
         </h2>
-        {done && (
+        {visible && (
           <span className="badge">
             <Check />
-            {state.status === "PARSED"
+            {visible.status === "PARSED"
               ? "Parsed"
-              : state.status === "READY"
+              : visible.status === "READY"
                 ? "Ready"
                 : "Fetched"}
           </span>
         )}
+        {visible?.status === "READY" && (
+          <button className="sync" onClick={sync} disabled={pending || syncing}>
+            <RefreshCw className={syncing ? "spin" : undefined} />
+            {syncing ? "Syncing…" : failed ? "Retry sync" : "Sync"}
+          </button>
+        )}
         {(done || failed) && (
           <button
-            disabled={pending}
+            disabled={pending || syncing}
             className="delete"
             title="Remove local snapshot"
             aria-label="Remove local snapshot"
@@ -681,7 +751,7 @@ function Snapshot({
           </button>
         )}
       </div>
-      {error ? (
+      {error && (
         <div role="alert">
           {error}{" "}
           <button
@@ -693,18 +763,39 @@ function Snapshot({
             Retry
           </button>
         </div>
-      ) : done ? (
+      )}
+      {visible && failed && (
+        <div role="alert">
+          Sync failed. {state.error_message} The previous snapshot is still
+          available.
+        </div>
+      )}
+      {visible && syncing && (
+        <p className="sync-note" aria-live="polite">
+          Checking GitHub for changes. You can keep using this snapshot.
+        </p>
+      )}
+      {changes && !syncing && (
+        <p className="sync-note" aria-live="polite">
+          {changes.up_to_date
+            ? "Already up to date"
+            : `${changes.added} added · ${changes.modified} modified · ${changes.renamed} renamed · ${changes.deleted} deleted`}
+          {" · "}
+          {changes.reused} vectors reused · {changes.embedded} generated
+        </p>
+      )}
+      {visible ? (
         overview ? (
           <>
-            <Statistics id={repo.id} />
+            <Statistics key={visible.id} id={repo.id} />
             <button className="enter" onClick={enter}>
               Open workspace <ArrowUpRight />
             </button>
           </>
         ) : (
-          <Browser repo={repo} progress={state} />
+          <Browser key={visible.id} repo={repo} progress={visible} />
         )
-      ) : failed ? (
+      ) : error ? null : failed ? (
         <div role="alert">
           {state.error_message}
           <button disabled={pending} onClick={() => submit(repo.github_url)}>

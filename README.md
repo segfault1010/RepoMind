@@ -1,4 +1,4 @@
-# RepoMind · Phase 8
+# RepoMind · Phase 9
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without
@@ -21,6 +21,66 @@ switch between **Files**, **Source** and **Ask AI** without losing the chat.
 Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
+
+## Sync an indexed repository
+
+When upgrading from Phase 8, stop the previous worker, run `make migrate`
+with PostgreSQL running, then restart `make dev`. Existing READY snapshots
+remain available. Choose **Sync** on a repository card or in the workspace
+to check the public default branch. You can keep browsing and searching
+the last successful snapshot during the update.
+
+```sh
+curl -fsS -X POST http://127.0.0.1:8000/api/v1/repos/1/sync
+curl -fsS http://127.0.0.1:8000/api/v1/repos/1/status
+```
+
+The POST returns 202 and a job ID. An unfinished initial import or another
+in-flight sync returns 409. Poll status until READY or FAILED. Top-level
+fields describe the latest attempt. `active` identifies the snapshot serving
+reads. On failure select **Retry sync**. The worker publishes the branch,
+READY state and active pointer together after checking the number of chunks
+and verifying every vector is present.
+
+- An unchanged commit with compatible versions keeps its original file and
+  chunk IDs. The check records `changes.up_to_date` and generates no vectors.
+- For a new commit, the worker matches Git blob IDs against saved content
+  and fetches missing blobs. SHA-256 matches identify unchanged files and
+  exact moves. GitHub comparison data can identify moves with edits. If
+  comparison data is unavailable or incomplete, unmatched moves count as
+  deletions and additions. The pinned tree determines the actual snapshot.
+- The worker copies unchanged chunks in bulk. An edited file is parsed
+  again, but only chunks with new embedding inputs need inference. Reuse
+  requires matching text, path, language, symbol type, qualified name, parser
+  version and model revision. Moving a file changes its embedding input.
+  When changing segmentation or passage formatting, bump `PARSER_VERSION`.
+  Change `MODEL` for a different encoder revision. Either change forces a
+  full rebuild on sync, even at the same commit.
+- Deleted files leave the active tree and search results. A sync can publish
+  an empty tree. Successful older snapshots occupy local database space
+  until repository removal so saved citations can open their original
+  source, including deleted files. The editor labels historical revisions
+  **Archived** and retains commit-pinned GitHub links.
+
+### Small-change benchmark
+
+Run `make benchmark-sync` after setup with PostgreSQL running and permission
+to create a disposable database. The [benchmark](backend/sync_benchmark.py)
+uses deterministic local GitHub responses, a warm BGE encoder and real
+PostgreSQL/pgvector. It changes one function in 24 Python files, then
+compares paths, spans, symbols, text and all 96 vectors against a clean
+index of the same revision (absolute tolerance `1e-5`).
+
+| Trial | Full index | Incremental sync | Reused | Generated |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 504.1 ms | 55.9 ms | 95 | 1 |
+| 2 | 518.6 ms | 38.2 ms | 95 | 1 |
+| 3 | 522.2 ms | 42.4 ms | 95 | 1 |
+
+The ratio of median times was **12.24×** on an Intel Core i5-12450HX,
+23.2 GiB RAM and PostgreSQL 18.7. This measures the worker through database
+publication. GitHub network latency, queue wait and model startup are
+excluded. Changes affecting more chunks will generally save less work.
 
 ## Repository search
 
@@ -202,7 +262,9 @@ The database role needs permission to create the extension on first use.
 | GET /health | Process liveness |
 | GET /ready | Checks the repository table, vector type and Redis ping. Returns 503 if unavailable. |
 | POST /api/v1/repos | JSON body `{"url":"https://github.com/owner/repo"}`. Returns 202 with repository_id and job_id. |
-| GET /api/v1/repos/{id}/status | Latest run, file progress, total_chunks, SHA and any failure reason |
+| POST /api/v1/repos/{id}/sync | Queue a default-branch update for a ready repository |
+| GET /api/v1/repos/{id}/status | Latest attempt, active snapshot, change counts, vector reuse and failure reason |
+| GET /api/v1/repos/{id}/chunks/{chunk_id}/source | Original file and chunks from a published revision of this repository |
 | POST /api/v1/repos/{id}/search | Ranked chunks with scores, paths, symbols, inclusive line ranges, text and commit SHA |
 | POST /api/v1/repos/{id}/chat | Answer a question with validated citations |
 | POST /api/v1/repos/{id}/chat/stream | Stream sources, deltas and a final answer or error |
@@ -234,12 +296,12 @@ drop only that test database. Ordinary `make test` skips these live database tes
 - Limit of 1,000 eligible files and 25 MB per snapshot. Individual files over
   500 KB are skipped. Symlinks and submodules are excluded. Only complete
   snapshots are published. Only READY snapshots are searchable.
-- GitHub API limits apply, especially because each file requires a request.
+- GitHub API limits apply, especially during initial imports, which request each file.
   Set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
   then restart the worker. Never include a token in a repository URL.
 - Temporary connection and server errors get two retries. For a FAILED import,
   correct the issue or wait for GitHub's rate limit to reset, then retry.
-  Duplicate requests are rejected. Remove a fetched copy to reimport.
+  Duplicate imports are rejected. Use Sync to update a ready repository.
 - Run `make worker` only if starting services individually. Jobs have a
   30-minute queue lifetime and a 30-minute execution limit. A status check
   marks abandoned runs failed after a one-minute grace period.

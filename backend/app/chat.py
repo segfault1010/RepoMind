@@ -15,7 +15,15 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from . import rag
-from .models import Citation, Conversation, Feedback, Message, Repository
+from .models import (
+    Citation,
+    CodeChunk,
+    Conversation,
+    Feedback,
+    File,
+    Message,
+    Repository,
+)
 from .repositories import (
     DB,
     Match,
@@ -242,14 +250,17 @@ def conversation(id: RepoId, db: DB):
     chat = db.get(Conversation, id)
     if not chat:
         raise HTTPException(404, "Conversation not found.")
-    url = db.get(Repository, chat.repository_id).github_url
+    repo = db.get(Repository, chat.repository_id)
     messages = db.scalars(
         select(Message).filter_by(conversation_id=id).order_by(Message.id)
     ).all()
     refs = {}
-    for row in db.scalars(
-        select(Citation)
+    for row, file_id, run_id in db.execute(
+        select(Citation, File.id, File.indexing_run_id)
+        .select_from(Citation)
         .join(Message)
+        .join(CodeChunk, CodeChunk.id == Citation.chunk_id)
+        .join(File, File.id == CodeChunk.file_id)
         .where(Message.conversation_id == id)
         .order_by(Citation.id)
     ):
@@ -257,7 +268,10 @@ def conversation(id: RepoId, db: DB):
         source = rag.Source.model_validate(
             {**vars(row), "source_id": row.source_id or len(items) + 1}
         )
-        items.append(source.linked(url))
+        linked = source.linked(repo.github_url)
+        if run_id != repo.active_indexing_run_id:
+            linked["archived_file_id"] = file_id
+        items.append(linked)
     return {
         "id": id,
         "repository_id": chat.repository_id,

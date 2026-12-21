@@ -70,7 +70,7 @@ def encode(texts: list[str]) -> np.ndarray:
 
 def publish(db: Session, run: IndexingRun):
     """Commit only through the caller. A failed batch rolls back every vector."""
-    last = count = 0
+    last = generated = 0
     while rows := db.execute(
         select(
             CodeChunk.id,
@@ -81,7 +81,11 @@ def publish(db: Session, run: IndexingRun):
             CodeChunk.content,
         )
         .join(File)
-        .where(File.indexing_run_id == run.id, CodeChunk.id > last)
+        .where(
+            File.indexing_run_id == run.id,
+            CodeChunk.id > last,
+            CodeChunk.embedding.is_(None),
+        )
         .order_by(CodeChunk.id)
         .limit(BATCH)
     ).all():
@@ -93,9 +97,15 @@ def publish(db: Session, run: IndexingRun):
                 for row, v in zip(rows, vectors, strict=True)
             ],
         )
-        count += len(rows)
+        generated += len(rows)
         last = rows[-1].id
-    if count != run.total_chunks:
+    count, missing = db.execute(
+        select(func.count(), func.count().filter(CodeChunk.embedding.is_(None)))
+        .select_from(CodeChunk)
+        .join(File)
+        .where(File.indexing_run_id == run.id)
+    ).one()
+    if missing or count != run.total_chunks:
         raise RuntimeError("Incomplete snapshot")
     # An expired job or an older backfill must never replace a newer snapshot.
     # Timeout cleanup can hold the parent locks while waiting for chunk rows.
@@ -115,6 +125,12 @@ def publish(db: Session, run: IndexingRun):
     )
     if run.status not in ("PARSED", "EMBEDDING") or newest != run.id:
         raise RuntimeError("Snapshot no longer eligible")
+    if run.changes is not None:
+        run.changes = {
+            **run.changes,
+            "reused": count - generated,
+            "embedded": generated,
+        }
     run.status = "READY"
     run.model_version = MODEL
     run.completed_at = datetime.now(UTC)
