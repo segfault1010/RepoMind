@@ -26,6 +26,7 @@ repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 - Browse files in a read-only editor. Jump to an arrow function, class method, interface or Markdown section.
 - Search by symbol, natural language or both. Compare four ranking modes and filter by file or language.
 - Stream a local answer, inspect its [source citations](docs/media/citation.png), rate it and reopen the conversation.
+- [Explore dependencies](docs/guide.md#dependency-graph), trace reverse imports and estimate which files a change could affect.
 - Sync the default branch while the previous snapshot stays searchable.
 
 ## Architecture
@@ -116,9 +117,10 @@ reranks candidates. [Local chat](docs/guide.md#ask-a-repository) sends up to
 five retrieved passages to Qwen2.5-Coder 3B and validates reference numbers
 before linking to the source. Check the lines yourself before trusting a claim.
 
-Upgrading from v1.0.0? Stop the app, run `make setup`, restart with
-`make dev` and choose **Sync** on existing repositories. The first sync
-rebuilds the index even at the same commit. See [supported extensions and
+To upgrade, stop the app and worker. With PostgreSQL running, run
+`make setup`, `make migrate` and `make dev`. Existing ready snapshots build
+their dependency graph on first use. If upgrading from v1.0.0, choose
+**Sync** to include the new source languages even at the same commit. See [supported extensions and
 examples](docs/guide.md#supported-languages).
 
 ## Evaluation
@@ -156,8 +158,8 @@ The unauthenticated local service belongs on loopback. Import limits are
 1,000 eligible files, 25 MB per snapshot and 500 KB per file. Filtering
 can miss sensitive content. Archived snapshots consume disk space until
 repository removal. Exact vector scans grow with the index. Models can
-omit citations or misinterpret evidence. Planned work includes dependency
-navigation and better cited-answer quality.
+omit citations or misinterpret evidence. The graph shows static local imports.
+Dynamic imports, runtime calls and build-tool aliases can be missing.
 
 ## License and attribution
 

@@ -115,7 +115,7 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-svg {
+svg:not(:where(.react-flow svg)) {
   flex: none;
   width: 17px;
   height: 17px;

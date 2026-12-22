@@ -15,6 +15,7 @@
   "dependencies": {
     "@huggingface/transformers": "3.8.1",
     "@monaco-editor/react": "^4.7.0",
+    "@xyflow/react": "^13.1.0",
     "highlight.js": "^11.13.0",
     "idb-keyval": "6.3.0",
     "lucide-react": "^1.94.0",

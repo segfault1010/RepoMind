@@ -9,10 +9,11 @@ from sqlalchemy.orm import Session
 
 from . import embeddings, retrieval
 from .database import get_session
+from .dependencies import analyze, store_graph
 from .github import parse_url
 from .ingestion import TIMEOUT, discard_failed_run, fail, imports, ingest
 from .languages import SourceLanguage
-from .models import CodeChunk, File, IndexingRun, Repository
+from .models import CodeChunk, Dependency, File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
 DB = Annotated[Session, Depends(get_session)]
@@ -241,6 +242,69 @@ def tree(db: DB, id: RepoId):
         .where(File.indexing_run_id == snapshot(db, id))
         .order_by(File.path.collate("C"))
     ).all()
+
+
+class GraphNode(BaseModel):
+    id: int
+    path: str
+    language: str
+
+
+class Graph(BaseModel):
+    commit_sha: str | None
+    nodes: list[GraphNode]
+    edges: list[tuple[int, int]]
+    cycles: list[list[int]]
+    dependencies: list[int] | None = None
+    dependents: list[int] | None = None
+    impact: list[int] | None = None
+
+
+@router.get("/{id}/graph", response_model=Graph)
+def graph(
+    db: DB,
+    id: RepoId,
+    file_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
+):
+    run_id = snapshot(db, id)
+    run = db.get(IndexingRun, run_id)
+    if not run or run.status != "READY":
+        raise HTTPException(409, "Finish indexing before opening the graph.")
+    files = select(File).where(File.indexing_run_id == run_id)
+    if not run.graph_ready:
+        # Older releases did not persist edges. Serialize first readers so
+        # even an empty graph is built once, without a new GitHub download.
+        run = db.get(IndexingRun, run_id, populate_existing=True, with_for_update=True)
+        if not run:
+            raise HTTPException(404, "Snapshot no longer available")
+        if not run.graph_ready:
+            store_graph(db, run, db.scalars(files).all())
+        db.commit()
+
+    nodes = db.execute(
+        files.with_only_columns(File.id, File.path, File.language).order_by(
+            File.path.collate("C")
+        )
+    ).all()
+    ids = {node.id for node in nodes}
+    if file_id is not None and file_id not in ids:
+        raise HTTPException(404, "File not found in this snapshot")
+    edges = [
+        (source, target)
+        for source, target in db.execute(
+            select(Dependency.source_id, Dependency.target_id)
+            .where(Dependency.source_id.in_(ids), Dependency.target_id.in_(ids))
+            .order_by(Dependency.source_id, Dependency.target_id)
+        )
+    ]
+    return {
+        "commit_sha": run.commit_sha,
+        "nodes": nodes,
+        "edges": edges
+        if file_id is None
+        else [pair for pair in edges if file_id in pair],
+        **analyze(ids, edges, file_id),
+    }
 
 
 @router.get("/{id}/files/{file_id}", response_model=Source)

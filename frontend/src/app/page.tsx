@@ -25,6 +25,7 @@ import {
   FileCode2,
   Folder,
   GitBranch,
+  Network,
   GitCommitHorizontal,
   LoaderCircle,
   Plus,
@@ -33,6 +34,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+const DependencyGraph = dynamic(() => import("./graph"), { ssr: false });
 const SourceEditor = dynamic(() => import("./editor"), {
   ssr: false,
   loading: () => <div className="skeleton">Loading editor…</div>,
@@ -413,6 +415,7 @@ function RepositorySearch({
 
 function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
   const [tab, show] = useState("Source");
+  const [graphOpen, setGraphOpen] = useState(false);
   const [collapsed, collapse] = useState(false);
   const [loaded, ready] = useState(false);
   const [sourceError, fail] = useState("");
@@ -527,10 +530,28 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
           <ArrowUpRight />
         </a>
         <span>{files.length} files</span>
+        {progress.status === "READY" && selected && !selected.archive && (
+          <button className="graph-toggle" onClick={() => setGraphOpen(true)}>
+            <Network size={16} /> Dependency graph
+          </button>
+        )}
         {progress.total_chunks > 0 && (
           <span>{progress.total_chunks} chunks</span>
         )}
       </div>
+      {graphOpen && selected && (
+        <DependencyGraph
+          repoId={repo.id}
+          commit={progress.commit_sha}
+          selected={selected.id}
+          close={() => setGraphOpen(false)}
+          openSource={(id) => {
+            const file = files.find((f) => f.id === id);
+            setGraphOpen(false);
+            if (file) navigate(file);
+          }}
+        />
+      )}
       {!loaded ? (
         <div className="skeleton">Loading files…</div>
       ) : (

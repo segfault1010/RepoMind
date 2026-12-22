@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import chunking, incremental
 from .chunking import chunk_file
 from .database import engine, queue, settings
+from .dependencies import store_graph
 from .embeddings import publish
 from .github import GitHub, ImportFailure
 from .models import CodeChunk, File, IndexingRun, Repository
@@ -152,6 +153,7 @@ def download(db: Session, run_id: int, client: httpx.Client):
             incremental.reuse_modified(db, previous.id, run.id)
     else:
         parse_snapshot(db, run, files)
+    store_graph(db, run, files)
     run.status = "EMBEDDING"
     run.completed_at = None
     db.commit()

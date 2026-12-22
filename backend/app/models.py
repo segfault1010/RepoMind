@@ -44,6 +44,7 @@ class IndexingRun(Base):
     total_chunks: Mapped[int] = mapped_column(server_default="0")
     model_version: Mapped[str | None]
     parser_version: Mapped[str | None]
+    graph_ready: Mapped[bool] = mapped_column(server_default=sa.false())
     changes: Mapped[dict | None] = mapped_column(sa.JSON)
     error_message: Mapped[str | None]
     started_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
@@ -75,6 +76,15 @@ class File(Base):
         sa.UniqueConstraint("indexing_run_id", "path"),
         sa.Index("ix_path_terms", "path_terms", postgresql_using="gin"),
     )
+
+
+class Dependency(Base):
+    __tablename__ = "dependencies"
+    source_id: Mapped[int] = mapped_column(
+        sa.ForeignKey("files.id", ondelete="CASCADE")
+    )
+    target_id: Mapped[int] = parent("files")
+    __table_args__ = (sa.UniqueConstraint("source_id", "target_id"),)
 
 
 class CodeChunk(Base):

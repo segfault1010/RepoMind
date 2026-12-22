@@ -13,6 +13,8 @@ erDiagram
     repositories |o--o| indexing_runs : selects
     indexing_runs ||--o{ files : contains
     files ||--o{ code_chunks : contains
+    files ||--o{ dependencies : imports
+    files ||--o{ dependencies : imported_by
     repositories ||--o{ conversations : scopes
     conversations ||--o{ messages : orders
     messages ||--o{ citations : includes
@@ -25,6 +27,7 @@ erDiagram
 | repositories | Unique owner/name and GitHub URL. The composite foreign key checks that the active run belongs to this repository. |
 | indexing_runs | Commit, state, file and chunk counts, parser and model versions, change summary, errors and timestamps |
 | files | Run ID, path, language, original source and digest |
+| dependencies | Unique source and target file pair with cascading deletion and a reverse index on the target |
 | code_chunks | File ID, symbol, inclusive lines, character offsets, token count, search terms and a 384-dimensional vector |
 | conversations | Repository ID and title |
 | messages | Conversation ID, role, status, text and generation metadata |
@@ -54,6 +57,37 @@ erDiagram
    provisional text, then checks reference numbers and saves citations.
    A user can open a cited chunk even after its file disappears upstream.
    Deleting the repository cascades through snapshots and chat history.
+
+## Static dependencies
+
+The [resolver](../backend/app/dependencies.py) reads Tree-sitter nodes
+without executing code. It resolves imports only against the indexed
+paths in one snapshot and stores each directed pair once.
+
+- Python absolute names use the repository root and then `src/`. Relative
+  names use the importing package. A from-import looks for a matching
+  submodule first and falls back to its containing module for attributes.
+  Packages can resolve to `__init__.py`.
+- JavaScript, TypeScript and TSX support relative string literals in
+  ES imports, re-exports, CommonJS `require` calls and TypeScript import
+  assignments. Resolution checks exact paths, TypeScript equivalents
+  for compiled extensions, extension candidates and directory indexes.
+- Markdown files contribute no outgoing imports. External packages, path aliases,
+  dynamic imports and runtime call graphs are outside the analysis.
+  Conditional and type-only imports count as static references. Ambiguous
+  package layouts or shadowed names can produce false matches.
+
+New imports and syncs resolve the entire file set before publication.
+An unchanged importer may gain or lose a target when another file changes.
+Vector reuse remains independent. Migration 0007 marks older graphs as
+unbuilt. The first graph read locks the run and fills the edges in one
+transaction. A ready flag distinguishes an empty graph from an unbuilt one.
+
+The API uses iterative Kosaraju traversal to identify strongly connected
+components, retaining multi-file components and self-loops. Walking reverse
+edges with a visited set gives the potential impact. Both traversals take
+linear time in files plus edges before sorting results. See the
+[graph API and controls](guide.md#dependency-graph).
 
 ## Public deployment
 

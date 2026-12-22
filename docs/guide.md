@@ -89,7 +89,8 @@ Overloads can produce multiple matches. Open the implementation to see
 the function body. The public explorer still serves three Python packages.
 
 To upgrade from v1.0.0, stop the app and worker, run `make setup` to install
-the new grammars, then restart `make dev`. Choose **Sync** on each existing
+the new grammars, run `make migrate` with PostgreSQL running, then restart
+`make dev`. Choose **Sync** on each existing
 repository. The parser version change rebuilds the snapshot once, even if
 the branch has not moved. The previous index stays readable during sync.
 A repository may now exceed the file or size limit as more extensions qualify.
@@ -109,6 +110,56 @@ switch between **Files**, **Source** and **Ask AI** without losing the chat.
 Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
+
+## Dependency graph
+
+In a ready local workspace, select a file and choose **Dependency graph**.
+For example, open `tests/test_simple.py` in `pypa/sampleproject`. Follow
+the arrow to `src/sample/simple.py`. The test now appears under **Dependents**.
+Choose **Open source** to return to the editor at the selected file.
+Escape closes the graph without changing the source selection.
+
+- Arrows run from an importer to the file it imports. Purple nodes on
+  the left are direct dependents. Green nodes on the right are direct
+  dependencies. A mutual import can put a file on both sides.
+- Search by path, expand or collapse directory groups, or choose one
+  direction. Drag the canvas to pan and use the zoom and fit controls.
+  Each page shows up to five neighbors per direction. The lists below
+  the diagram include all direct neighbors and support keyboard selection.
+- **Circular only** filters the file picker to files in cycles. **Circular
+  group** lists files mutually reachable from the selection, including
+  a self-import when present.
+- Expand **Potential impact** to see all files that import the selection
+  directly or indirectly. A file counts once even when several paths lead
+  to it. The selected file is excluded. Use this estimate to decide which
+  tests to inspect. It cannot predict which code will run or break.
+
+Graph data stays local. Before upgrading, stop the app and worker. Run
+`make setup` and `make migrate` with PostgreSQL running, then `make dev`.
+Existing ready snapshots populate edges on first access.
+
+The graph was checked against a live PyPA sampleproject import and local
+fixtures covering Python and web modules. Browser checks used Chromium
+at desktop and mobile viewport sizes. Physical touch devices, other
+browser engines and large real-world monorepos remain unverified.
+
+### Query the graph
+
+Replace the repository and file IDs with values from your local API.
+
+```sh
+curl -fsS http://127.0.0.1:8000/api/v1/repos/1/graph
+curl -fsS 'http://127.0.0.1:8000/api/v1/repos/1/graph?file_id=2'
+```
+
+Both responses include `commit_sha`, all `nodes` (file ID, path and language)
+and `cycles` (groups of file IDs). Each edge is an ordered pair
+`[importer_id, imported_id]`. Without a file ID you get every edge.
+With a file ID the response contains only incident edges and fills in
+`dependencies`, `dependents` and `impact` with file IDs. Those three fields
+are null for the whole graph. Files outside the active snapshot return
+404. A pending initial import returns 409. Use the current file IDs after
+a sync. See [resolution rules](architecture.md#static-dependencies).
 
 ## Sync an indexed repository
 
@@ -342,7 +393,7 @@ major version without migration. Run `make native-stop` to stop the databases.
 
 Run `make setup` after updating the checkout and `make migrate` after starting
 PostgreSQL. Migrations use DATABASE_URL from the root .env or environment.
-The initial migration installs pgvector and creates the eight application tables.
+The initial migration installs pgvector. Migration 0007 adds stored dependency edges.
 The database role needs permission to create the extension on first use.
 
 | Endpoint | Behavior |
@@ -359,6 +410,7 @@ The database role needs permission to create the extension on first use.
 | GET /api/v1/repos/{id}/conversations | List conversations newest first |
 | GET /api/v1/conversations/{id} | Read ordered messages, turn status and citations |
 | POST /api/v1/messages/{id}/feedback | Rate a completed answer with integer `rating` of 1 or -1 and optional `comment` up to 2,000 characters |
+| GET /api/v1/repos/{id}/graph | Directed imports and circular groups. Add `file_id` for reverse dependencies and change impact. |
 | GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
 | GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |
 | GET /api/v1/repos | Newest first, with limit (1–100, default 50) and offset (default 0) |
