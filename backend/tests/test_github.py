@@ -224,3 +224,31 @@ def test_blob_size_filter_and_download_mismatch():
     )
     with pytest.raises(ImportFailure, match="size did not match"):
         bad.content(Entry("short.py", BLOB, 1))
+
+
+@pytest.mark.parametrize(
+    "ext,language",
+    [
+        ("JS", "javascript"),
+        ("jsx", "javascript"),
+        ("cjs", "javascript"),
+        ("mjs", "javascript"),
+        ("TS", "typescript"),
+        ("d.ts", "typescript"),
+        ("mts", "typescript"),
+        ("cts", "typescript"),
+        ("TsX", "tsx"),
+    ],
+)
+def test_web_source_extensions(ext, language):
+    path = f"src/component.{ext}"
+    assert eligible(path) and Entry(path, BLOB, 1).language == language
+    for blocked in (
+        "node_modules/pkg/index",
+        "dist/app",
+        "private_key",
+        "app.min",
+        ".env.local",
+        "api.generated",
+    ):
+        assert not eligible(f"{blocked}.{ext}")

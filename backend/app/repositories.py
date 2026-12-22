@@ -11,6 +11,7 @@ from . import embeddings, retrieval
 from .database import get_session
 from .github import parse_url
 from .ingestion import TIMEOUT, discard_failed_run, fail, imports, ingest
+from .languages import SourceLanguage
 from .models import CodeChunk, File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
@@ -299,7 +300,7 @@ class SearchRequest(BaseModel):
     mode: retrieval.Mode = "semantic"
     query: str = Field(min_length=1, max_length=512, pattern=r"^[^\x00]+$")
     file_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
-    language: str | None = Field(default=None, pattern="^(python|markdown)$")
+    language: SourceLanguage | None = None
     top_k: int = Field(default=5, ge=1, le=20, strict=True)
 
 

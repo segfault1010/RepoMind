@@ -10,6 +10,8 @@ from urllib.parse import quote
 
 import httpx
 
+from .languages import SourceLanguage, language_for
+
 MAX_FILES = 1000
 MAX_FILE_SIZE = 500_000
 MAX_TOTAL = 25_000_000
@@ -65,18 +67,26 @@ class Entry:
     oid: str
     size: int
 
+    @property
+    def language(self) -> SourceLanguage:
+        language = language_for(self.path)
+        if language is None:
+            raise ImportFailure("Unsupported file extension.")
+        return language
+
 
 def eligible(path: str) -> bool:
     parts = path.casefold().split("/")
     name = parts[-1]
     return (
-        name.endswith((".py", ".md"))
+        language_for(name) is not None
         and not any(p in SKIP or p.startswith(".env") for p in parts)
         and not re.search(
             r"(^|[._-])(secrets?|credentials?|private[_-]?key|generated|autogen|passwords?|tokens?|id_rsa|pem)([._-]|$)",
             name,
         )
-        and not name.endswith(("_pb2.py", "_pb2_grpc.py", ".min.py"))
+        and not name.endswith(("_pb2.py", "_pb2_grpc.py"))
+        and ".min." not in name
     )
 
 
@@ -183,7 +193,7 @@ class GitHub:
                 )
             entries.append(Entry(path, sha(item["sha"]), size))
         if not entries and not allow_empty:
-            raise ImportFailure("No eligible Python or Markdown files up to 500 KB.")
+            raise ImportFailure("No eligible source or Markdown files up to 500 KB.")
         return entries
 
     def content(self, entry: Entry):

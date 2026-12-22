@@ -1,0 +1,10 @@
+{"language":"python","query":"How much stock is available after reservations?","path":"inventory.py","symbol":"available_stock","line":2}
+{"language":"python","query":"When does stock need a reorder?","path":"inventory.py","symbol":"needs_reorder","line":6}
+{"language":"javascript","query":"Where is a percentage discount applied to a price?","path":"pricing.js","symbol":"discountedPrice","line":3}
+{"language":"javascript","query":"How is money formatted in the store currency?","path":"pricing.js","symbol":"formatMoney","line":6}
+{"language":"javascript","query":"Which function saves a receipt to a JSON file?","path":"receipt.cjs","symbol":"module.exports.saveReceipt","line":4}
+{"language":"typescript","query":"What fields define a parcel?","path":"shipping.ts","symbol":"Parcel","line":3}
+{"language":"typescript","query":"How is the delivery fee calculated from weight?","path":"shipping.ts","symbol":"Shipping.deliveryFee","line":8}
+{"language":"tsx","query":"Where is the destination rendered as an address?","path":"Checkout.tsx","symbol":"Destination","line":4}
+{"language":"tsx","query":"What disables the place order button?","path":"Checkout.tsx","symbol":"Checkout","line":8}
+{"language":"markdown","query":"How should I configure the shop before showing prices?","path":"guide.md","symbol":"Store setup","line":2}

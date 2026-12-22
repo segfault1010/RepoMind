@@ -498,8 +498,7 @@ main > .empty {
   color: var(--muted);
   flex-wrap: wrap;
 }
-.stats span:nth-child(2):before,
-.stats span:nth-child(3):before {
+.stats [data-language]:before {
   content: "";
   display: inline-block;
   height: 8px;
@@ -508,7 +507,16 @@ main > .empty {
   background: #87b8ee;
   margin-right: 6px;
 }
-.stats span:nth-child(3):before {
+.stats [data-language="javascript"]:before {
+  background: #f1d65a;
+}
+.stats [data-language="typescript"]:before {
+  background: #5794e7;
+}
+.stats [data-language="tsx"]:before {
+  background: #59d5ce;
+}
+.stats [data-language="markdown"]:before {
   background: #b5a3ff;
 }
 .enter,

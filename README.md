@@ -1,7 +1,8 @@
 # RepoMind
 
 Find the code behind a question and open the exact lines that support an answer.
-RepoMind indexes Python and Markdown from public GitHub repositories. Each
+The local workspace indexes Python, JavaScript, TypeScript, TSX and Markdown
+from public GitHub repositories. Each
 result points to a specific commit, so you can revisit a citation after a sync.
 
 [Live demo](https://repomind.repomind-labs.workers.dev/) ·
@@ -22,7 +23,7 @@ repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 
 ## What you can do
 
-- Browse files in a read-only editor. Jump to a function, method or Markdown section.
+- Browse files in a read-only editor. Jump to an arrow function, class method, interface or Markdown section.
 - Search by symbol, natural language or both. Compare four ranking modes and filter by file or language.
 - Stream a local answer, inspect its [source citations](docs/media/citation.png), rate it and reopen the conversation.
 - Sync the default branch while the previous snapshot stays searchable.
@@ -103,8 +104,8 @@ See [troubleshooting](docs/architecture.md#troubleshooting) and the
 
 ## Indexing and retrieval
 
-The worker pins a commit, filters the tree and splits Python by syntax and
-Markdown by heading. BGE encodes each passage into 384 dimensions. A sync
+The worker pins a commit, filters the tree and splits source code by syntax
+and Markdown by heading. BGE encodes each passage into 384 dimensions. A sync
 reuses compatible vectors and publishes the new snapshot atomically.
 [Chunk boundaries](docs/guide.md#chunk-format) and
 [reuse rules](docs/guide.md#sync-an-indexed-repository) determine what changes.
@@ -115,7 +116,16 @@ reranks candidates. [Local chat](docs/guide.md#ask-a-repository) sends up to
 five retrieved passages to Qwen2.5-Coder 3B and validates reference numbers
 before linking to the source. Check the lines yourself before trusting a claim.
 
+Upgrading from v1.0.0? Stop the app, run `make setup`, restart with
+`make dev` and choose **Sync** on existing repositories. The first sync
+rebuilds the index even at the same commit. See [supported extensions and
+examples](docs/guide.md#supported-languages).
+
 ## Evaluation
+
+The [multilingual retrieval checks](evaluation/multilingual/README.md)
+cover mixed-language imports, symbol search and source lines. They run
+with `make integration` and are separate from the Python benchmark below.
 
 The [60 annotated questions](evaluation/questions.jsonl) cover Flask,
 Requests and Click. We selected the default on 40 development questions
@@ -146,8 +156,8 @@ The unauthenticated local service belongs on loopback. Import limits are
 1,000 eligible files, 25 MB per snapshot and 500 KB per file. Filtering
 can miss sensitive content. Archived snapshots consume disk space until
 repository removal. Exact vector scans grow with the index. Models can
-omit citations or misinterpret evidence. Planned work includes JavaScript
-and TypeScript parsing, dependency navigation and better cited-answer quality.
+omit citations or misinterpret evidence. Planned work includes dependency
+navigation and better cited-answer quality.
 
 ## License and attribution
 

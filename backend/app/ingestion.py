@@ -106,9 +106,7 @@ def download(db: Session, run_id: int, client: httpx.Client):
                 File(
                     indexing_run_id=run_id,
                     path=entry.path,
-                    language="python"
-                    if entry.path.lower().endswith(".py")
-                    else "markdown",
+                    language=entry.language,
                     content=content,
                     content_hash=digest,
                     line_count=len(content.splitlines()),

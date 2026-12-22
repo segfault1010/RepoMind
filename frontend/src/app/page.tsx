@@ -65,6 +65,14 @@ type Progress = SnapshotInfo & {
     reused: number;
   } | null;
 };
+const languages = {
+  python: "Python",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  tsx: "TSX",
+  markdown: "Markdown",
+};
+
 type Entry = { id: number; path: string; language: string; line_count: number };
 type Chunk = {
   id: number;
@@ -76,7 +84,7 @@ type Chunk = {
   char_count: number;
   token_count: number;
 };
-type Selection = Entry & { archive?: Citation };
+type Selection = Pick<Entry, "id" | "path"> & { archive?: Citation };
 type Source = Entry & { content: string; chunks?: Chunk[] };
 
 async function request(path: string, options?: RequestInit) {
@@ -153,7 +161,7 @@ function Tree({
           aria-pressed={selected === entry.id}
           onClick={() => onSelect(entry)}
         >
-          {entry.language === "python" ? <FileCode2 /> : <BookOpen />}
+          {entry.language === "markdown" ? <BookOpen /> : <FileCode2 />}
           <span>{entry.path.slice(base.length)}</span>
         </button>
       ))}
@@ -221,7 +229,7 @@ function SourcePane({
           <SourceEditor
             key={id}
             path={file.path}
-            language={file.language}
+            language={file.language === "tsx" ? "typescript" : file.language}
             start={chunk?.start_line}
             end={chunk?.end_line}
             text={text}
@@ -328,8 +336,11 @@ function RepositorySearch({
           }}
         >
           <option value="">All languages</option>
-          <option value="python">Python</option>
-          <option value="markdown">Markdown</option>
+          {Object.entries(languages).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
         <select
           aria-label="Filter by file"
@@ -487,8 +498,6 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
         {
           id: c.archived_file_id,
           path: c.file_path,
-          language: c.file_path.endsWith(".py") ? "python" : "markdown",
-          line_count: 0,
           archive: c,
         },
         c.chunk_id,
@@ -588,7 +597,7 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
               </div>
               {!selected && !files.length ? (
                 <div className="empty">
-                  No Python or Markdown files in this snapshot.
+                  No supported files in this snapshot.
                 </div>
               ) : sourceError ? (
                 <div role="alert">
@@ -640,12 +649,20 @@ function Statistics({ id }: { id: number }) {
   }, [id]);
   if (!files)
     return <p>{error ? "Open workspace to retry" : "Loading files…"}</p>;
-  const python = files.filter((f) => f.language === "python").length;
+  const counts = new Map<string, number>();
+  for (const { language } of files) {
+    counts.set(language, (counts.get(language) ?? 0) + 1);
+  }
   return (
     <div className="stats">
       <span>{files.length} files</span>
-      <span>{python} Python</span>
-      <span>{files.length - python} Markdown</span>
+      {Object.entries(languages).map(([key, label]) =>
+        counts.has(key) ? (
+          <span key={key} data-language={key}>
+            {counts.get(key)} {label}
+          </span>
+        ) : null,
+      )}
     </div>
   );
 }
@@ -932,8 +949,8 @@ export default function Home() {
         <div className="dashboard">
           <h1>Repositories</h1>
           <p>
-            Import a public GitHub repository to search and browse its Python
-            and Markdown files.
+            Import a public GitHub repository to search Python, JavaScript,
+            TypeScript, TSX and Markdown files.
           </p>
           <form
             onSubmit={(e: FormEvent) => {

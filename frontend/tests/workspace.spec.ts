@@ -394,3 +394,82 @@ test("a historical citation opens the archived file even after deletion", async 
   await expect(page.getByLabel("Browse source chunks")).toHaveValue("10");
   await expect(page.locator(".range-highlight").first()).toBeVisible();
 });
+
+test("web language counts, filters and TSX source selection", async ({
+  page,
+}) => {
+  const web = [
+    { id: 3, path: "prices.cjs", language: "javascript", line_count: 1 },
+    { id: 4, path: "shipping.ts", language: "typescript", line_count: 1 },
+    { id: 5, path: "Button.tsx", language: "tsx", line_count: 2 },
+  ];
+  const source = "export const Pay = () => <button>Pay</button>;";
+  const component = {
+    ...chunk,
+    symbol_name: "Pay",
+    symbol_type: "arrow_function",
+    start_char: 5,
+    end_line: 2,
+    char_count: source.length,
+  };
+  await page.route("**/repos/7/tree", (route) =>
+    route.fulfill({ json: [...files, ...web] }),
+  );
+  await page.route("**/repos/7/files/5", (route) =>
+    route.fulfill({
+      json: { ...web[2], content: "// 🛒\n" + source, chunks: [component] },
+    }),
+  );
+  await page.route("**/repos/7/search", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      mode: "semantic",
+      language: "tsx",
+      file_id: 5,
+      query: "Pay",
+    });
+    return route.fulfill({
+      json: [
+        {
+          ...component,
+          chunk_id: 10,
+          file_id: 5,
+          path: "Button.tsx",
+          content: source,
+          score: 0.99,
+        },
+      ],
+    });
+  });
+  await button(page, "Repositories").click();
+  await expect(page.locator(".stats")).toHaveText(
+    "5 files1 Python1 JavaScript1 TypeScript1 TSX1 Markdown",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await button(page, "Open workspace").click();
+  const picker = page.getByLabel("Filter by file");
+  for (const file of web) {
+    await page.getByLabel("Filter by language").selectOption(file.language);
+    await expect(picker.locator("option")).toHaveText(["All files", file.path]);
+    await picker.selectOption(String(file.id));
+  }
+  await page.getByLabel("Search repository").fill("Pay");
+  await page.getByLabel("Search repository").press("Enter");
+  await page.locator(".matches>button").click();
+  await expect(page.locator(".range-highlight").first()).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { monaco } = window as Window & {
+          monaco?: typeof import("monaco-editor");
+        };
+        return monaco?.editor.getModels().map((model) => model.getLanguageId());
+      }),
+    )
+    .toContain("typescript");
+  await button(page, "Plain text").click();
+  await expect(page.locator("pre")).toHaveText(source);
+});

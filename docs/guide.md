@@ -2,9 +2,9 @@
 
 See the [release checks and performance measurements](../evaluation/reliability.md) for coverage, clean startup, browser benchmarks and CI.
 
-Import public GitHub repositories and browse their Python and Markdown files.
+Import public GitHub repositories and browse code and Markdown locally.
 RepoMind pins each snapshot to a commit. It displays source as text without
-executing it. Inspect Python symbols and Markdown sections with exact source
+executing it. Inspect code symbols and Markdown sections with exact source
 locations. Search code and documentation locally using natural language. Ask questions
 in the workspace and get answers with commit-specific source links.
 
@@ -66,6 +66,33 @@ service requests blocked. A separate physical device with the development
 machine disconnected and hardware-specific WebGPU acceleration remain
 unverified. Citation checks validate the source ID and line navigation.
 Generated claims can still be inaccurate.
+
+## Supported languages
+
+| Local filter and API value | Extensions | Example search |
+| --- | --- | --- |
+| Python · `python` | .py | `add_one` |
+| JavaScript · `javascript` | .js, .jsx, .mjs, .cjs | `isPlainObject` |
+| TypeScript · `typescript` | .ts (including .d.ts), .mts, .cts | `parse` |
+| TSX · `tsx` | .tsx | `Checkout` |
+| Markdown · `markdown` | .md | A section heading |
+
+Extensions are case-insensitive. Choose **All languages** to search across
+the entire snapshot. JSX uses the JavaScript filter. TSX has its own parser
+and filter and uses TypeScript mode in the read-only editor. Dependency
+directories, generated files and names containing `.min.` are skipped.
+
+For a JavaScript example, import `https://github.com/sindresorhus/is-plain-obj`
+and use keyword search for `isPlainObject`. For TypeScript, import
+`https://github.com/vercel/ms` and search for `parse` in `src/index.ts`.
+Overloads can produce multiple matches. Open the implementation to see
+the function body. The public explorer still serves three Python packages.
+
+To upgrade from v1.0.0, stop the app and worker, run `make setup` to install
+the new grammars, then restart `make dev`. Choose **Sync** on each existing
+repository. The parser version change rebuilds the snapshot once, even if
+the branch has not moved. The previous index stays readable during sync.
+A repository may now exceed the file or size limit as more extensions qualify.
 
 ## Try an import
 
@@ -187,7 +214,7 @@ curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
 Replace `1` with a local repository ID. Queries must contain 1–512 characters
 and, except in keyword mode, fit the 512-token BGE input with its instruction. `top_k` is
 an integer from 1 to 20 and defaults to 5. An empty index returns `[]`.
-The optional `language` filter accepts `python` or `markdown`. Use a positive
+The optional `language` filter takes one [supported value](#supported-languages). Use a positive
 `file_id` from the repository tree to restrict the search to one file.
 Missing repositories return 404, unavailable or incompatible indexes 409,
 invalid requests 422 and model outages 503.
@@ -373,8 +400,13 @@ drop only that test database. Ordinary `make test` skips these live database tes
   code. Qualified names retain nesting. Small definitions stay whole and
   nested symbols also get their own entries, so source ranges may overlap.
   Large definitions split around child symbols and at statement boundaries.
+- JavaScript, TypeScript and TSX adapters extract ES imports, direct CommonJS
+  `require()` bindings, exported declarations, arrow functions, classes,
+  methods, interfaces and types. Offsets distinguish declarations that share a
+  line. Anonymous callbacks can lack a symbol name. The parser reads syntax
+  without executing modules or resolving dependencies.
 - CommonMark sections start at top-level ATX or Setext headings. Heading-like
-  text in fenced code blocks stays in its section. Files with Python syntax
+  text in fenced code blocks stays in its section. Files with syntax
   errors detected by Tree-sitter use fallback text windows. Empty files
   remain browsable without creating empty chunks.
 - Each piece uses at most 400 source tokens. The complete BGE input must fit

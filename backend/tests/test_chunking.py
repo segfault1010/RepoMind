@@ -154,3 +154,89 @@ def test_semicolon_imports():
 def test_terminal_newline():
     text = "def hello():\n    return 1\n"
     assert check(text)[0].end_line == 2
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_ecmascript_export_spans_and_imports(newline):
+    lines = [
+        'import { sum as add } from "./math";',
+        'const { readFile } = require("node:fs");',
+        'require("./setup");',
+        'const note = "🪴 require(fake)"; export const café = x => add(x, 1);',
+        "export default class Cart {",
+        "  total(items) { return items.map(item => item.price); }",
+        "  reset = () => 0;",
+        "}",
+        "module.exports.load = async function () { return readFile(); };",
+        'export { price } from "./prices";',
+    ]
+    chunks = check(newline.join(lines), "javascript", "cart.mjs")
+    assert [c.symbol_type for c in chunks[:3]] == ["import"] * 3
+    assert sum(c.symbol_type == "import" for c in chunks) == 3
+    by_name = {c.symbol_name: c for c in chunks}
+    assert by_name["café"].content == "export const café = x => add(x, 1);"
+    assert by_name["café"].start_line == 4
+    assert by_name["Cart"].content == newline.join(lines[4:8])
+    assert by_name["Cart.total"].symbol_type == "method"
+    assert by_name["Cart.reset"].symbol_type == "arrow_function"
+    assert by_name["module.exports.load"].symbol_type == "function"
+    assert chunks[-1].symbol_type == "export"
+
+
+def test_typescript_signatures_and_tsx():
+    text = """import fs = require("fs");
+export interface Store<T> {
+  read(key: string): T;
+}
+export type Key = string;
+export enum Kind { File, Folder }
+export declare function open(key: Key): Store<Key>;
+export const first = () => 1, second = () => 2;
+"""
+    chunks = check(text, "typescript", "api.ts")
+    assert chunks[0].symbol_type == "import"
+    assert [(c.symbol_type, c.symbol_name) for c in chunks[1:]] == [
+        ("interface", "Store"),
+        ("method", "Store.read"),
+        ("type", "Key"),
+        ("enum", "Kind"),
+        ("function", "open"),
+        ("export", None),
+        ("arrow_function", "first"),
+        ("arrow_function", "second"),
+    ]
+    tsx = "export default ({ label }: Props) => <button>{label}</button>;"
+    (component,) = check(tsx, "tsx", "view.tsx")
+    assert (
+        component.symbol_name == "default" and component.symbol_type == "arrow_function"
+    )
+    assert component.content == tsx
+
+
+@pytest.mark.parametrize("language", ["javascript", "typescript", "tsx"])
+def test_script_fallback_and_single_line_budget(language):
+    bad = "export const invalid = ( => {"
+    assert check(bad, language)[0].symbol_type == "fallback"
+    text = "".join(f"const fn{i} = x => x + {i};" for i in range(300))
+    chunks = check(text, language)
+    assert len(chunks) == 300
+    assert chunks[-1].symbol_name == "fn299"
+    assert "".join(c.content for c in chunks) == text
+    large = "export function run() {\n" + "  doWork();\n" * 200 + "}"
+    parts = check(large, language)
+    assert len(parts) > 1 and all(p.symbol_name == "run" for p in parts)
+
+
+def test_script_wrappers_and_module_forms():
+    source = """export const square = ((x: number) => x * x) satisfies Transform;
+const log = require("node:console").log;
+export default ((x: string) => x.trim());
+"""
+    chunks = check(source, "typescript", "helpers.cts")
+    assert [(c.symbol_type, c.symbol_name) for c in chunks] == [
+        ("arrow_function", "square"),
+        ("import", 'log = require("node:console").log'),
+        ("arrow_function", "default"),
+    ]
+    jsx = "export function Badge() { return <span>Ready</span>; }"
+    assert check(jsx, "javascript", "Badge.jsx")[0].symbol_name == "Badge"

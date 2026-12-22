@@ -36,7 +36,8 @@ erDiagram
 1. FastAPI creates an indexing run and queues its ID. RQ resolves the public
    default branch and fetches eligible blobs from that commit. A manual sync
    compares Git blob IDs and file hashes to identify reusable content.
-2. Tree-sitter finds Python definitions. CommonMark separates Markdown
+2. [Language adapters](../backend/app/parsers.py) select a Tree-sitter grammar
+   for Python, JavaScript, TypeScript or TSX. CommonMark separates Markdown
    sections. A chunk carries path and symbol context within a 512-token
    encoder budget. See [splitting rules](guide.md#chunk-format).
 3. The worker copies compatible chunks and encodes new inputs with BGE.
