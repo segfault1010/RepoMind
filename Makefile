@@ -55,7 +55,18 @@ test: encoder
 	cd backend && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked python -m pytest -q
 	cd frontend && npm test && npm run lint && npx --no-install prettier --check src
 
-build:
+.PHONY: local-build export deploy worker-build
+build: local-build worker-build
+
+export: public-export
+
+worker-build: public-build
+	cd frontend && npx --no-install wrangler deploy --dry-run --config ../public-worker/wrangler.jsonc --outdir ../.local/preview
+
+deploy: preview
+	cd frontend && npx --no-install wrangler deploy --config ../public-worker/wrangler.jsonc
+
+local-build:
 	cd frontend && npm run build
 
 smoke:
@@ -73,7 +84,7 @@ benchmark-sync: encoder
 public-export: encoder
 	cd backend && uv run --locked python public_export.py
 
-public-build:
+public-build: export
 	cd frontend && node scripts/public.mjs && cd demo && ../node_modules/.bin/next build --webpack
 
 public-test:
@@ -92,5 +103,5 @@ profile: encoder
 ci-local:
 	bash scripts/ci-local.sh
 
-preview: public-test
-	cd frontend && npx --no-install wrangler deploy --dry-run --config ../public-worker/wrangler.jsonc --outdir ../.local/preview
+preview: worker-build
+	$(MAKE) public-test

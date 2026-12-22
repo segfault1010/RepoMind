@@ -46,17 +46,14 @@ jobs:
       - name: Migration round trips, integration tests and coverage
         run: make coverage
       - name: Build local and static production apps
-        run: |
-          make build
-          make public-export
-          make public-build
+        run: make build
       - name: Production startup and Playwright checks
         run: |
           (cd frontend && npx playwright install --with-deps chromium)
           make ci-local
       - name: Test static deployment and bundle the preview
         run: |
-          make preview
+          make public-test
           mkdir -p .local/preview/assets
           cp -a frontend/demo/out/. .local/preview/assets/
           cp public-worker/wrangler.jsonc .local/preview/

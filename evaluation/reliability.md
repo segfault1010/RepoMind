@@ -69,7 +69,7 @@ verify cross-repository reuse. Disabled browser storage can prevent caching.
   mobile tests and stops its processes. Set `REPOMIND_LIVE_IMPORT=1` only
   with an empty disposable database to import pypa/sampleproject through
   GitHub and RQ, verify search and lazy Monaco loading, then remove that import.
-- `make public-export`, `make public-build` and `make preview` check the
+- `make preview` builds the public site and checks the
   allowlisted data, source maps, asset sizes, Worker stream, mocked quota
   and outage handling, model download failure, cached search and navigation.
   The largest release asset is the 21,596,019-byte ONNX WebAssembly runtime.

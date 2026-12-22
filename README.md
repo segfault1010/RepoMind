@@ -1,393 +1,160 @@
-# RepoMind · Phase 11
+# RepoMind
 
-See the [release checks and performance measurements](evaluation/reliability.md) for coverage, clean startup, browser benchmarks and CI.
+Find the code behind a question and open the exact lines that support an answer.
+RepoMind indexes Python and Markdown from public GitHub repositories. Each
+result points to a specific commit, so you can revisit a citation after a sync.
 
-Import public GitHub repositories and browse their Python and Markdown files.
-RepoMind pins each snapshot to a commit. It displays source as text without
-executing it. Inspect Python symbols and Markdown sections with exact source
-locations. Search code and documentation locally using natural language. Ask questions
-in the workspace and get answers with commit-specific source links.
+[Live demo](https://repomind.repomind-labs.workers.dev/) ·
+[Watch the walkthrough (MP4)](https://raw.githubusercontent.com/segfault1010/RepoMind/v1.0.0/docs/media/repomind.mp4) ·
+[Local setup](#local-installation) · [API reference](docs/guide.md#backend) ·
+[Release notes](docs/release.md)
 
-## Public beta
+Try **Flask** in the public demo. Search for `dispatch_request`, open the
+first match and ask how Flask handles automatic OPTIONS requests. The demo
+also includes Requests and Click. Use the local app to import your own public
+repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 
-[Explore Flask, Requests and Click](https://repomind.repomind-labs.workers.dev/)
-without signing in. The public site contains only the pinned Python package
-sources. To index other repositories, run the local workspace below.
+![RepoMind search opens the implementation of add_one](docs/media/search.png)
 
-Search for a symbol or enter a question and choose **Search**. Select a
-result to jump to the source. **Ask AI** sends your question and up to six
-excerpt IDs to Cloudflare Workers AI. Avoid entering secrets. The Worker
-loads the corresponding code itself and streams a Llama 3.2 answer.
-Numbered references open the same snapshot. If an answer has no valid
-references, the UI labels the retrieved excerpts separately.
-
-Keyword search runs in a Web Worker. Optional semantic search downloads
-BGE (~134 MB) from Hugging Face and combines both rankings with reciprocal
-rank fusion. After a hosted failure, you can opt into Qwen2.5 0.5B Instruct
-(~790 MB, quantized) on your device. It uses the first three excerpts and
-may give less accurate answers. Both downloads depend on browser support,
-memory and storage. Search and file browsing work without either model.
-IndexedDB keeps indexes and up to 20 recent answers per snapshot when
-available. **Clear history** removes that snapshot’s saved answers.
-
-### Build and verify the public site
-
-After local setup, start PostgreSQL with pgvector. The database role must
-be able to create a temporary database. Run these from the repository root.
-
-```sh
-make public-export
-make public-build
-CHROMIUM_PATH=/usr/bin/chromium make public-test
-```
-
-The exporter uses the [evaluation pins](backend/benchmark.py), verifies
-package and license hashes, and indexes a disposable database. It exports
-source files, line maps, chunks and 384-dimensional normalized float32
-vectors. The browser build generates MiniSearch indexes and a separate
-Next.js static site in `frontend/demo/out`. The locally generated data
-and model binaries stay out of Git. Each exported data file is under
-10 MiB. The ONNX runtime is a separate WebAssembly asset.
-
-Use `LIVE_BGE=1` to compare a browser embedding with Python and
-`LIVE_BROWSER_AI=1` to exercise the full optional Qwen download.
-The default browser checks simulate quota exhaustion, a hosted outage
-and failed model loading. Set `PUBLIC_URL=https://repomind.repomind-labs.workers.dev`
-to test a real hosted answer instead of the local fixture.
-Omit `CHROMIUM_PATH` when using Playwright’s bundled Chromium.
-
-Review the generated site before deploying. Authenticate Wrangler on a
-Workers Free account with a registered workers.dev subdomain. From
-`frontend/`, run `npx --no-install wrangler deploy --config ../public-worker/wrangler.jsonc`.
-Only the static export and Worker are published. No GitHub token, database
-connection or model API key is needed. The rate limiter allows six requests
-per minute per client IP at each Cloudflare location. There is no paid
-fallback. The release check used a fresh Chromium session with local
-service requests blocked. A separate physical device with the development
-machine disconnected and hardware-specific WebGPU acceleration remain
-unverified. Citation checks validate the source ID and line navigation.
-Generated claims can still be inaccurate.
-
-## Try an import
-
-Open **Repositories**, paste `https://github.com/pypa/sampleproject`
-and choose **Import repository**. The app shows progress while the worker
-fetches, parses and indexes files. The dashboard cards show file counts by
-language. Choose **Open workspace** to return to a saved repository.
-Select a file to view its source or follow the commit link
-to see the original snapshot. Removal deletes only the local copy.
-
-The read-only Monaco editor loads from the local Next.js server.
-Choose **Plain text** for an accessible alternative. On narrow screens
-switch between **Files**, **Source** and **Ask AI** without losing the chat.
-Select **Full file** above the source to browse named chunks. Each option
-shows its original line range. The token count includes the context that
-accompanies the code during embedding.
-
-## Sync an indexed repository
-
-When upgrading from Phase 8, stop the previous worker, run `make migrate`
-with PostgreSQL running, then restart `make dev`. Existing READY snapshots
-remain available. Choose **Sync** on a repository card or in the workspace
-to check the public default branch. You can keep browsing and searching
-the last successful snapshot during the update.
-
-```sh
-curl -fsS -X POST http://127.0.0.1:8000/api/v1/repos/1/sync
-curl -fsS http://127.0.0.1:8000/api/v1/repos/1/status
-```
-
-The POST returns 202 and a job ID. An unfinished initial import or another
-in-flight sync returns 409. Poll status until READY or FAILED. Top-level
-fields describe the latest attempt. `active` identifies the snapshot serving
-reads. On failure select **Retry sync**. The worker publishes the branch,
-READY state and active pointer together after checking the number of chunks
-and verifying every vector is present.
-
-- An unchanged commit with compatible versions keeps its original file and
-  chunk IDs. The check records `changes.up_to_date` and generates no vectors.
-- For a new commit, the worker matches Git blob IDs against saved content
-  and fetches missing blobs. SHA-256 matches identify unchanged files and
-  exact moves. GitHub comparison data can identify moves with edits. If
-  comparison data is unavailable or incomplete, unmatched moves count as
-  deletions and additions. The pinned tree determines the actual snapshot.
-- The worker copies unchanged chunks in bulk. An edited file is parsed
-  again, but only chunks with new embedding inputs need inference. Reuse
-  requires matching text, path, language, symbol type, qualified name, parser
-  version and model revision. Moving a file changes its embedding input.
-  When changing segmentation or passage formatting, bump `PARSER_VERSION`.
-  Change `MODEL` for a different encoder revision. Either change forces a
-  full rebuild on sync, even at the same commit.
-- Deleted files leave the active tree and search results. A sync can publish
-  an empty tree. Successful older snapshots occupy local database space
-  until repository removal so saved citations can open their original
-  source, including deleted files. The editor labels historical revisions
-  **Archived** and retains commit-pinned GitHub links.
-
-### Small-change benchmark
-
-Run `make benchmark-sync` after setup with PostgreSQL running and permission
-to create a disposable database. The [benchmark](backend/sync_benchmark.py)
-uses deterministic local GitHub responses, a warm BGE encoder and real
-PostgreSQL/pgvector. It changes one function in 24 Python files, then
-compares paths, spans, symbols, text and all 96 vectors against a clean
-index of the same revision (absolute tolerance `1e-5`).
-
-| Trial | Full index | Incremental sync | Reused | Generated |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 504.1 ms | 55.9 ms | 95 | 1 |
-| 2 | 518.6 ms | 38.2 ms | 95 | 1 |
-| 3 | 522.2 ms | 42.4 ms | 95 | 1 |
-
-The ratio of median times was **12.24×** on an Intel Core i5-12450HX,
-23.2 GiB RAM and PostgreSQL 18.7. This measures the worker through database
-publication. GitHub network latency, queue wait and model startup are
-excluded. Changes affecting more chunks will generally save less work.
-
-## Repository search
-
-Once the badge reads **Ready**, try “join strings with a separator” on
-`pallets/markupsafe`. Select a result to open its exact source range. Choose
-**Full file** to read surrounding code. Language and file filters run before
-ranking. The elapsed time includes the API round trip.
-
-Select a retrieval mode in the search bar or send `mode` to the same endpoint.
-Scores are comparable only within a mode. Vector retrieval can return nearest
-neighbors even for unrelated queries.
-
-| Mode | Ranking and score |
+| Local dashboard | Public explorer |
 | --- | --- |
-| `keyword` | PostgreSQL full-text rank with bonuses for exact symbols and file paths. No model inference. |
-| `semantic` (default) | Cosine similarity to the local BGE query vector. |
-| `hybrid` | Reciprocal rank fusion (RRF) of keyword and semantic candidates. |
-| `hybrid_reranked` | MiniLM cross-encoder logit for each query and passage pair. |
+| ![Imported sample project](docs/media/dashboard.png) | ![Three pinned Python packages](docs/media/public.png) |
 
-GIN indexes cover normalized code, symbols and paths. Keyword matching splits
-snake_case, camelCase and acronym boundaries and accepts any query term.
-Each branch returns up to 20 candidates. Each chunk earns `1 / (60 + rank)`
-per branch, starting at rank 1. Ties break by chunk ID. Search keeps the
-highest-ranked overlapping span per file, retaining independent locations
-even when the text is identical. The reranker scores up to 15 distinct
-candidates, expanding to `top_k` for explicit requests above 15.
-Equal logits retain fusion order. The `Server-Timing` response header reports
-`rerank;dur=...` in milliseconds, including tokenization and cold model loading.
-It is zero when reranking does not run.
+## What you can do
 
-Search and chat default to semantic retrieval over AST chunks. On the
-[Phase 8 benchmark](evaluation/README.md), it found evidence for 13 of 17
-answerable held-out questions in the first five results with an 11.9 ms
-retrieval p95. Reranking exceeded the development latency limit.
-Run `make benchmark` after local setup to repeat all five experiments.
+- Browse files in a read-only editor. Jump to a function, method or Markdown section.
+- Search by symbol, natural language or both. Compare four ranking modes and filter by file or language.
+- Stream a local answer, inspect its [source citations](docs/media/citation.png), rate it and reopen the conversation.
+- Sync the default branch while the previous snapshot stays searchable.
 
-```sh
-curl -fsS http://127.0.0.1:8000/api/v1/repos/1/search \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"database connection settings","mode":"hybrid","top_k":5}'
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[Next.js and Monaco] -->|HTTP and SSE| API[FastAPI]
+  API -->|enqueue| Q[Redis and RQ]
+  Q --> W[Python worker]
+  W -->|commit and blobs| GH[GitHub]
+  W -->|Tree-sitter and BGE| DB[(PostgreSQL and pgvector)]
+  API <-->|search and history| DB
+  API <-->|local generation| L[Ollama]
 ```
 
-Replace `1` with a local repository ID. Queries must contain 1–512 characters
-and, except in keyword mode, fit the 512-token BGE input with its instruction. `top_k` is
-an integer from 1 to 20 and defaults to 5. An empty index returns `[]`.
-The optional `language` filter accepts `python` or `markdown`. Use a positive
-`file_id` from the repository tree to restrict the search to one file.
-Missing repositories return 404, unavailable or incompatible indexes 409,
-invalid requests 422 and model outages 503.
+The local stack uses React and TypeScript, Python 3.12, SQLAlchemy, Alembic
+and ONNX Runtime. See the [database schema and deployment diagram](docs/architecture.md)
+and [workspace guide](docs/guide.md) for the data flow and API examples.
 
-The worker encodes batches of up to 16 passages with the pinned BGE-small-en-v1.5
-ONNX model on CPU. It normalizes the first token's 384-dimensional vector and
-stores it in pgvector. Only queries get the BGE retrieval instruction. Semantic search
-uses exact cosine distance within the active run, breaking ties by chunk ID.
-The scan cost grows with snapshot size. No external inference service is used.
+## Local installation
 
-## Ask a repository
-
-In **Ask AI**, try “What does the function add_one return?” on the sample
-project. Press Enter to send or Shift+Enter for a new line. Stop generation
-to discard the draft and edit your question. Select a citation to open the
-highlighted source lines or use the arrow to visit the pinned GitHub file.
-Use **Conversation history** to reopen a thread and ask a follow-up.
-Switching repositories or leaving the workspace cancels an active request.
-
-To upgrade from Phase 4, 5 or 6, stop the app, run `make setup` and
-`make migrate`, then restart. The npm install step copies Monaco and its
-workers into the ignored `frontend/public/monaco` directory.
-Migration 0005 builds full-text indexes on existing rows without re-embedding. Start Ollama and pull the model as described
-below. Use a READY repository ID in place of `3`.
+Install Git, Bash, Make, curl, OpenSSL, Python 3, uv, Node.js 24.24.0 with
+npm, Docker Compose and Ollama. The [native Arch Linux setup](docs/guide.md#native-fallback-on-arch-linux)
+can replace Docker. Run from the checkout root.
 
 ```sh
-curl -fsS http://127.0.0.1:8000/api/v1/repos/3/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"question":"How does Markup.join handle each item?"}'
-```
-
-Pass the returned `conversation_id` alongside the next `question` to continue.
-Questions accept 1–512 characters. The API uses the previous question for
-retrieval and up to two completed turns for context. Only one answer can be
-in progress per conversation.
-
-For streaming, use `curl -N` with the same request at `/chat/stream`.
-Read server-sent events in order. `sources` lists candidate references and
-the conversation and message IDs. Append `delta.text` as provisional plain
-text. Replace it with `done.answer` and display only `done.citations` as links.
-Discard the draft on an `error` event or a disconnect before completion.
-Closing the stream cancels generation. History marks unfinished turns
-as interrupted, with a four-minute grace period after an abrupt process exit.
-
-The API takes up to five distinct passages from the top eight semantic search results.
-It bounds the system and user prompt to 7,400 UTF-8 bytes, reserving space
-for chat formatting and 512 generated tokens in an 8,192-token window.
-Only local Ollama receives the prompt. The model gets no tools. Repository
-text and history are untrusted. An empty context or the model's insufficient
-evidence signal produces an explicit answer without citations. The server
-checks citation numbers and constructs GitHub links from the original file,
-commit and inclusive line range. It cannot prove that every claim follows
-from its citation. Review the linked source before relying on an answer.
-
-Invalid or incomplete model answers return 502, unavailable Ollama returns
-503 and timeouts return 504. After streaming starts, these codes appear in
-the error event. Questions, completed answers and feedback stay in local
-PostgreSQL until the repository is removed. Avoid entering secrets.
-
-Run `REPOMIND_LIVE_CHAT=1 make integration` to include the real Qwen
-grounding, follow-up and unsupported-question checks on a disposable fixture.
-
-## Upgrade from Phase 2 or 3
-
-Stop the previous worker, start your local database and Redis, then run:
-
-```sh
+git clone https://github.com/segfault1010/RepoMind.git
+cd RepoMind
 make setup
+make infra
 make migrate
-make parse
-make embed
+```
+
+Start `make ollama` in another terminal if Ollama is not already running.
+Then download the chat model once and start the app.
+
+```sh
+make model
 make dev
 ```
 
-`make parse` processes existing FETCHED snapshots without downloading the
-source again. It skips snapshots already parsed. New imports parse automatically.
-`make embed` indexes the latest PARSED snapshot per repository and skips READY
-runs. A failed backfill rolls back that snapshot and can be rerun. Setup caches
-the [tokenizer and ONNX weights](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
-and the [MiniLM reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a)
-under `.local` (about 225 MB total). `make encoder` verifies all three SHA-256 checksums.
-If a checksum fails, remove the affected cache file and run `make encoder` again.
+Open [the dashboard](http://127.0.0.1:3000) and import
+`https://github.com/pypa/sampleproject`. Once **Ready**, search for
+“Which function adds one to a number?” and select **add_one**. Run
+`make smoke` in another terminal to check all services. Ctrl+C stops
+the application. Run `docker compose down` to stop the containers.
 
-## First run
+### Configuration
 
-Use Bash, Make, OpenSSL, curl, Python 3, uv and Node 24.24.0 with npm.
-With mise installed, run `mise install node@24.24.0`. Make selects that
-installation on Linux. Run commands from the repository root.
+`make setup` creates a private root `.env` if absent. Keep it out of Git.
+`POSTGRES_PASSWORD` and the password in `DATABASE_URL` must agree.
+`REDIS_URL` selects the queue. Set `GITHUB_TOKEN` only if you need higher
+GitHub limits, then restart the worker. The app pins its encoder, vector
+size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
+11434. Allow about 225 MB for encoder files and 1.9 GB for Qwen.
 
-1. Run `make setup` to generate a private .env if absent and install locked
-   Python 3.12 and frontend dependencies.
-2. Choose **one** database setup below, then run `make migrate`.
-3. For chat and smoke checks, start `make ollama` in a separate terminal unless Ollama is already serving.
-4. Run `make model` once to download Qwen2.5-Coder 3B (about 1.9 GB).
-5. Run `make dev` for Next.js, FastAPI and one serial RQ worker and open [RepoMind](http://127.0.0.1:3000).
-   [API docs](http://127.0.0.1:8000/docs) include the process health check.
-6. Run `make smoke` in another terminal to verify the UI, API, proxy, vector
-   operations, Redis and a real model response.
+### Developer commands
 
-### Docker Compose
-
-Install Ollama and Docker with Compose. Run `make infra` for PostgreSQL 16
-with pgvector and Redis 7. Docker daemon access is required.
-Use `docker compose down` to stop the containers and preserve data.
-
-### Native fallback on Arch Linux
-
-With pacman, GNU tar, zstd and base-devel available, run `make native-install`
-once on a fresh checkout, then `make native`. This downloads PostgreSQL,
-pgvector and CPU Ollama from the configured distribution mirrors and builds
-Redis locally. No system packages are installed. Native PostgreSQL follows
-the distribution version. Keep its data separate from the Docker volume.
-Do not reinstall native binaries over running services or upgrade a database
-major version without migration. Run `make native-stop` to stop the databases.
-
-## Development
-
-- `make test` runs API and frontend stream tests, Ruff, ESLint, TypeScript and Prettier checks.
-- `make build` builds the production frontend.
-- Ctrl+C stops the dev servers. Stop the Ollama terminal separately.
-- Keep .env, local databases and model files private. Services bind to
-  loopback. A GitHub token is optional.
-
-## Backend
-
-Run `make setup` after updating the checkout and `make migrate` after starting
-PostgreSQL. Migrations use DATABASE_URL from the root .env or environment.
-The initial migration installs pgvector and creates the eight application tables.
-The database role needs permission to create the extension on first use.
-
-| Endpoint | Behavior |
+| Command | Purpose |
 | --- | --- |
-| GET /health | Process liveness |
-| GET /ready | Checks the repository table, vector type and Redis ping. Returns 503 if unavailable. |
-| POST /api/v1/repos | JSON body `{"url":"https://github.com/owner/repo"}`. Returns 202 with repository_id and job_id. |
-| POST /api/v1/repos/{id}/sync | Queue a default-branch update for a ready repository |
-| GET /api/v1/repos/{id}/status | Latest attempt, active snapshot, change counts, vector reuse and failure reason |
-| GET /api/v1/repos/{id}/chunks/{chunk_id}/source | Original file and chunks from a published revision of this repository |
-| POST /api/v1/repos/{id}/search | Ranked chunks with scores, paths, symbols, inclusive line ranges, text and commit SHA |
-| POST /api/v1/repos/{id}/chat | Answer a question with validated citations |
-| POST /api/v1/repos/{id}/chat/stream | Stream sources, deltas and a final answer or error |
-| GET /api/v1/repos/{id}/conversations | List conversations newest first |
-| GET /api/v1/conversations/{id} | Read ordered messages, turn status and citations |
-| POST /api/v1/messages/{id}/feedback | Rate a completed answer with integer `rating` of 1 or -1 and optional `comment` up to 2,000 characters |
-| GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
-| GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |
-| GET /api/v1/repos | Newest first, with limit (1–100, default 50) and offset (default 0) |
-| GET /api/v1/repos/{id} | Repository metadata or 404 |
-| DELETE /api/v1/repos/{id} | Deletes the repository and associated records. Returns 204 or 404. |
+| `make test` | Backend and frontend unit tests, lint, types and formatting |
+| `make integration` | Database round trips and API tests with PostgreSQL and Redis |
+| `make e2e` | Desktop and mobile Playwright tests against a running app |
+| `make benchmark` | Compare five retrieval configurations on pinned packages |
+| `make local-build` | Build only the local Next.js app |
+| `make export` | Generate public indexes in a disposable database |
+| `make build` | Build both apps, including export, and bundle the Worker locally |
+| `make preview` | Rebuild and check the public site and Worker without publishing |
+| `make deploy` | Run preview checks and publish with authenticated Wrangler |
 
-Keep this unauthenticated API on
-loopback. Browser access is restricted to localhost and 127.0.0.1 on port 3000.
-Use X-Request-ID to match API responses with structured server logs.
+Integration, benchmarks and export require a database role that can create
+databases. For browser checks, run `cd frontend && npx playwright install chromium`
+in a separate shell or set `CHROMIUM_PATH` to your Chromium executable.
+See [troubleshooting](docs/architecture.md#troubleshooting) and the
+[release checks](evaluation/reliability.md).
 
-Run `make integration` with PostgreSQL and Redis running. The configured role
-must be able to create databases. Tests create a uniquely named database,
-exercise upgrade, downgrade, schema comparison and repository lifecycle, then
-drop only that test database. Ordinary `make test` skips these live database tests.
+## Indexing and retrieval
 
-## Import behavior
+The worker pins a commit, filters the tree and splits Python by syntax and
+Markdown by heading. BGE encodes each passage into 384 dimensions. A sync
+reuses compatible vectors and publishes the new snapshot atomically.
+[Chunk boundaries](docs/guide.md#chunk-format) and
+[reuse rules](docs/guide.md#sync-an-indexed-repository) determine what changes.
 
-- The worker resolves the public default branch, reads Git trees and downloads
-  eligible blobs. Truncated trees are traversed directory by directory.
-- Imports move through QUEUED, FETCHING, PARSING, EMBEDDING and READY. Progress counts candidates
-  checked. Binary, non-UTF-8, generated, dependency and likely sensitive content
-  can be skipped. File filtering is heuristic. Only import public code.
-- Limit of 1,000 eligible files and 25 MB per snapshot. Individual files over
-  500 KB are skipped. Symlinks and submodules are excluded. Only complete
-  snapshots are published. Only READY snapshots are searchable.
-- GitHub API limits apply, especially during initial imports, which request each file.
-  Set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
-  then restart the worker. Never include a token in a repository URL.
-- Temporary connection and server errors get two retries. For a FAILED import,
-  correct the issue or wait for GitHub's rate limit to reset, then retry.
-  Duplicate imports are rejected. Use Sync to update a ready repository.
-- Run `make worker` only if starting services individually. Jobs have a
-  30-minute queue lifetime and a 30-minute execution limit. A status check
-  marks abandoned runs failed after a one-minute grace period.
+Semantic search ranks chunks by cosine similarity. Hybrid search fuses
+keyword and semantic results by reciprocal rank. An optional cross-encoder
+reranks candidates. [Local chat](docs/guide.md#ask-a-repository) sends up to
+five retrieved passages to Qwen2.5-Coder 3B and validates reference numbers
+before linking to the source. Check the lines yourself before trusting a claim.
 
-## Chunk format
+## Evaluation
 
-- Tree-sitter identifies Python functions, classes, methods, imports and module
-  code. Qualified names retain nesting. Small definitions stay whole and
-  nested symbols also get their own entries, so source ranges may overlap.
-  Large definitions split around child symbols and at statement boundaries.
-- CommonMark sections start at top-level ATX or Setext headings. Heading-like
-  text in fenced code blocks stays in its section. Files with Python syntax
-  errors detected by Tree-sitter use fallback text windows. Empty files
-  remain browsable without creating empty chunks.
-- Each piece uses at most 400 source tokens. The complete BGE input must fit
-  512 tokens including special tokens. Long lines can produce multiple
-  chunks on the same line. Line numbers are one-based and inclusive.
-  `start_char` and `char_count` use zero-based Unicode code points in the
-  original file. SHA-256 covers the unmodified UTF-8 slice.
-- The database publishes the source and its chunks in one transaction.
-  A failed parse leaves no partial results. Vectors, model revision and the active run pointer are published together after inference succeeds.
+The [60 annotated questions](evaluation/questions.jsonl) cover Flask,
+Requests and Click. We selected the default on 40 development questions
+and measured it on 20 held-out questions. A hit requires a marked line
+in the correct file within five results.
 
-## Browser tests
+| Held-out retrieval | Hit@5 | Recall@5 | p95 |
+| --- | ---: | ---: | ---: |
+| AST semantic (default) | 76.5% | 70.6% | 11.9 ms |
+| Hybrid | 64.7% | 64.7% | 27.7 ms |
+| Hybrid with reranking | 70.6% | 67.6% | 735.0 ms |
 
-With the app running, run `make e2e`. Set CHROMIUM_PATH to a local Chromium
-executable or run `cd frontend && npx playwright install chromium` first.
-The browser suite simulates API responses so it never deletes real snapshots.
+The default found evidence for 13 of 17 answerable held-out questions,
+one short of the 80% target. Only five received accepted cited answers.
+Retrieval timing excludes generation. Read the [evaluation and raw results](evaluation/README.md)
+and [incremental sync measurements](docs/guide.md#small-change-benchmark).
+
+## Public deployment
+
+A static Next.js export serves pinned source and indexes. Browser workers
+run MiniSearch and optional BGE. A Cloudflare Worker resolves excerpt IDs
+and streams Workers AI responses. Search remains usable during AI outages.
+See [hosting limits and fallback options](docs/guide.md#public-demo).
+
+## Limitations and next steps
+
+The unauthenticated local service belongs on loopback. Import limits are
+1,000 eligible files, 25 MB per snapshot and 500 KB per file. Filtering
+can miss sensitive content. Archived snapshots consume disk space until
+repository removal. Exact vector scans grow with the index. Models can
+omit citations or misinterpret evidence. Planned work includes JavaScript
+and TypeScript parsing, dependency navigation and better cited-answer quality.
+
+## License and attribution
+
+This repository does not specify a license for RepoMind’s own code.
+The public demo preserves upstream notices for
+[Flask](https://repomind.repomind-labs.workers.dev/public-data/flask/license.txt),
+[Requests](https://repomind.repomind-labs.workers.dev/public-data/requests/license.txt)
+and [Click](https://repomind.repomind-labs.workers.dev/public-data/click/license.txt).
+The walkthrough uses [PyPA sampleproject](https://github.com/pypa/sampleproject).
+Third-party code and models remain subject to their respective terms.
