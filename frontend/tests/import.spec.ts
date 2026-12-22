@@ -272,6 +272,20 @@ test("search recovers from errors and opens the matched file and symbol", async 
   await showFiles(page);
   await page.getByRole("button", { name: "db.py", exact: true }).click();
   await expect(page.locator("pre")).toHaveText("# 🐘\n" + content);
+  await showFiles(page);
+  // Move back to search before the next paint. Deferred viewer focus must
+  // not redirect the user's next keystroke away from the input.
+  await page
+    .getByRole("button", { name: "db.py", exact: true })
+    .evaluate(async (button) => {
+      (button as HTMLButtonElement).click();
+      await Promise.resolve();
+      document
+        .querySelector<HTMLInputElement>('[aria-label="Search repository"]')!
+        .focus();
+      await new Promise(requestAnimationFrame);
+    });
+  await expect(input).toBeFocused();
   await input.clear();
   await expect(page.locator(".matches button")).toHaveCount(0);
 });

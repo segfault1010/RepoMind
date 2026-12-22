@@ -222,3 +222,56 @@ async def test_backfill(database, client):
     assert (await client.delete(path)).status_code == 204
     with Session(database) as db:
         assert db.scalar(select(CodeChunk)) is None
+
+
+@pytest.mark.parametrize("phase", ["FETCHING", "PARSING", "EMBEDDING"])
+async def test_interrupted_import_can_restart(database, client, monkeypatch, phase):
+    from sync_benchmark import Snapshot
+
+    enqueue = Mock()
+    monkeypatch.setattr(imports, "enqueue", enqueue)
+    monkeypatch.setattr(ingestion, "engine", database)
+    first = (await client.post(BASE, json=URL)).raise_for_status().json()
+    rid = first["repository_id"]
+    old = enqueue.call_args.args[1]
+    with Session(database) as db:
+        run = db.get(IndexingRun, old)
+        run.status = phase
+        run.started_at = datetime.now(UTC) - timedelta(hours=2)
+        if phase == "EMBEDDING":
+            db.add(
+                File(
+                    indexing_run_id=old,
+                    path="partial.py",
+                    content="pass",
+                    content_hash="x",
+                    language="python",
+                    line_count=1,
+                )
+            )
+        db.commit()
+    retry = (await client.post(BASE, json=URL)).raise_for_status().json()
+    assert retry["repository_id"] == rid and retry["job_id"] != first["job_id"]
+    snapshot = Snapshot({"recovered.py": "def recovered(): return 1"})
+    factory = httpx.Client
+    monkeypatch.setattr(
+        ingestion.httpx,
+        "Client",
+        lambda **kw: factory(transport=httpx.MockTransport(snapshot.respond), **kw),
+    )
+    ingestion.ingest(old)
+    assert not snapshot.downloads
+    ingestion.ingest(enqueue.call_args.args[1])
+    assert (await client.get(f"{BASE}/{rid}/status")).json()["status"] == "READY"
+    with Session(database) as db:
+        assert db.get(IndexingRun, old).status == "FAILED"
+        assert db.scalars(select(File.path)).all() == ["recovered.py"]
+
+
+async def test_invalid_import_never_queues(database, client, monkeypatch):
+    enqueue = Mock()
+    monkeypatch.setattr(imports, "enqueue", enqueue)
+    response = await client.post(BASE, json={"url": "https://github.com/owner/.."})
+    assert response.status_code == 422
+    enqueue.assert_not_called()
+    assert (await client.get(BASE)).json() == []

@@ -46,13 +46,20 @@ function answer(stream, sources) {
             new TextEncoder().encode(JSON.stringify(value) + "\n"),
           );
         let text = "";
+        let pending = "";
         try {
           for await (const delta of events(stream)) {
-            text += delta;
-            send({ delta });
+            // An ID can span multiple model tokens. Hold it until the closing bracket.
+            const chunk = pending + delta;
+            pending = chunk.match(/\[\d*$/)?.[0] ?? "";
+            const complete = chunk.slice(0, chunk.length - pending.length);
+            const safe = references(complete, sources).text;
+            if (safe) send({ delta: safe });
+            text += complete;
           }
-          if (!text.trim()) throw new Error("Empty response");
-          send(references(text, sources));
+          const result = references(text, sources);
+          if (!result.text.trim()) throw new Error("Empty response");
+          send(result);
         } catch {
           send({ error: "Hosted inference unavailable" });
         } finally {

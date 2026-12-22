@@ -79,3 +79,18 @@ public-build:
 public-test:
 	node --test public-worker/tests/*.test.mjs
 	cd frontend && npx --no-install eslint demo/app demo/runtime scripts/*public.mjs && node scripts/validate-public.mjs && node scripts/check-public.mjs
+
+.PHONY: coverage profile ci-local preview
+coverage: encoder
+	cd backend && uv run --locked coverage run --source=app -m pytest -q --integration && uv run --locked coverage report --show-missing --fail-under=80
+
+profile: encoder
+	cd backend && uv run --locked python profile_retrieval.py
+	cd frontend && node scripts/profile-browser.mjs
+	$(MAKE) benchmark-sync
+
+ci-local:
+	bash scripts/ci-local.sh
+
+preview: public-test
+	cd frontend && npx --no-install wrangler deploy --dry-run --config ../public-worker/wrangler.jsonc --outdir ../.local/preview

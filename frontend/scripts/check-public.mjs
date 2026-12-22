@@ -30,6 +30,15 @@ try {
   try {
     const page = await browser.newPage();
     const errors = [];
+    const modelRequests = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (
+        url.pathname === "/transformers.min.js" ||
+        url.hostname === "huggingface.co"
+      )
+        modelRequests.push(url.pathname);
+    });
     if (process.env.PUBLIC_URL) {
       // The hosted site must work with no path to local development services.
       await page.route(
@@ -71,6 +80,17 @@ try {
         ),
       );
       console.log(slug, await page.locator(".source a").textContent());
+    }
+    assert.deepEqual(
+      modelRequests,
+      [],
+      "Keyword search must not download models",
+    );
+    if (process.env.PUBLIC_URL) {
+      for (const file of ["retrieve.js", "generate.js"]) {
+        const response = await page.request.get(origin + "/" + file);
+        assert.equal(response.headers()["referrer-policy"], "no-referrer");
+      }
     }
     await page.route("**/api/chat", (r) =>
       r.fulfill({ status: 429, json: { error: "Quota exhausted" } }),

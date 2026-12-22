@@ -98,7 +98,7 @@ test("streams UTF-8 across boundaries and accepts only trusted references", asyn
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
-  assert.equal(messages[0].delta, "é [1] [9]");
+  assert.equal(messages[0].delta, "é [1] ");
   assert.deepEqual(messages[1], {
     text: "é [1] ",
     refs: [{ number: 1, id: 0 }],
@@ -152,4 +152,29 @@ test("qualified methods exclude unrelated classes from the prompt", () => {
   assert.deepEqual(selectSources("Explain request dispatch", chunks, 1), [
     chunks[0],
   ]);
+});
+
+test("never streams a fabricated citation even when split across tokens", async () => {
+  const deltas = ["Read [", "1", "] here [1", "0", "] and [", "0] now"];
+  const data =
+    deltas
+      .map((response) => "data: " + JSON.stringify({ response }) + "\n\n")
+      .join("") + "data: [DONE]\n";
+  const result = await request(
+    {},
+    { AI: { run: async () => new Response(data).body } },
+  );
+  const messages = (await result.text())
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const final = messages.pop();
+  assert.equal(
+    messages.map((m) => m.delta).join(""),
+    "Read [1] here  and  now",
+  );
+  assert.deepEqual(final, {
+    text: "Read [1] here  and  now",
+    refs: [{ number: 1, id: 0 }],
+  });
 });

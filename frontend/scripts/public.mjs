@@ -28,6 +28,7 @@ for (const { slug } of await read("repositories.json")) {
     JSON.stringify({ ...info, version: hash.digest("hex") }),
   );
 }
+await copyFile("demo/_headers", root + "_headers");
 await copyFile("src/app/icon.svg", root + "icon.svg");
 for (const file of [
   "transformers.min.js",

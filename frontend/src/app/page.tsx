@@ -6,6 +6,7 @@ import type { Citation } from "./stream";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useState,
   useRef,
   type FormEvent,
@@ -409,6 +410,13 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
   const viewer = useRef<HTMLElement>(null);
   const [files, setFiles] = useState<Entry[]>([]);
   const [selected, select] = useState<Selection>();
+  const focusSource = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusSource.current) return;
+    focusSource.current = false;
+    viewer.current?.focus({ preventScroll: true });
+    viewer.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -466,14 +474,11 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
     );
   function navigate(file: Selection, chunk?: number) {
     fail("");
+    focusSource.current = true;
     select({ ...file });
     chooseChunk(chunk ? String(chunk) : "");
     if (chunk) revisit((n) => n + 1);
     show("Source");
-    requestAnimationFrame(() => {
-      viewer.current?.focus({ preventScroll: true });
-      viewer.current?.scrollIntoView({ block: "nearest" });
-    });
   }
   function cite(c: Citation) {
     const file = files.find((f) => f.path === c.file_path);

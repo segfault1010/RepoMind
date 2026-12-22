@@ -195,3 +195,32 @@ def test_edited_rename_and_unavailable_comparison():
 
     assert github(handle).renames(ROOT, BLOB) == [("old.py", "new.py")]
     assert github(lambda _: httpx.Response(404)).renames(ROOT, BLOB) == []
+
+
+def test_persistent_network_failure_is_sanitized(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr("app.github.time.sleep", sleeps.append)
+
+    def offline(request):
+        raise httpx.ConnectError("private upstream detail")
+
+    with pytest.raises(
+        ImportFailure, match=r"^GitHub connection failed\. Retry later\.$"
+    ):
+        github(offline).snapshot()
+    assert sleeps == [0.5, 1.0]
+
+
+def test_blob_size_filter_and_download_mismatch():
+    entries = [blob("large.py", 500001), blob("boundary.py", 500000)]
+    source = github(
+        lambda _: httpx.Response(200, json={"tree": entries, "truncated": False})
+    )
+    assert source.entries(ROOT) == [Entry("boundary.py", BLOB, 500000)]
+    bad = github(
+        lambda _: httpx.Response(
+            200, json={"encoding": "base64", "content": "cGFzcw=="}
+        )
+    )
+    with pytest.raises(ImportFailure, match="size did not match"):
+        bad.content(Entry("short.py", BLOB, 1))

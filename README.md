@@ -1,4 +1,6 @@
-# RepoMind · Phase 10
+# RepoMind · Phase 11
+
+See the [release checks and performance measurements](evaluation/reliability.md) for coverage, clean startup, browser benchmarks and CI.
 
 Import public GitHub repositories and browse their Python and Markdown files.
 RepoMind pins each snapshot to a commit. It displays source as text without

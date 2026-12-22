@@ -270,3 +270,26 @@ async def test_token_stream(repo, client, fake, reply):
         if line.startswith("data: ")
     ]
     assert "".join(part["text"] for part in parts[1:-1]) == parts[-1]["answer"]
+
+
+@pytest.mark.anyio
+async def test_ollama_outage_keeps_index_usable(repo, client, monkeypatch):
+    import httpx
+
+    original = httpx.AsyncClient
+
+    def offline(request):
+        raise httpx.ConnectError("private upstream detail")
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: original(transport=httpx.MockTransport(offline), **kw),
+    )
+    stream = await client.post(
+        repo + "/chat/stream", json={"question": "What does connect_database call?"}
+    )
+    assert "event: error" in stream.text and "Ollama unavailable" in stream.text
+    assert "private upstream" not in stream.text and "event: done" not in stream.text
+    result = await client.post(repo + "/search", json={"query": "connect_database"})
+    assert result.raise_for_status().json()[0]["symbol_name"] == "connect_database"

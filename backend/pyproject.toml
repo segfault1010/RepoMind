@@ -22,4 +22,8 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "coverage>=7.18.0",
+    "pytest",
+    "ruff",
+]

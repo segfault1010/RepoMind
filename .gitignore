@@ -20,3 +20,5 @@ frontend/demo/public/
 frontend/demo/.wrangler/
 .wrangler/
 .dev.vars*
+
+backend/.coverage*

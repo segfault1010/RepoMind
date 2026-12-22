@@ -70,3 +70,21 @@ assert.equal(expected.size, 0);
 console.log(
   "All public files, source maps, index IDs and vector dimensions verified",
 );
+
+const out = "demo/out";
+const headers = await readFile(join(out, "_headers"), "utf8");
+for (const file of ["retrieve.js", "generate.js"]) {
+  assert(headers.includes("/" + file + "\n  Referrer-Policy: no-referrer"));
+}
+let largest = 0;
+for (const file of await readdir(out, {
+  recursive: true,
+  withFileTypes: true,
+})) {
+  if (file.isDirectory()) continue;
+  const name = join(file.parentPath, file.name);
+  const size = (await stat(name)).size;
+  assert(file.isFile() && size < 25 * 1024 ** 2, name);
+  largest = Math.max(largest, size);
+}
+console.log("Largest deployment asset in bytes", largest);

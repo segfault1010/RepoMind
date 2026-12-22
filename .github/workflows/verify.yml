@@ -1,0 +1,105 @@
+name: Verify and package RepoMind
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.4"
+      - name: Install pinned dependencies and start disposable services
+        run: |
+          make setup
+          (cd frontend && npm audit --audit-level=high)
+          make infra
+          make migrate
+      - name: Lint and type check
+        run: |
+          (cd backend && uv run --locked ruff check && uv run --locked ruff format --check)
+          (cd frontend && npm run lint && npx eslint demo/app demo/runtime scripts/*.mjs && npx prettier --check src tests demo/app demo/runtime scripts/*.mjs ../public-worker/{src,tests}/*.mjs)
+      - name: Unit tests with mocked generation
+        run: |
+          (cd backend && uv run --locked python -m pytest -q)
+          (cd frontend && npm test)
+          node --test public-worker/tests/*.test.mjs
+      - name: Migration round trips, integration tests and coverage
+        run: make coverage
+      - name: Build local and static production apps
+        run: |
+          make build
+          make public-export
+          make public-build
+      - name: Production startup and Playwright checks
+        run: |
+          (cd frontend && npx playwright install --with-deps chromium)
+          make ci-local
+      - name: Test static deployment and bundle the preview
+        run: |
+          make preview
+          mkdir -p .local/preview/assets
+          cp -a frontend/demo/out/. .local/preview/assets/
+          cp public-worker/wrangler.jsonc .local/preview/
+          sed -i 's|src/index.mjs|index.js|;s|../frontend/demo/out|./assets|' .local/preview/wrangler.jsonc
+          test -s .local/preview/index.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ github.sha }}
+          path: .local/preview
+          if-no-files-found: error
+          retention-days: 7
+      - name: Stop disposable services
+        if: always()
+        run: if test -f .env; then docker compose down -v; fi
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-${{ github.sha }}
+          path: release
+      - name: Package the verified main build
+        run: |
+          tar -C release -czf repomind.tar.gz .
+          sha256sum repomind.tar.gz > repomind.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: repomind.tar.gz*
+          if-no-files-found: error
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Deploy when Cloudflare credentials are configured
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" && -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo 'Release archive ready for manual deployment.'
+            exit 0
+          fi
+          : "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
+          npx --yes wrangler@4.176.1 deploy --config release/wrangler.jsonc
