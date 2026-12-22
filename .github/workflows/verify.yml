@@ -17,15 +17,15 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.4"
       - name: Install pinned dependencies and start disposable services
@@ -62,7 +62,7 @@ jobs:
           cp public-worker/wrangler.jsonc .local/preview/
           sed -i 's|src/index.mjs|index.js|;s|../frontend/demo/out|./assets|' .local/preview/wrangler.jsonc
           test -s .local/preview/index.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: preview-${{ github.sha }}
           path: .local/preview
@@ -76,7 +76,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: preview-${{ github.sha }}
           path: release
@@ -84,12 +84,12 @@ jobs:
         run: |
           tar -C release -czf repomind.tar.gz .
           sha256sum repomind.tar.gz > repomind.tar.gz.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-${{ github.sha }}
           path: repomind.tar.gz*
           if-no-files-found: error
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24.24.0"
       - name: Deploy when Cloudflare credentials are configured

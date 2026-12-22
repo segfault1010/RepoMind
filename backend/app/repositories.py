@@ -238,7 +238,7 @@ def tree(db: DB, id: RepoId):
     return db.execute(
         select(File.id, File.path, File.language, File.line_count, File.content_hash)
         .where(File.indexing_run_id == snapshot(db, id))
-        .order_by(File.path)
+        .order_by(File.path.collate("C"))
     ).all()
 
 

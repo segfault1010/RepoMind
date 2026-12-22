@@ -62,7 +62,7 @@ def export(db, repo):
         select(CodeChunk, File.path)
         .join(File)
         .where(File.indexing_run_id == run)
-        .order_by(File.path, CodeChunk.id)
+        .order_by(File.path.collate("C"), CodeChunk.id)
     ).all()
     paths = list(files)
     for i, path in enumerate(paths):

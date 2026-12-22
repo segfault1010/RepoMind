@@ -219,6 +219,8 @@ async def test_backfill(database, client):
         assert all(c.embedding is None for c in chunks)
     path = f"{BASE}/{rid}"
     assert (await client.get(path + "/status")).json()["total_chunks"] == 3
+    files = (await client.get(path + "/tree")).json()
+    assert [f["path"] for f in files] == ["README.md", "a.py", "blank.py"]
     assert (await client.delete(path)).status_code == 204
     with Session(database) as db:
         assert db.scalar(select(CodeChunk)) is None

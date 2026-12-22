@@ -24,7 +24,9 @@ def backfill(db: Session) -> int:
         run = db.get(IndexingRun, run_id, with_for_update=True, populate_existing=True)
         if run and run.status == "FETCHED":
             files = db.scalars(
-                select(File).filter_by(indexing_run_id=run.id).order_by(File.path)
+                select(File)
+                .filter_by(indexing_run_id=run.id)
+                .order_by(File.path.collate("C"))
             ).all()
             if files:
                 parse_snapshot(db, run, files)

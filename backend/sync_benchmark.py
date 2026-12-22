@@ -85,7 +85,7 @@ def chunks(db, run):
         )
         .join(File)
         .where(File.indexing_run_id == run.id)
-        .order_by(File.path, CodeChunk.start_char)
+        .order_by(File.path.collate("C"), CodeChunk.start_char)
     ).all()
 
 
