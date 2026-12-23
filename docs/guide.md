@@ -111,6 +111,14 @@ Select **Full file** above the source to browse named chunks. Each option
 shows its original line range. The token count includes the context that
 accompanies the code during embedding.
 
+## Repository summary
+
+Choose **Repository summary** in a ready local workspace. The summary
+shows file counts by language, the first 600 characters of a root README.md
+when available, and up to five files with the most distinct local importers.
+Select a path to open its source. Counts exclude self-imports. The summary
+uses indexed metadata and plain text, so it works without Ollama.
+
 ## Dependency graph
 
 In a ready local workspace, select a file and choose **Dependency graph**.
@@ -237,6 +245,7 @@ neighbors even for unrelated queries.
 | `keyword` | PostgreSQL full-text rank with bonuses for exact symbols and file paths. No model inference. |
 | `semantic` (default) | Cosine similarity to the local BGE query vector. |
 | `hybrid` | Reciprocal rank fusion (RRF) of keyword and semantic candidates. |
+| `graph` | Hybrid search with local import expansion. Score is 1 divided by final rank. |
 | `hybrid_reranked` | MiniLM cross-encoder logit for each query and passage pair. |
 
 GIN indexes cover normalized code, symbols and paths. Keyword matching splits
@@ -249,6 +258,15 @@ candidates, expanding to `top_k` for explicit requests above 15.
 Equal logits retain fusion order. The `Server-Timing` response header reports
 `rerank;dur=...` in milliseconds, including tokenization and cold model loading.
 It is zero when reranking does not run.
+
+**Graph-assisted** keeps the first hybrid match. It looks for chunks in
+files imported by that match’s file or importing it, within the same
+snapshot and language filter. Among those chunks it favors definitions
+whose names occur in the first match, then sorts by query similarity
+and chunk ID. From the first 20 candidates it inserts up to two distinct
+neighboring files at positions two and four before removing overlapping
+spans. With a single-file filter or no neighbors, the hybrid order stands.
+Static imports can lead to unrelated code. See the [paired comparison](../evaluation/graph.md).
 
 Search and chat default to semantic retrieval over AST chunks. On the
 [Phase 8 benchmark](../evaluation/README.md), it found evidence for 13 of 17
@@ -298,9 +316,14 @@ curl -fsS http://127.0.0.1:8000/api/v1/repos/3/chat \
 ```
 
 Pass the returned `conversation_id` alongside the next `question` to continue.
-Questions accept 1–512 characters. The API uses the previous question for
-retrieval and up to two completed turns for context. Only one answer can be
-in progress per conversation.
+Questions accept 1–512 characters. Choose **Sources** in chat independently
+of search, or pass `"mode":"graph"` to either chat endpoint. The API accepts
+the same modes as search. For follow-ups such as “What does it return?”,
+retrieval looks back up to two completed turns for a user-supplied symbol
+or topic. It substitutes a pronoun or appends context and falls back to the
+original query if the encoder limit is exceeded. This English heuristic can
+misread ambiguous references. The model receives the original question
+and bounded history. Only one answer can be in progress per conversation.
 
 For streaming, use `curl -N` with the same request at `/chat/stream`.
 Read server-sent events in order. `sources` lists candidate references and
@@ -310,13 +333,14 @@ Discard the draft on an `error` event or a disconnect before completion.
 Closing the stream cancels generation. History marks unfinished turns
 as interrupted, with a four-minute grace period after an abrupt process exit.
 
-The API takes up to five distinct passages from the top eight semantic search results.
+The API takes up to five distinct passages from the top eight results from the selected mode.
 It bounds the system and user prompt to 7,400 UTF-8 bytes, reserving space
 for chat formatting and 512 generated tokens in an 8,192-token window.
 Only local Ollama receives the prompt. The model gets no tools. Repository
 text and history are untrusted. An empty context or the model's insufficient
 evidence signal produces an explicit answer without citations. The server
-checks citation numbers and constructs GitHub links from the original file,
+normalizes grouped citations such as `[1, 2]` to `[1][2]`, checks every
+source number and constructs GitHub links from the original file,
 commit and inclusive line range. It cannot prove that every claim follows
 from its citation. Review the linked source before relying on an answer.
 
@@ -410,6 +434,7 @@ The database role needs permission to create the extension on first use.
 | GET /api/v1/repos/{id}/conversations | List conversations newest first |
 | GET /api/v1/conversations/{id} | Read ordered messages, turn status and citations |
 | POST /api/v1/messages/{id}/feedback | Rate a completed answer with integer `rating` of 1 or -1 and optional `comment` up to 2,000 characters |
+| GET /api/v1/repos/{id}/summary | Active commit, file counts, README excerpt and most imported files |
 | GET /api/v1/repos/{id}/graph | Directed imports and circular groups. Add `file_id` for reverse dependencies and change impact. |
 | GET /api/v1/repos/{id}/tree | Sorted snapshot paths, file IDs, language, line counts and SHA-256 |
 | GET /api/v1/repos/{id}/files/{file_id} | Source, metadata and ordered chunks for one file |

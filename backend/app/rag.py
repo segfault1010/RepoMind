@@ -39,6 +39,43 @@ class Source(BaseModel):
         return {**self.model_dump(), "url": url}
 
 
+FOLLOW_UP = re.compile(
+    r"\b(it|its|they|them|their|this|that|those|these|there|the same)\b"
+    r"|^(and|also|what about|how about|where else|explain further)\b|^why\W*$",
+    re.IGNORECASE,
+)
+
+
+def rewrite(question: str, history: list[dict]) -> str:
+    """Resolve references for retrieval only, never mining generated answers."""
+    if not FOLLOW_UP.search(question):
+        return question
+    for turn in reversed(history):
+        if turn["role"] != "user":
+            continue
+        text = turn["content"]
+        # Prefer explicit code identifiers over surrounding natural language.
+        names = re.findall(
+            r"`([^`\n]+)`|\b([a-zA-Z]\w*(?:\.\w+)+|\w+_\w+|[a-zA-Z]\w*[a-z][A-Z]\w*)\b",
+            text,
+        )
+        topic = " ".join(dict.fromkeys(a or b for a, b in names))
+        if not topic and FOLLOW_UP.search(text):
+            continue
+        if topic and len(question) + len(topic) <= 512:
+            resolved, count = re.subn(
+                r"\b(it|they|them)\b",
+                lambda _, value=topic: value,
+                question,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+            if count:
+                return resolved
+        return (question + " " + (topic or text))[:512].strip()
+    return question
+
+
 def prompt(question: str, history: list[dict], matches: list[Match]):
     evidence = []
     sources = []
@@ -79,11 +116,24 @@ class GenerationError(Exception):
         self.status = status
 
 
+class OutputLimit(GenerationError):
+    """The provider reached the output cap before completing its answer."""
+
+
+def normalize_citations(text: str) -> str:
+    """Qwen sometimes combines multiple source IDs in one pair of brackets."""
+    return re.sub(
+        r"\[([1-5](?:, *[1-5]){1,4})\]",
+        lambda match: "".join(f"[{number.strip()}]" for number in match[1].split(",")),
+        text,
+    )
+
+
 def checked_delta(pending: str, sources: list[Source]) -> tuple[str, str]:
     """Hold split citation markers until we know they reference a supplied ID."""
-    partial = re.search(r"\[[1-5]?$", pending)
+    partial = re.search(r"\[(?:[1-5], *){0,4}[1-5]?\Z", pending)
     end = partial.start() if partial else len(pending)
-    ready = pending[:end]
+    ready = normalize_citations(pending[:end])
     plain = ready
     for source in sources:
         plain = plain.replace(f"[{source.source_id}]", "")
@@ -93,7 +143,7 @@ def checked_delta(pending: str, sources: list[Source]) -> tuple[str, str]:
 
 
 def validate(text: str, sources: list[Source]):
-    answer = text.strip()
+    answer = normalize_citations(text.strip())
     if answer.rstrip(".") in {"INSUFFICIENT", INSUFFICIENT.rstrip(".")}:
         return INSUFFICIENT, []
     ids = set(re.findall(r"\[([1-5])\]", answer))
@@ -141,7 +191,7 @@ class Ollama:
                         yield delta
                     if data["done"] is True:
                         if data.get("done_reason") == "length":
-                            break
+                            raise OutputLimit("Incomplete model response.")
                         return
         except httpx.TimeoutException as exc:
             raise GenerationError("Model timed out.", 504) from exc

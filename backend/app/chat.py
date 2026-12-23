@@ -14,7 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from . import rag
+from . import rag, retrieval
 from .models import (
     Citation,
     CodeChunk,
@@ -38,6 +38,7 @@ router = APIRouter(prefix="/api/v1", tags=["chat"])
 
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    mode: retrieval.Mode = "semantic"
     question: str = Field(min_length=1, max_length=512, pattern=r"^[^\x00]+$")
     conversation_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
 
@@ -85,15 +86,17 @@ def prepare(db: DB, id: RepoId, data: Question):
     else:
         chat = Conversation(repository_id=id, title=data.question[:100])
 
-    query = data.question
-    if len(history) >= 2 and history[-2]["role"] == "user":
-        query = (query + " " + history[-2]["content"])[:512]
+    query = rag.rewrite(data.question, history)
     try:
-        rows, _ = search_snapshot(db, id, SearchRequest(query=query, top_k=8))
+        rows, _ = search_snapshot(
+            db, id, SearchRequest(query=query, mode=data.mode, top_k=8)
+        )
     except HTTPException as exc:
         if exc.status_code != 422 or query == data.question:
             raise
-        rows, _ = search_snapshot(db, id, SearchRequest(query=data.question, top_k=8))
+        rows, _ = search_snapshot(
+            db, id, SearchRequest(query=data.question, mode=data.mode, top_k=8)
+        )
     prompt, sources = rag.prompt(
         data.question,
         history,

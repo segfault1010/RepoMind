@@ -14,9 +14,9 @@ from tokenizers import Truncation
 
 from . import embeddings
 from .chunking import TOKENIZER, tokenizer
-from .models import CodeChunk, File, IndexingRun
+from .models import CodeChunk, Dependency, File, IndexingRun
 
-Mode = Literal["keyword", "semantic", "hybrid", "hybrid_reranked"]
+Mode = Literal["keyword", "semantic", "hybrid", "hybrid_reranked", "graph"]
 CANDIDATES = 20
 RRF_K = 60
 _lock = Lock()
@@ -59,15 +59,18 @@ def keyword(db, base, query):
     ).all()
 
 
-def semantic(db, base, query):
+def query_vector(query):
     try:
-        vector = embeddings.encode([embeddings.PREFIX + query])[0]
+        return embeddings.encode([embeddings.PREFIX + query])[0]
     except embeddings.InputTooLong as exc:
         raise HTTPException(422, "Query exceeds the token limit.") from exc
     except Exception as exc:
         raise HTTPException(
             503, "Search model unavailable. Check the local encoder."
         ) from exc
+
+
+def semantic(db, base, vector):
     distance = CodeChunk.embedding.cosine_distance(vector)
     return db.execute(
         base.add_columns((1 - distance).label("score"))
@@ -139,6 +142,38 @@ def rerank(query, rows):
     )
 
 
+def expand(db, base, ranked, vector):
+    """Keep the strongest hybrid hit and interleave up to two related chunks."""
+    seed = ranked[0][0]
+    related = (
+        select(Dependency.target_id)
+        .where(Dependency.source_id == seed.file_id)
+        .union(select(Dependency.source_id).where(Dependency.target_id == seed.file_id))
+    )
+    # Prefer definitions referenced in the seed, then query similarity.
+    # Apply the original run and language constraints even to graph candidates.
+    names = sorted(set(re.findall(r"\b[A-Za-z_]\w{2,80}\b", seed.content)))
+    symbol = func.regexp_replace(CodeChunk.symbol_name, r"^.*\.", "")
+    distance = CodeChunk.embedding.cosine_distance(vector)
+    candidates = db.execute(
+        base.where(File.id.in_(related), File.id != seed.file_id)
+        .order_by(case((symbol.in_(names), 0), else_=1), distance, CodeChunk.id)
+        .limit(CANDIDATES)
+    ).all()
+    if not candidates:
+        return ranked
+    ordered = [row for row, _ in ranked]
+    used = set()
+    for row in candidates:
+        if row.file_id in used:
+            continue
+        ordered.insert(1 + 2 * len(used), row)
+        used.add(row.file_id)
+        if len(used) == 2:
+            break
+    return list(distinct((row, 0) for row in ordered))
+
+
 def retrieve(db, run_id, data):
     base = (
         select(
@@ -164,11 +199,16 @@ def retrieve(db, run_id, data):
         base = base.where(File.language == data.language)
     lists = []
     if data.mode != "keyword":
-        lists.append(semantic(db, base, data.query))
+        vector = query_vector(data.query)
+        lists.append(semantic(db, base, vector))
     if data.mode != "semantic":
         lists.append(keyword(db, base, data.query))
     ranked = fuse(*lists) if len(lists) > 1 else [(row, row.score) for row in lists[0]]
     ranked = list(distinct(ranked))[: max(15, data.top_k)]
+    if data.mode == "graph" and ranked:
+        if data.file_id is None:
+            ranked = expand(db, base, ranked, vector)
+        ranked = [(row, 1 / i) for i, (row, _) in enumerate(ranked, 1)]
     elapsed = 0
     if data.mode == "hybrid_reranked" and ranked:
         start = perf_counter()

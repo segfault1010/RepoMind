@@ -254,6 +254,7 @@ type Match = Pick<
 };
 
 const scores = {
+  graph: "Reciprocal rank",
   hybrid: "RRF",
   semantic: "Cosine",
   keyword: "Keyword",
@@ -373,6 +374,7 @@ function RepositorySearch({
             setError("");
           }}
         >
+          <option value="graph">Graph-assisted</option>
           <option value="hybrid">Hybrid</option>
           <option value="semantic">Semantic</option>
           <option value="keyword">Keyword</option>
@@ -413,8 +415,103 @@ function RepositorySearch({
   );
 }
 
+type Summary = {
+  commit_sha: string | null;
+  languages: Record<string, number>;
+  readme: string | null;
+  modules: { id: number; path: string; importers: number }[];
+};
+
+function RepositorySummary({
+  repoId,
+  commit,
+  open,
+}: {
+  repoId: number;
+  commit: string | null;
+  open: (id: number) => void;
+}) {
+  const [data, setData] = useState<Summary>();
+  const [error, fail] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const request = new AbortController();
+    api<Summary>(`/${repoId}/summary`, {
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(30000)]),
+    })
+      .then((result) => {
+        if (result.commit_sha !== commit)
+          throw new Error("Snapshot changed. Reload the workspace.");
+        if (!request.signal.aborted) setData(result);
+      })
+      .catch((e) => {
+        if (!request.signal.aborted) fail(problem(e));
+      });
+    return () => request.abort();
+  }, [repoId, commit, attempt]);
+  return (
+    <section
+      className="repo-summary"
+      id="repo-summary"
+      aria-label="Repository summary"
+    >
+      {error ? (
+        <div role="alert">
+          {error}
+          <button
+            onClick={() => {
+              fail("");
+              retry(attempt + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : !data ? (
+        <p role="status">Reading snapshot…</p>
+      ) : (
+        <>
+          <div>
+            <strong>Indexed files</strong>
+            <p>
+              {Object.entries(data.languages)
+                .map(
+                  ([lang, n]) =>
+                    n +
+                    " " +
+                    (languages[lang as keyof typeof languages] ?? lang),
+                )
+                .join(" · ") || "No indexed files"}
+            </p>
+            {data.readme && (
+              <>
+                <strong>README excerpt</strong>
+                <p>{data.readme}</p>
+              </>
+            )}
+          </div>
+          <div>
+            <strong>Most imported files</strong>
+            {!data.modules.length && <p>No local imports found.</p>}
+            {data.modules.map((file) => (
+              <button key={file.id} onClick={() => open(file.id)}>
+                {file.path}
+                <small>
+                  {file.importers}{" "}
+                  {file.importers === 1 ? "importer" : "importers"}
+                </small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
   const [tab, show] = useState("Source");
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [graphOpen, setGraphOpen] = useState(false);
   const [collapsed, collapse] = useState(false);
   const [loaded, ready] = useState(false);
@@ -530,6 +627,15 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
           <ArrowUpRight />
         </a>
         <span>{files.length} files</span>
+        {loaded && progress.status === "READY" && (
+          <button
+            className="summary-toggle"
+            aria-expanded={summaryOpen}
+            onClick={() => setSummaryOpen(!summaryOpen)}
+          >
+            <BookOpen size={16} /> Repository summary
+          </button>
+        )}
         {progress.status === "READY" && selected && !selected.archive && (
           <button className="graph-toggle" onClick={() => setGraphOpen(true)}>
             <Network size={16} /> Dependency graph
@@ -539,6 +645,19 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
           <span>{progress.total_chunks} chunks</span>
         )}
       </div>
+      {summaryOpen && (
+        <RepositorySummary
+          repoId={repo.id}
+          commit={progress.commit_sha}
+          open={(id) => {
+            const file = files.find((f) => f.id === id);
+            if (file) {
+              setSummaryOpen(false);
+              navigate(file);
+            }
+          }}
+        />
+      )}
       {graphOpen && selected && (
         <DependencyGraph
           repoId={repo.id}

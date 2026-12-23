@@ -51,8 +51,9 @@ erDiagram
    exact cosine distance. In hybrid mode each keyword or vector list contributes
    `1 / (60 + rank)` per entry, with ranks starting at one. Duplicate
    overlaps are suppressed. [Ranking details](guide.md#repository-search)
-   explain the optional MiniLM reranker.
-5. Chat takes up to five passages from eight semantic results. Ollama
+   explain the optional MiniLM reranker and graph expansion. Graph mode
+   follows local imports in both directions from the best hybrid hit.
+5. Chat takes up to five passages from eight ranked results. Ollama
    receives numbered evidence and bounded history. The API streams
    provisional text, then checks reference numbers and saves citations.
    A user can open a cited chunk even after its file disappears upstream.

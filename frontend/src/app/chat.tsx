@@ -104,6 +104,7 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
   const [id, choose] = useState<number>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [history, setHistory] = useState<Summary[]>();
+  const [mode, setMode] = useState("semantic");
   const [question, edit] = useState("");
   const [asking, setAsking] = useState("");
   const [draft, setDraft] = useState("");
@@ -170,7 +171,11 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
       const response = await fetch(`/api/v1/repos/${repoId}/chat/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, conversation_id: id }),
+        body: JSON.stringify({
+          question: q,
+          conversation_id: id,
+          mode: mode === "semantic" ? undefined : mode,
+        }),
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(200000)]),
       });
       for await (const frame of readAnswer(response)) {
@@ -326,6 +331,19 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
             void send();
           }}
         >
+          <label className="chat-mode">
+            Sources
+            <select
+              aria-label="Chat retrieval"
+              disabled={busy}
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
+              <option value="semantic">Semantic</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="graph">Graph-assisted</option>
+            </select>
+          </label>
           <textarea
             aria-label="Ask a question"
             rows={2}

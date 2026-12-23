@@ -963,3 +963,51 @@ aside,
   white-space: nowrap;
   font-size: 12px;
 }
+
+.summary-toggle,
+.graph-toggle,
+.chat-mode select,
+.repo-summary button {
+  color: var(--accent);
+  font: 600 13px system-ui;
+}
+.summary-toggle {
+  margin-left: auto;
+}
+.summary-toggle + .graph-toggle {
+  margin-left: 0;
+}
+.chat-mode {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.chat-mode select {
+  background: #13242b;
+  padding: 3px 6px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.repo-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+  padding: 16px 20px;
+  font-size: 13px;
+  background: #0c131b;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.repo-summary p {
+  white-space: pre-wrap;
+  margin: 6px 0 12px;
+}
+.repo-summary button {
+  width: 100%;
+  text-align: left;
+  padding: 7px 0;
+}
+.repo-summary button:hover {
+  text-decoration: underline;
+}

@@ -244,6 +244,22 @@ def tree(db: DB, id: RepoId):
     ).all()
 
 
+def ensure_graph(db: Session, run: IndexingRun):
+    if not run.graph_ready:
+        # Older releases did not persist edges. Serialize first readers so
+        # even an empty graph is built once, without a new GitHub download.
+        run = db.get(IndexingRun, run.id, populate_existing=True, with_for_update=True)
+        if not run:
+            raise HTTPException(404, "Snapshot no longer available")
+        if not run.graph_ready:
+            store_graph(
+                db,
+                run,
+                db.scalars(select(File).filter_by(indexing_run_id=run.id)).all(),
+            )
+        db.flush()
+
+
 class GraphNode(BaseModel):
     id: int
     path: str
@@ -260,6 +276,61 @@ class Graph(BaseModel):
     impact: list[int] | None = None
 
 
+class SummaryFile(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    path: str
+    importers: int
+
+
+class Summary(BaseModel):
+    commit_sha: str | None
+    languages: dict[str, int]
+    readme: str | None
+    modules: list[SummaryFile]
+
+
+@router.get("/{id}/summary", response_model=Summary)
+def summary(db: DB, id: RepoId):
+    run = db.get(IndexingRun, snapshot(db, id))
+    if not run or run.status != "READY":
+        raise HTTPException(409, "Finish indexing before opening the summary.")
+    ensure_graph(db, run)
+    scope = File.indexing_run_id == run.id
+    counts = db.execute(
+        select(File.language, func.count())
+        .where(scope)
+        .group_by(File.language)
+        .order_by(func.count().desc(), File.language)
+    )
+    readme = db.scalar(
+        select(func.left(File.content, 600))
+        .where(scope, func.lower(File.path) == "readme.md")
+        .order_by(File.path)
+        .limit(1)
+    )
+    modules = db.execute(
+        select(File.id, File.path, func.count().label("importers"))
+        .join(Dependency, Dependency.target_id == File.id)
+        .where(
+            scope,
+            Dependency.source_id != File.id,
+            Dependency.source_id.in_(select(File.id).where(scope).correlate(None)),
+        )
+        .group_by(File.id)
+        .order_by(func.count().desc(), File.path)
+        .limit(5)
+    ).all()
+    result = Summary(
+        commit_sha=run.commit_sha,
+        languages=dict(counts.all()),
+        readme=readme,
+        modules=modules,
+    )
+    db.commit()
+    return result
+
+
 @router.get("/{id}/graph", response_model=Graph)
 def graph(
     db: DB,
@@ -271,15 +342,8 @@ def graph(
     if not run or run.status != "READY":
         raise HTTPException(409, "Finish indexing before opening the graph.")
     files = select(File).where(File.indexing_run_id == run_id)
-    if not run.graph_ready:
-        # Older releases did not persist edges. Serialize first readers so
-        # even an empty graph is built once, without a new GitHub download.
-        run = db.get(IndexingRun, run_id, populate_existing=True, with_for_update=True)
-        if not run:
-            raise HTTPException(404, "Snapshot no longer available")
-        if not run.graph_ready:
-            store_graph(db, run, db.scalars(files).all())
-        db.commit()
+    ensure_graph(db, run)
+    db.commit()
 
     nodes = db.execute(
         files.with_only_columns(File.id, File.path, File.language).order_by(
@@ -384,6 +448,8 @@ class Match(BaseModel):
 @router.post("/{id}/search", response_model=list[Match])
 def search(db: DB, id: RepoId, data: SearchRequest, response: Response):
     results, elapsed = search_snapshot(db, id, data)
+    if data.mode == "graph":
+        db.commit()
     response.headers["Server-Timing"] = f"rerank;dur={elapsed:.3f}"
     return results
 
@@ -397,4 +463,6 @@ def search_snapshot(db: DB, id: RepoId, data: SearchRequest):
     )
     if not run or run.status != "READY" or run.model_version != embeddings.MODEL:
         raise HTTPException(409, "Search index unavailable. Finish indexing first.")
+    if data.mode == "graph":
+        ensure_graph(db, run)
     return retrieval.retrieve(db, run.id, data)

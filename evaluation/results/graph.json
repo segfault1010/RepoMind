@@ -1,0 +1,4546 @@
+{
+  "commits": {
+    "pallets/flask": "49943b5a94413a530761350f04e896f76e8d620e",
+    "psf/requests": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "pallets/click": "656c391b60c93f2cb052967f7e9c66a8d678900d"
+  },
+  "summary": {
+    "hybrid": {
+      "dev": {
+        "hit": 0.7272727272727273,
+        "recall": 0.6666666666666666,
+        "rr": 0.5666666666666667,
+        "median_ms": 31.098999999999997
+      },
+      "test": {
+        "hit": 0.6470588235294118,
+        "recall": 0.6470588235294118,
+        "rr": 0.4950980392156863,
+        "median_ms": 25.5195
+      },
+      "multi": {
+        "both_retrieved": 4,
+        "answered": 1,
+        "supported": 2,
+        "cited": 2,
+        "both": 1
+      }
+    },
+    "graph": {
+      "dev": {
+        "hit": 0.6363636363636364,
+        "recall": 0.5909090909090909,
+        "rr": 0.5202020202020202,
+        "median_ms": 36.991
+      },
+      "test": {
+        "hit": 0.7058823529411765,
+        "recall": 0.6470588235294118,
+        "rr": 0.5019607843137255,
+        "median_ms": 30.5505
+      },
+      "multi": {
+        "both_retrieved": 3,
+        "answered": 2,
+        "supported": 3,
+        "cited": 4,
+        "both": 1
+      }
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 40.067,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1108,
+          1120
+        ],
+        [
+          "src/flask/app.py",
+          1122,
+          1143
+        ],
+        [
+          "src/flask/app.py",
+          949,
+          971
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/sansio/app.py",
+          61,
+          96
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 1,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 42.516,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1108,
+          1120
+        ],
+        [
+          "src/flask/cli.py",
+          962,
+          965
+        ],
+        [
+          "src/flask/app.py",
+          1122,
+          1143
+        ],
+        [
+          "src/flask/testing.py",
+          125,
+          133
+        ],
+        [
+          "src/flask/app.py",
+          949,
+          971
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 2,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 34.579,
+      "top5": [
+        [
+          "src/flask/config.py",
+          126,
+          171
+        ],
+        [
+          "src/flask/sansio/app.py",
+          480,
+          494
+        ],
+        [
+          "src/flask/config.py",
+          172,
+          185
+        ],
+        [
+          "src/flask/__init__.py",
+          4,
+          4
+        ],
+        [
+          "src/flask/config.py",
+          51,
+          90
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 2,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 30.041,
+      "top5": [
+        [
+          "src/flask/config.py",
+          126,
+          171
+        ],
+        [
+          "src/flask/config.py",
+          172,
+          185
+        ],
+        [
+          "src/flask/config.py",
+          51,
+          90
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          218,
+          254
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5
+    },
+    {
+      "id": 3,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 21.147,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ],
+        [
+          "src/flask/sessions.py",
+          337,
+          385
+        ],
+        [
+          "src/flask/app.py",
+          242,
+          250
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 3,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 25.137,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/app.py",
+          242,
+          250
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/ctx.py",
+          370,
+          379
+        ],
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 4,
+      "mode": "graph",
+      "split": "test",
+      "ms": 20.443,
+      "top5": [
+        [
+          "src/flask/logging.py",
+          58,
+          79
+        ],
+        [
+          "src/flask/sansio/app.py",
+          440,
+          465
+        ],
+        [
+          "src/flask/logging.py",
+          31,
+          47
+        ],
+        [
+          "src/flask/sansio/app.py",
+          29,
+          29
+        ],
+        [
+          "src/flask/app.py",
+          973,
+          991
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 4,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 17.058,
+      "top5": [
+        [
+          "src/flask/logging.py",
+          58,
+          79
+        ],
+        [
+          "src/flask/sansio/app.py",
+          440,
+          465
+        ],
+        [
+          "src/flask/logging.py",
+          31,
+          47
+        ],
+        [
+          "src/flask/sansio/app.py",
+          29,
+          29
+        ],
+        [
+          "src/flask/app.py",
+          973,
+          991
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 5,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 37.096,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          467,
+          492
+        ],
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/ctx.py",
+          118,
+          148
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          1471,
+          1507
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5
+    },
+    {
+      "id": 5,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 41.951,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          467,
+          492
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/blueprints.py",
+          18,
+          18
+        ],
+        [
+          "src/flask/ctx.py",
+          118,
+          148
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 6,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 36.247,
+      "top5": [
+        [
+          "src/flask/helpers.py",
+          151,
+          193
+        ],
+        [
+          "src/flask/app.py",
+          1268,
+          1311
+        ],
+        [
+          "src/flask/wrappers.py",
+          222,
+          255
+        ],
+        [
+          "src/flask/app.py",
+          1312,
+          1357
+        ],
+        [
+          "src/flask/json/__init__.py",
+          138,
+          170
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 6,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 27.583,
+      "top5": [
+        [
+          "src/flask/helpers.py",
+          151,
+          193
+        ],
+        [
+          "src/flask/app.py",
+          1268,
+          1311
+        ],
+        [
+          "src/flask/app.py",
+          1312,
+          1357
+        ],
+        [
+          "src/flask/json/__init__.py",
+          138,
+          170
+        ],
+        [
+          "src/flask/typing.py",
+          10,
+          49
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 7,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 26.249,
+      "top5": [
+        [
+          "src/flask/templating.py",
+          181,
+          197
+        ],
+        [
+          "src/flask/templating.py",
+          64,
+          86
+        ],
+        [
+          "src/flask/templating.py",
+          163,
+          178
+        ],
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/templating.py",
+          21,
+          33
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25
+    },
+    {
+      "id": 7,
+      "mode": "graph",
+      "split": "test",
+      "ms": 30.824,
+      "top5": [
+        [
+          "src/flask/templating.py",
+          181,
+          197
+        ],
+        [
+          "src/flask/sansio/app.py",
+          467,
+          475
+        ],
+        [
+          "src/flask/templating.py",
+          64,
+          86
+        ],
+        [
+          "src/flask/globals.py",
+          18,
+          18
+        ],
+        [
+          "src/flask/templating.py",
+          163,
+          178
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 8,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 44.78,
+      "top5": [
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/templating.py",
+          136,
+          148
+        ],
+        [
+          "src/flask/ctx.py",
+          370,
+          379
+        ],
+        [
+          "src/flask/templating.py",
+          181,
+          197
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 8,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 32.512,
+      "top5": [
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/templating.py",
+          136,
+          148
+        ],
+        [
+          "src/flask/templating.py",
+          181,
+          197
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          449,
+          473
+        ],
+        [
+          "src/flask/sansio/app.py",
+          670,
+          697
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 9,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 48.123,
+      "top5": [
+        [
+          "src/flask/ctx.py",
+          300,
+          337
+        ],
+        [
+          "src/flask/testing.py",
+          135,
+          178
+        ],
+        [
+          "src/flask/app.py",
+          205,
+          241
+        ],
+        [
+          "src/flask/ctx.py",
+          261,
+          296
+        ],
+        [
+          "src/flask/helpers.py",
+          66,
+          116
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 9,
+      "mode": "graph",
+      "split": "test",
+      "ms": 54.392,
+      "top5": [
+        [
+          "src/flask/ctx.py",
+          300,
+          337
+        ],
+        [
+          "src/flask/app.py",
+          205,
+          241
+        ],
+        [
+          "src/flask/testing.py",
+          135,
+          178
+        ],
+        [
+          "src/flask/sessions.py",
+          24,
+          54
+        ],
+        [
+          "src/flask/ctx.py",
+          261,
+          296
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 10,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 57.149,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/ctx.py",
+          261,
+          296
+        ],
+        [
+          "src/flask/app.py",
+          1471,
+          1507
+        ],
+        [
+          "src/flask/wrappers.py",
+          161,
+          178
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          515,
+          547
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 10,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 52.206,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1471,
+          1507
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          515,
+          547
+        ],
+        [
+          "src/flask/ctx.py",
+          261,
+          296
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2
+    },
+    {
+      "id": 11,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 41.279,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ],
+        [
+          "src/flask/wrappers.py",
+          18,
+          51
+        ],
+        [
+          "src/flask/app.py",
+          1156,
+          1185
+        ],
+        [
+          "src/flask/app.py",
+          993,
+          1021
+        ],
+        [
+          "src/flask/app.py",
+          1186,
+          1216
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25
+    },
+    {
+      "id": 11,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 46.153,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ],
+        [
+          "src/flask/sansio/app.py",
+          649,
+          662
+        ],
+        [
+          "src/flask/wrappers.py",
+          18,
+          51
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          87,
+          116
+        ],
+        [
+          "src/flask/app.py",
+          1156,
+          1185
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 12,
+      "mode": "graph",
+      "split": "test",
+      "ms": 26.519,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          605,
+          647
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          655,
+          670
+        ],
+        [
+          "src/flask/app.py",
+          916,
+          948
+        ],
+        [
+          "src/flask/helpers.py",
+          120,
+          122
+        ],
+        [
+          "src/flask/sansio/app.py",
+          869,
+          892
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2
+    },
+    {
+      "id": 12,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 21.889,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          605,
+          647
+        ],
+        [
+          "src/flask/app.py",
+          916,
+          948
+        ],
+        [
+          "src/flask/sansio/app.py",
+          869,
+          892
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          664,
+          706
+        ],
+        [
+          "src/flask/app.py",
+          841,
+          878
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 13,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 49.495,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          343,
+          373
+        ],
+        [
+          "src/flask/app.py",
+          1156,
+          1185
+        ],
+        [
+          "src/flask/views.py",
+          16,
+          55
+        ],
+        [
+          "src/flask/helpers.py",
+          427,
+          455
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "generation": {
+        "id": 13,
+        "status": "invalid",
+        "answer": "The route decorator is inserted into the URL map through the `route` method in `flask/sansio/scaffold.py`. This method is decorated with `@setupmethod` and takes a `rule` and `**options` as parameters. It returns a decorator function that calls `self.add_url_rule` with the provided `rule`, `endpoint`, and `f` (the view function). The `add_url_rule` method is responsible for adding the rule to the URL map.",
+        "ms": 7406.308,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 13,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 42.284,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ],
+        [
+          "src/flask/sansio/app.py",
+          649,
+          662
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          343,
+          373
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          412,
+          441
+        ],
+        [
+          "src/flask/app.py",
+          1156,
+          1185
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "generation": {
+        "id": 13,
+        "status": "invalid",
+        "answer": "1. The `route` decorator in `src/flask/sansio/scaffold.py` is defined to register a view function with a URL rule.\n2. The `route` decorator calls `add_url_rule` with the provided `rule`, `endpoint`, and `view_func`.\n3. `add_url_rule` in `src/flask/sansio/app.py` adds the rule to the URL map and registers the view function with the endpoint.\n4. The `add_url_rule` method in `src/flask/blueprints.py` prefixes the rule with the blueprint's URL prefix and the endpoint with the blueprint's name.\n5. The `add_url_rule` method in `src/flask/app.py` generates a URL to the given endpoint with the given values.",
+        "ms": 31345.0,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 14,
+      "mode": "graph",
+      "split": "test",
+      "ms": 84.704,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          570,
+          596
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          273,
+          309
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          591,
+          603
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          120,
+          152
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          41,
+          83
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 14,
+        "status": "answered",
+        "answer": "App registration delegates to a blueprint by calling the `register` method of the blueprint, which in turn calls the `register` method of the application. The application records the blueprint in its `blueprints` attribute. The blueprint's name is determined by the `name` option passed to the `register_blueprint` method, which can be used to change the (pre-dotted) name the blueprint is registered with. This allows the same blueprint to be registered multiple times with unique names for `url_for`. [1], [2]",
+        "ms": 40718.003,
+        "citations": {
+          "1": [
+            "src/flask/sansio/app.py",
+            570,
+            596
+          ],
+          "2": [
+            "src/flask/sansio/blueprints.py",
+            273,
+            309
+          ]
+        },
+        "supported": 1,
+        "cited": 2,
+        "both": false
+      }
+    },
+    {
+      "id": 14,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 80.562,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          570,
+          596
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          273,
+          309
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          120,
+          152
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          41,
+          83
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          310,
+          349
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 14,
+        "status": "invalid",
+        "answer": "App registration delegates to a blueprint by calling the `register` method of the blueprint, which in turn calls the `register` method of the `BlueprintSetupState` class. The `BlueprintSetupState` class is created with the application, blueprint, options, and a flag indicating if it's the first registration. The `register` method of the `BlueprintSetupState` class records the blueprint in the application's `blueprints` dictionary and calls each `record` callback with it. The `record` callback is a function that is called when the blueprint is registered on the application. The `record` callback can be used to perform additional setup or configuration for the blueprint. The `BlueprintSetupState` class also sets up the subdomain, URL prefix, and name of the blueprint.",
+        "ms": 28979.694,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 15,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 65.431,
+      "top5": [
+        [
+          "src/flask/app.py",
+          467,
+          505
+        ],
+        [
+          "src/flask/helpers.py",
+          427,
+          455
+        ],
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/sansio/app.py",
+          467,
+          475
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 15,
+        "status": "answered",
+        "answer": "The Jinja environment gets its default escaping policy from the `jinja_options` attribute. It checks if `autoescape` is set in `jinja_options`. If not, it checks the `TEMPLATES_AUTO_RELOAD` configuration option. If `TEMPLATES_AUTO_RELOAD` is not set, it defaults to `debug`. SVG files are treated as HTML, XML, and XHTML files, so autoescaping is enabled for them. [1], [3]",
+        "ms": 35300.226,
+        "citations": {
+          "1": [
+            "src/flask/app.py",
+            467,
+            505
+          ],
+          "3": [
+            "src/flask/sansio/app.py",
+            534,
+            548
+          ]
+        },
+        "supported": 2,
+        "cited": 2,
+        "both": true
+      }
+    },
+    {
+      "id": 15,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 65.718,
+      "top5": [
+        [
+          "src/flask/app.py",
+          467,
+          505
+        ],
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/helpers.py",
+          427,
+          455
+        ],
+        [
+          "src/flask/templating.py",
+          36,
+          46
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 15,
+        "status": "answered",
+        "answer": "The Jinja environment's default escaping policy is determined by the `autoescape` option in the `jinja_options` dictionary. If `autoescape` is not explicitly set, it defaults to the result of `self.select_jinja_autoescape`. The `select_jinja_autoescape` method checks if the filename ends with any of the specified extensions: `.html`, `.htm`, `.xml`, `.xhtml`, or `.svg`. If the filename is `None`, it returns `True`. This means that by default, Jinja will autoescape HTML, XML, XHTML, and SVG files, but not SVG files themselves. [1], [2]",
+        "ms": 37760.013,
+        "citations": {
+          "1": [
+            "src/flask/app.py",
+            467,
+            505
+          ],
+          "2": [
+            "src/flask/sansio/app.py",
+            534,
+            548
+          ]
+        },
+        "supported": 2,
+        "cited": 2,
+        "both": true
+      }
+    },
+    {
+      "id": 16,
+      "mode": "graph",
+      "split": "test",
+      "ms": 32.392,
+      "top5": [
+        [
+          "src/flask/config.py",
+          187,
+          216
+        ],
+        [
+          "src/flask/sansio/app.py",
+          928,
+          939
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/__init__.py",
+          26,
+          26
+        ],
+        [
+          "src/flask/config.py",
+          51,
+          90
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 16,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 25.32,
+      "top5": [
+        [
+          "src/flask/config.py",
+          187,
+          216
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          51,
+          90
+        ],
+        [
+          "src/flask/config.py",
+          256,
+          293
+        ],
+        [
+          "src/flask/cli.py",
+          698,
+          732
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 17,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 16.117,
+      "top5": [
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ],
+        [
+          "src/flask/helpers.py",
+          456,
+          490
+        ],
+        [
+          "src/flask/blueprints.py",
+          55,
+          80
+        ],
+        [
+          "src/flask/cli.py",
+          881,
+          919
+        ],
+        [
+          "src/flask/helpers.py",
+          491,
+          527
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 17,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 20.735,
+      "top5": [
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ],
+        [
+          "src/flask/helpers.py",
+          456,
+          490
+        ],
+        [
+          "src/flask/sansio/app.py",
+          204,
+          228
+        ],
+        [
+          "src/flask/blueprints.py",
+          55,
+          80
+        ],
+        [
+          "src/flask/cli.py",
+          881,
+          919
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 18,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 30.349,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ],
+        [
+          "src/flask/ctx.py",
+          395,
+          403
+        ],
+        [
+          "src/flask/sessions.py",
+          271,
+          275
+        ],
+        [
+          "src/flask/app.py",
+          205,
+          241
+        ],
+        [
+          "src/flask/sessions.py",
+          11,
+          11
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 26.889,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ],
+        [
+          "src/flask/sessions.py",
+          271,
+          275
+        ],
+        [
+          "src/flask/sessions.py",
+          11,
+          11
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 30.92,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1268,
+          1311
+        ],
+        [
+          "src/flask/app.py",
+          1441,
+          1469
+        ],
+        [
+          "src/flask/app.py",
+          993,
+          1021
+        ],
+        [
+          "src/flask/views.py",
+          115,
+          116
+        ],
+        [
+          "src/flask/helpers.py",
+          151,
+          193
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "mode": "graph",
+      "split": "test",
+      "ms": 34.864,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1268,
+          1311
+        ],
+        [
+          "src/flask/wrappers.py",
+          222,
+          255
+        ],
+        [
+          "src/flask/app.py",
+          1441,
+          1469
+        ],
+        [
+          "src/flask/helpers.py",
+          126,
+          141
+        ],
+        [
+          "src/flask/app.py",
+          993,
+          1021
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 55.736,
+      "top5": [
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/sansio/app.py",
+          423,
+          438
+        ],
+        [
+          "src/flask/sansio/app.py",
+          61,
+          96
+        ],
+        [
+          "src/flask/templating.py",
+          42,
+          46
+        ],
+        [
+          "src/flask/app.py",
+          180,
+          204
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 51.676,
+      "top5": [
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/sansio/app.py",
+          61,
+          96
+        ],
+        [
+          "src/flask/app.py",
+          180,
+          204
+        ],
+        [
+          "src/flask/sansio/app.py",
+          132,
+          164
+        ],
+        [
+          "src/flask/cli.py",
+          333,
+          372
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 10.108,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/sessions.py",
+          908,
+          920
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ],
+        [
+          "src/requests/api.py",
+          67,
+          71
+        ],
+        [
+          "src/requests/sessions.py",
+          76,
+          105
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 21,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 13.415,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ],
+        [
+          "src/requests/sessions.py",
+          908,
+          920
+        ],
+        [
+          "src/requests/api.py",
+          67,
+          71
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 22,
+      "mode": "graph",
+      "split": "test",
+      "ms": 18.871,
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/exceptions.py",
+          66,
+          67
+        ],
+        [
+          "src/requests/adapters.py",
+          365,
+          401
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 22,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 14.694,
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/adapters.py",
+          365,
+          401
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/models.py",
+          732,
+          764
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 23,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 14.418,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ],
+        [
+          "src/requests/sessions.py",
+          24,
+          29
+        ],
+        [
+          "src/requests/cookies.py",
+          579,
+          601
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 23,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 27.804,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/models.py",
+          318,
+          322
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ],
+        [
+          "src/requests/sessions.py",
+          557,
+          575
+        ],
+        [
+          "src/requests/sessions.py",
+          24,
+          29
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 24,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 50.574,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/cookies.py",
+          211,
+          227
+        ],
+        [
+          "src/requests/sessions.py",
+          134,
+          152
+        ],
+        [
+          "src/requests/structures.py",
+          129,
+          130
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 24,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 33.229,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/sessions.py",
+          134,
+          152
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ],
+        [
+          "src/requests/adapters.py",
+          432,
+          453
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 25,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 17.802,
+      "top5": [
+        [
+          "src/requests/models.py",
+          994,
+          1032
+        ],
+        [
+          "src/requests/models.py",
+          957,
+          977
+        ],
+        [
+          "src/requests/models.py",
+          616,
+          652
+        ],
+        [
+          "src/requests/models.py",
+          979,
+          985
+        ],
+        [
+          "src/requests/models.py",
+          914,
+          934
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 25,
+      "mode": "graph",
+      "split": "test",
+      "ms": 21.375,
+      "top5": [
+        [
+          "src/requests/models.py",
+          994,
+          1032
+        ],
+        [
+          "src/requests/api.py",
+          41,
+          66
+        ],
+        [
+          "src/requests/models.py",
+          957,
+          977
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ],
+        [
+          "src/requests/models.py",
+          616,
+          652
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 26,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 36.201,
+      "top5": [
+        [
+          "src/requests/utils.py",
+          290,
+          325
+        ],
+        [
+          "src/requests/models.py",
+          1173,
+          1184
+        ],
+        [
+          "src/requests/models.py",
+          525,
+          563
+        ],
+        [
+          "src/requests/structures.py",
+          89,
+          90
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 26,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 29.893,
+      "top5": [
+        [
+          "src/requests/utils.py",
+          290,
+          325
+        ],
+        [
+          "src/requests/models.py",
+          525,
+          563
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ],
+        [
+          "src/requests/utils.py",
+          247,
+          280
+        ],
+        [
+          "src/requests/utils.py",
+          1040,
+          1067
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5
+    },
+    {
+      "id": 27,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 20.749,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          85,
+          113
+        ],
+        [
+          "src/requests/adapters.py",
+          613,
+          632
+        ],
+        [
+          "src/requests/auth.py",
+          116,
+          121
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/sessions.py",
+          334,
+          368
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 27,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 24.67,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          85,
+          113
+        ],
+        [
+          "src/requests/sessions.py",
+          442,
+          477
+        ],
+        [
+          "src/requests/adapters.py",
+          613,
+          632
+        ],
+        [
+          "src/requests/cookies.py",
+          121,
+          126
+        ],
+        [
+          "src/requests/auth.py",
+          116,
+          121
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 28,
+      "mode": "graph",
+      "split": "test",
+      "ms": 21.745,
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          42,
+          63
+        ],
+        [
+          "src/requests/models.py",
+          1091,
+          1119
+        ],
+        [
+          "src/requests/adapters.py",
+          201,
+          221
+        ],
+        [
+          "src/requests/models.py",
+          1120,
+          1124
+        ],
+        [
+          "src/requests/utils.py",
+          1008,
+          1037
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25
+    },
+    {
+      "id": 28,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 18.27,
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          42,
+          63
+        ],
+        [
+          "src/requests/models.py",
+          1091,
+          1119
+        ],
+        [
+          "src/requests/models.py",
+          1120,
+          1124
+        ],
+        [
+          "src/requests/utils.py",
+          1008,
+          1037
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 29,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 27.216,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/models.py",
+          483,
+          524
+        ],
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ],
+        [
+          "src/requests/sessions.py",
+          227,
+          260
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 29,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 31.234,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/models.py",
+          483,
+          524
+        ],
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ],
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 30,
+      "mode": "graph",
+      "split": "test",
+      "ms": 27.156,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/models.py",
+          378,
+          406
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/api.py",
+          67,
+          71
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 30,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 23.579,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/models.py",
+          378,
+          406
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ],
+        [
+          "src/requests/sessions.py",
+          334,
+          368
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 31,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 26.151,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/sessions.py",
+          186,
+          226
+        ],
+        [
+          "src/requests/adapters.py",
+          158,
+          200
+        ],
+        [
+          "src/requests/adapters.py",
+          714,
+          748
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 31,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 27.364,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/sessions.py",
+          646,
+          653
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/exceptions.py",
+          126,
+          127
+        ],
+        [
+          "src/requests/sessions.py",
+          186,
+          226
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 32,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 25.299,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/hooks.py",
+          32,
+          48
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/models.py",
+          722,
+          729
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 32,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 21.109,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ],
+        [
+          "src/requests/hooks.py",
+          32,
+          48
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/models.py",
+          722,
+          729
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 33,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 24.898,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ],
+        [
+          "src/requests/adapters.py",
+          634,
+          669
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "generation": {
+        "id": 33,
+        "status": "invalid",
+        "answer": "1. The public request helper is `requests.Session.prepare_request(request: Request) -> PreparedRequest`.\n2. This method constructs a `PreparedRequest` object for transmission and returns it.\n3. The `PreparedRequest` object has settings merged from the `Request` instance and those of the `Session`.\n4. The `PreparedRequest` object is then prepared with the method, URL, files, data, JSON, headers, params, auth, cookies, and hooks.\n5. The `PreparedRequest` object is returned by the `prepare_request` method.\n\nThis sequence of method calls traces the public request helper through a session to request preparation.",
+        "ms": 35275.313,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 33,
+      "mode": "graph",
+      "split": "test",
+      "ms": 29.112,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/api.py",
+          67,
+          71
+        ],
+        [
+          "src/requests/sessions.py",
+          576,
+          603
+        ],
+        [
+          "src/requests/models.py",
+          360,
+          375
+        ],
+        [
+          "src/requests/adapters.py",
+          634,
+          669
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "generation": {
+        "id": 33,
+        "status": "invalid",
+        "answer": "1. The public request helper is `requests.request`.\n2. `requests.request` uses `sessions.Session` to create a session.\n3. The session uses `sessions.Session.request` to prepare and send a request.\n4. `sessions.Session.request` calls `requests.models.Request.prepare` to prepare the request.\n5. `requests.models.Request.prepare` calls `requests.models.PreparedRequest.prepare` to construct the `PreparedRequest`.\n6. `requests.models.PreparedRequest.prepare` merges settings from the request and session, sets environment's basic authentication if not explicitly set, and prepares the request for transmission.",
+        "ms": 25415.795,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 34,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 33.847,
+      "top5": [
+        [
+          "src/requests/models.py",
+          565,
+          574
+        ],
+        [
+          "src/requests/utils.py",
+          1087,
+          1095
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ],
+        [
+          "src/requests/structures.py",
+          20,
+          48
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 34,
+        "status": "invalid",
+        "answer": "The names and values of prepared headers are checked before storing them in the `CaseInsensitiveDict` by the `check_header_validity` function in `src/requests/utils.py`. This function ensures that header parts do not contain leading whitespace reserved characters or return characters.",
+        "ms": 22044.872,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 34,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 26.196,
+      "top5": [
+        [
+          "src/requests/models.py",
+          565,
+          574
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/utils.py",
+          1087,
+          1095
+        ],
+        [
+          "src/requests/_types.py",
+          47,
+          52
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 34,
+        "status": "invalid",
+        "answer": "The names and values of headers are checked before storing them in the `self.headers` dictionary by the `check_header_validity` function in `src/requests/utils.py`. This function ensures that header parts don't contain leading whitespace reserved characters or return characters.",
+        "ms": 16568.031,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 35,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 27.505,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ],
+        [
+          "src/requests/cookies.py",
+          191,
+          210
+        ],
+        [
+          "src/requests/cookies.py",
+          579,
+          601
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 35,
+        "status": "invalid",
+        "answer": "The sent response transfers cookies into the session jar by calling `extract_cookies_to_jar` in `requests/sessions.py`. This function extracts cookies from the response and adds them to the session's cookie jar.",
+        "ms": 21611.476,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 35,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 31.694,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/sessions.py",
+          557,
+          575
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ],
+        [
+          "src/requests/models.py",
+          318,
+          322
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "generation": {
+        "id": 35,
+        "status": "invalid",
+        "answer": "The sent response transfers cookies into the session jar by calling `extract_cookies_to_jar` with the response's raw content and the session's cookie jar. This function extracts cookies from the response and adds them to the session's cookie jar.",
+        "ms": 15749.049,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 36,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 32.634,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/structures.py",
+          123,
+          124
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ],
+        [
+          "src/requests/utils.py",
+          873,
+          882
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 36,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 23.486,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ],
+        [
+          "src/requests/adapters.py",
+          634,
+          669
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 37,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 25.719,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/adapters.py",
+          158,
+          200
+        ],
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ],
+        [
+          "src/requests/models.py",
+          483,
+          524
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5
+    },
+    {
+      "id": 37,
+      "mode": "graph",
+      "split": "test",
+      "ms": 30.277,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/exceptions.py",
+          126,
+          127
+        ],
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/utils.py",
+          1040,
+          1067
+        ],
+        [
+          "src/requests/adapters.py",
+          158,
+          200
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333
+    },
+    {
+      "id": 38,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 28.862,
+      "top5": [
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/auth.py",
+          138,
+          139
+        ],
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/api.py",
+          41,
+          66
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 27.099,
+      "top5": [
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/auth.py",
+          321,
+          343
+        ],
+        [
+          "src/requests/adapters.py",
+          158,
+          200
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 26.212,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/adapters.py",
+          269,
+          305
+        ],
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 29.887,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/adapters.py",
+          269,
+          305
+        ],
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "mode": "graph",
+      "split": "test",
+      "ms": 39.661,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          432,
+          453
+        ],
+        [
+          "src/requests/sessions.py",
+          604,
+          645
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/cookies.py",
+          109,
+          111
+        ],
+        [
+          "src/requests/adapters.py",
+          128,
+          151
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 28.07,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          432,
+          453
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/sessions.py",
+          604,
+          645
+        ],
+        [
+          "src/requests/adapters.py",
+          128,
+          151
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ]
+      ]
+    },
+    {
+      "id": 41,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 17.422,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/core.py",
+          2593,
+          2599
+        ],
+        [
+          "src/click/core.py",
+          2124,
+          2152
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 41,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 26.169,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/decorators.py",
+          270,
+          272
+        ],
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/shell_completion.py",
+          744,
+          756
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 42,
+      "mode": "graph",
+      "split": "test",
+      "ms": 29.475,
+      "top5": [
+        [
+          "src/click/types.py",
+          215,
+          222
+        ],
+        [
+          "src/click/exceptions.py",
+          114,
+          134
+        ],
+        [
+          "src/click/types.py",
+          65,
+          101
+        ],
+        [
+          "src/click/core.py",
+          822,
+          828
+        ],
+        [
+          "src/click/types.py",
+          1327,
+          1368
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 42,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 19.409,
+      "top5": [
+        [
+          "src/click/types.py",
+          215,
+          222
+        ],
+        [
+          "src/click/types.py",
+          65,
+          101
+        ],
+        [
+          "src/click/types.py",
+          1327,
+          1368
+        ],
+        [
+          "src/click/exceptions.py",
+          184,
+          222
+        ],
+        [
+          "src/click/types.py",
+          122,
+          141
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 43,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 16.085,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ],
+        [
+          "src/click/decorators.py",
+          47,
+          71
+        ],
+        [
+          "src/click/__init__.py",
+          27,
+          27
+        ],
+        [
+          "src/click/decorators.py",
+          73,
+          89
+        ],
+        [
+          "src/click/decorators.py",
+          96,
+          126
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 43,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 20.283,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ],
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/decorators.py",
+          47,
+          71
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/__init__.py",
+          27,
+          27
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 44,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 42.638,
+      "top5": [
+        [
+          "src/click/termui.py",
+          289,
+          329
+        ],
+        [
+          "src/click/core.py",
+          830,
+          832
+        ],
+        [
+          "src/click/termui.py",
+          180,
+          210
+        ],
+        [
+          "src/click/exceptions.py",
+          362,
+          363
+        ],
+        [
+          "src/click/_termui_impl.py",
+          885,
+          912
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 44,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 33.812,
+      "top5": [
+        [
+          "src/click/termui.py",
+          289,
+          329
+        ],
+        [
+          "src/click/termui.py",
+          180,
+          210
+        ],
+        [
+          "src/click/_termui_impl.py",
+          885,
+          912
+        ],
+        [
+          "src/click/decorators.py",
+          385,
+          387
+        ],
+        [
+          "src/click/core.py",
+          830,
+          832
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 45,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 33.952,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/_compat.py",
+          241,
+          284
+        ],
+        [
+          "src/click/termui.py",
+          85,
+          105
+        ],
+        [
+          "src/click/_compat.py",
+          491,
+          492
+        ],
+        [
+          "src/click/termui.py",
+          367,
+          399
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 45,
+      "mode": "graph",
+      "split": "test",
+      "ms": 46.126,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/_compat.py",
+          491,
+          492
+        ],
+        [
+          "src/click/_compat.py",
+          241,
+          284
+        ],
+        [
+          "src/click/utils.py",
+          284,
+          329
+        ],
+        [
+          "src/click/termui.py",
+          85,
+          105
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25
+    },
+    {
+      "id": 46,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 37.735,
+      "top5": [
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/utils.py",
+          181,
+          187
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/exceptions.py",
+          366,
+          378
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 46,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 32.157,
+      "top5": [
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/exceptions.py",
+          366,
+          378
+        ],
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/core.py",
+          583,
+          619
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 47,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 54.665,
+      "top5": [
+        [
+          "src/click/core.py",
+          281,
+          317
+        ],
+        [
+          "src/click/core.py",
+          908,
+          922
+        ],
+        [
+          "src/click/core.py",
+          4014,
+          4050
+        ],
+        [
+          "src/click/core.py",
+          50,
+          50
+        ],
+        [
+          "src/click/core.py",
+          3969,
+          4013
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 47,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 62.174,
+      "top5": [
+        [
+          "src/click/core.py",
+          281,
+          317
+        ],
+        [
+          "src/click/decorators.py",
+          247,
+          251
+        ],
+        [
+          "src/click/core.py",
+          908,
+          922
+        ],
+        [
+          "src/click/testing.py",
+          306,
+          316
+        ],
+        [
+          "src/click/core.py",
+          4014,
+          4050
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 48,
+      "mode": "graph",
+      "split": "test",
+      "ms": 34.871,
+      "top5": [
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          3201,
+          3227
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 48,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 29.444,
+      "top5": [
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          3201,
+          3227
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 49,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 38.302,
+      "top5": [
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/core.py",
+          996,
+          1027
+        ],
+        [
+          "src/click/shell_completion.py",
+          694,
+          743
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/core.py",
+          872,
+          907
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 49,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 43.063,
+      "top5": [
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/decorators.py",
+          169,
+          201
+        ],
+        [
+          "src/click/core.py",
+          996,
+          1027
+        ],
+        [
+          "src/click/testing.py",
+          636,
+          667
+        ],
+        [
+          "src/click/shell_completion.py",
+          694,
+          743
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 50,
+      "mode": "graph",
+      "split": "test",
+      "ms": 40.184,
+      "top5": [
+        [
+          "src/click/core.py",
+          2716,
+          2747
+        ],
+        [
+          "src/click/decorators.py",
+          169,
+          201
+        ],
+        [
+          "src/click/core.py",
+          872,
+          907
+        ],
+        [
+          "src/click/shell_completion.py",
+          306,
+          316
+        ],
+        [
+          "src/click/core.py",
+          2613,
+          2646
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 50,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 30.703,
+      "top5": [
+        [
+          "src/click/core.py",
+          2716,
+          2747
+        ],
+        [
+          "src/click/core.py",
+          872,
+          907
+        ],
+        [
+          "src/click/core.py",
+          2613,
+          2646
+        ],
+        [
+          "src/click/core.py",
+          1071,
+          1108
+        ],
+        [
+          "src/click/core.py",
+          2337,
+          2380
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 51,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 38.247,
+      "top5": [
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/core.py",
+          411,
+          452
+        ],
+        [
+          "src/click/core.py",
+          2153,
+          2188
+        ],
+        [
+          "src/click/core.py",
+          2124,
+          2152
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 51,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 47.637,
+      "top5": [
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/decorators.py",
+          169,
+          201
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/types.py",
+          1252,
+          1254
+        ],
+        [
+          "src/click/core.py",
+          411,
+          452
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0
+    },
+    {
+      "id": 52,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 58.867,
+      "top5": [
+        [
+          "src/click/core.py",
+          583,
+          619
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ],
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/testing.py",
+          668,
+          708
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "generation": {
+        "id": 52,
+        "status": "abstained",
+        "answer": "There is insufficient repository evidence to answer this question.",
+        "ms": 17712.211,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 52,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 52.631,
+      "top5": [
+        [
+          "src/click/core.py",
+          583,
+          619
+        ],
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/termui.py",
+          859,
+          893
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "generation": {
+        "id": 52,
+        "status": "abstained",
+        "answer": "There is insufficient repository evidence to answer this question.",
+        "ms": 14593.844,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 53,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 34.695,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/_winconsole.py",
+          232,
+          239
+        ],
+        [
+          "src/click/_winconsole.py",
+          190,
+          219
+        ],
+        [
+          "src/click/testing.py",
+          465,
+          502
+        ],
+        [
+          "src/click/_compat.py",
+          241,
+          284
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "generation": {
+        "id": 53,
+        "status": "truncated",
+        "answer": "",
+        "citations": {},
+        "ms": 34319.776,
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 53,
+      "mode": "graph",
+      "split": "test",
+      "ms": 34.557,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/utils.py",
+          502,
+          509
+        ],
+        [
+          "src/click/_winconsole.py",
+          232,
+          239
+        ],
+        [
+          "src/click/_compat.py",
+          60,
+          72
+        ],
+        [
+          "src/click/_winconsole.py",
+          190,
+          219
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "generation": {
+        "id": 53,
+        "status": "truncated",
+        "answer": "",
+        "citations": {},
+        "ms": 44838.744,
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 54,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 53.115,
+      "top5": [
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/testing.py",
+          226,
+          228
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/utils.py",
+          166,
+          169
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ]
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "generation": {
+        "id": 54,
+        "status": "invalid",
+        "answer": "Entering a context puts it on the thread-local stack by using `contextlib.ExitStack.enter_context`, which is a context manager that manages a stack of resources. This stack is used to ensure that resources are properly cleaned up when the context is popped. The `enter_context` method calls the resource's `__enter__()` method and returns the result, which is then used in the context. When the context is popped, the stack is closed, which calls the resource's `__exit__()` method. This ensures that resources are properly cleaned up and that the context is properly managed.",
+        "ms": 27171.82,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 54,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 46.546,
+      "top5": [
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/termui.py",
+          461,
+          501
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.25,
+      "generation": {
+        "id": 54,
+        "status": "invalid",
+        "answer": "Entering a context puts it on the thread-local stack by calling `push_context(self)` within the `__enter__` method of the context object. This method uses the `_local` object, which is a thread-local storage, to append the context to the stack. The `_local` object is initialized with a dictionary that contains a key `\"stack\"`, which is a list used to store the context objects. This allows each thread to maintain its own stack of contexts, enabling the context management system to keep track of the current context in a thread-safe manner.",
+        "ms": 28506.308,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 55,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 67.176,
+      "top5": [
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/termui.py",
+          461,
+          501
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "generation": {
+        "id": 55,
+        "status": "invalid",
+        "answer": "The active context is removed from thread-local storage on leaving a block by calling `pop_context()`. This function removes the top level from the stack, effectively popping the current context from the thread-local storage.",
+        "ms": 27271.777,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 55,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 69.485,
+      "top5": [
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/core.py",
+          583,
+          619
+        ],
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/termui.py",
+          461,
+          501
+        ]
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "generation": {
+        "id": 55,
+        "status": "invalid",
+        "answer": "The active context is removed from thread-local storage on leaving a block by calling `pop_context()`. This function removes the top level from the stack, effectively popping the context from the thread-local storage.",
+        "ms": 17073.46,
+        "citations": {},
+        "supported": 0,
+        "cited": 0,
+        "both": false
+      }
+    },
+    {
+      "id": 56,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 35.685,
+      "top5": [
+        [
+          "src/click/core.py",
+          3229,
+          3272
+        ],
+        [
+          "src/click/types.py",
+          205,
+          213
+        ],
+        [
+          "src/click/core.py",
+          3044,
+          3085
+        ],
+        [
+          "src/click/testing.py",
+          418,
+          425
+        ],
+        [
+          "src/click/core.py",
+          4125,
+          4156
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 56,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 29.345,
+      "top5": [
+        [
+          "src/click/core.py",
+          3229,
+          3272
+        ],
+        [
+          "src/click/core.py",
+          3044,
+          3085
+        ],
+        [
+          "src/click/core.py",
+          4125,
+          4156
+        ],
+        [
+          "src/click/core.py",
+          3454,
+          3485
+        ],
+        [
+          "src/click/core.py",
+          3356,
+          3401
+        ]
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0
+    },
+    {
+      "id": 57,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 34.348,
+      "top5": [
+        [
+          "src/click/shell_completion.py",
+          19,
+          55
+        ],
+        [
+          "src/click/shell_completion.py",
+          394,
+          425
+        ],
+        [
+          "src/click/core.py",
+          411,
+          452
+        ],
+        [
+          "src/click/testing.py",
+          41,
+          45
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 40.543,
+      "top5": [
+        [
+          "src/click/shell_completion.py",
+          19,
+          55
+        ],
+        [
+          "src/click/core.py",
+          1854,
+          1899
+        ],
+        [
+          "src/click/shell_completion.py",
+          394,
+          425
+        ],
+        [
+          "src/click/types.py",
+          1206,
+          1222
+        ],
+        [
+          "src/click/core.py",
+          411,
+          452
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "mode": "graph",
+      "split": "test",
+      "ms": 29.269,
+      "top5": [
+        [
+          "src/click/core.py",
+          2434,
+          2469
+        ],
+        [
+          "src/click/testing.py",
+          625,
+          635
+        ],
+        [
+          "src/click/decorators.py",
+          289,
+          307
+        ],
+        [
+          "src/click/testing.py",
+          342,
+          363
+        ],
+        [
+          "src/click/core.py",
+          1838,
+          1852
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "mode": "hybrid",
+      "split": "test",
+      "ms": 20.215,
+      "top5": [
+        [
+          "src/click/core.py",
+          2434,
+          2469
+        ],
+        [
+          "src/click/testing.py",
+          625,
+          635
+        ],
+        [
+          "src/click/testing.py",
+          342,
+          363
+        ],
+        [
+          "src/click/core.py",
+          1838,
+          1852
+        ],
+        [
+          "src/click/testing.py",
+          636,
+          667
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 37.579,
+      "top5": [
+        [
+          "src/click/termui.py",
+          180,
+          210
+        ],
+        [
+          "src/click/core.py",
+          4052,
+          4087
+        ],
+        [
+          "src/click/core.py",
+          3545,
+          3588
+        ],
+        [
+          "src/click/termui.py",
+          246,
+          286
+        ],
+        [
+          "src/click/termui.py",
+          79,
+          82
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 46.944,
+      "top5": [
+        [
+          "src/click/termui.py",
+          180,
+          210
+        ],
+        [
+          "src/click/exceptions.py",
+          87,
+          111
+        ],
+        [
+          "src/click/core.py",
+          4052,
+          4087
+        ],
+        [
+          "src/click/types.py",
+          297,
+          313
+        ],
+        [
+          "src/click/core.py",
+          3545,
+          3588
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "mode": "graph",
+      "split": "dev",
+      "ms": 45.478,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          425,
+          454
+        ],
+        [
+          "src/click/__init__.py",
+          81,
+          81
+        ],
+        [
+          "src/click/decorators.py",
+          585,
+          594
+        ],
+        [
+          "src/click/core.py",
+          2244,
+          2283
+        ],
+        [
+          "src/click/termui.py",
+          461,
+          501
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "mode": "hybrid",
+      "split": "dev",
+      "ms": 41.738,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          425,
+          454
+        ],
+        [
+          "src/click/decorators.py",
+          585,
+          594
+        ],
+        [
+          "src/click/termui.py",
+          461,
+          501
+        ],
+        [
+          "src/click/decorators.py",
+          145,
+          147
+        ],
+        [
+          "src/click/termui.py",
+          859,
+          893
+        ]
+      ]
+    }
+  ]
+}

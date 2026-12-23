@@ -24,8 +24,9 @@ repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 ## What you can do
 
 - Browse files in a read-only editor. Jump to an arrow function, class method, interface or Markdown section.
-- Search by symbol, natural language or both. Compare four ranking modes and filter by file or language.
+- Search by symbol, natural language or both. Compare five ranking modes and filter by file or language.
 - Stream a local answer, inspect its [source citations](docs/media/citation.png), rate it and reopen the conversation.
+- Open a repository summary and jump to the most imported files. Choose graph-assisted search or chat to follow local imports.
 - [Explore dependencies](docs/guide.md#dependency-graph), trace reverse imports and estimate which files a change could affect.
 - Sync the default branch while the previous snapshot stays searchable.
 
@@ -90,6 +91,7 @@ size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 | `make test` | Backend and frontend unit tests, lint, types and formatting |
 | `make integration` | Database round trips and API tests with PostgreSQL and Redis |
 | `make e2e` | Desktop and mobile Playwright tests against a running app |
+| `make benchmark-graph` | Compare hybrid and graph retrieval, then generate paired multi-file answers with local Qwen |
 | `make benchmark` | Compare five retrieval configurations on pinned packages |
 | `make local-build` | Build only the local Next.js app |
 | `make export` | Generate public indexes in a disposable database |
@@ -124,6 +126,9 @@ their dependency graph on first use. If upgrading from v1.0.0, choose
 examples](docs/guide.md#supported-languages).
 
 ## Evaluation
+
+See the [graph-assisted retrieval comparison](evaluation/graph.md) for paired
+search results, citation coverage and multi-file answer reviews.
 
 The [multilingual retrieval checks](evaluation/multilingual/README.md)
 cover mixed-language imports, symbol search and source lines. They run

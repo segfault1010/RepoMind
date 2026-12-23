@@ -105,3 +105,7 @@ ci-local:
 
 preview: worker-build
 	$(MAKE) public-test
+
+.PHONY: benchmark-graph
+benchmark-graph: encoder
+	cd backend && uv run --locked python graph_benchmark.py

@@ -94,7 +94,10 @@ def test_budget_and_duplicates():
         "Uncited",
         "Wrong [6] [1]",
         "Bad [0]",
-        "Bad [1,2]",
+        "Bad [1,2,6]",
+        "Bad [1,]",
+        "Bad [1,,2]",
+        "Bad [1, 2, 3, 4, 5, 1]",
         "[1]",
         "Bad [2] https://evil.example",
         "Bad [1] [99]",
@@ -204,6 +207,20 @@ def test_split_citations():
         end_line=3,
         commit_sha="b" * 40,
     )
+    second = source.model_copy(update={"source_id": 2, "chunk_id": 11})
+    for group in ("[1,2]", "[1, 2]"):
+        pending = output = ""
+        for char in "Observed " + group + ".":
+            ready, pending = rag.checked_delta(pending + char, [source, second])
+            output += ready
+        assert not pending and output == "Observed [1][2]."
+        assert rag.validate("Observed " + group + ".", [source, second]) == (
+            output,
+            [source, second],
+        )
+        for check in (rag.checked_delta, rag.validate):
+            with pytest.raises(rag.GenerationError):
+                check("Observed " + group, [source])
     assert rag.checked_delta("Observed [", [source]) == ("Observed ", "[")
     assert rag.checked_delta("[1", [source]) == ("", "[1")
     assert rag.checked_delta("[1].", [source]) == ("[1].", "")
@@ -226,6 +243,15 @@ async def test_ollama_protocol(monkeypatch):
                 raise httpx.ReadTimeout("private")
             case "offline":
                 raise httpx.ConnectError("private")
+            case "limit":
+                return httpx.Response(
+                    200,
+                    json={
+                        "message": {"content": "partial"},
+                        "done": True,
+                        "done_reason": "length",
+                    },
+                )
             case "truncated":
                 return httpx.Response(
                     200, text='{"message":{"content":"partial"},"done":false}\n'
@@ -242,6 +268,9 @@ async def test_ollama_protocol(monkeypatch):
         "AsyncClient",
         lambda **kwargs: real(transport=httpx.MockTransport(respond), **kwargs),
     )
+    with pytest.raises(rag.OutputLimit):
+        async for _ in rag.Ollama().generate("limit"):
+            pass
     for prompt, code in [
         ("timeout", 504),
         ("offline", 503),

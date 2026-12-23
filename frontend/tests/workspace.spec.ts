@@ -473,3 +473,59 @@ test("web language counts, filters and TSX source selection", async ({
   await button(page, "Plain text").click();
   await expect(page.locator("pre")).toHaveText(source);
 });
+
+test("repository summary links, graph search and chat", async ({ page }) => {
+  await page.route("**/summary", (route) =>
+    route.fulfill({
+      json: {
+        commit_sha: "abc1234",
+        languages: { python: 1, markdown: 1 },
+        readme: "Example project <img src=x>",
+        modules: [{ ...files[1], importers: 3 }],
+      },
+    }),
+  );
+  await button(page, "Repository summary").click();
+  const summary = page.getByRole("region", { name: "Repository summary" });
+  await expect(summary).toContainText("Example project <img src=x>");
+  await expect(summary.locator("img")).toHaveCount(0);
+  await summary.getByRole("button").click();
+  await expect(page.locator("article .bar")).toContainText("src/lib/demo.py");
+  await page.route("**/search", (route) => {
+    expect(route.request().postDataJSON().mode).toBe("graph");
+    return route.fulfill({
+      json: [
+        {
+          ...chunk,
+          file_id: 2,
+          chunk_id: 10,
+          path: files[1].path,
+          content: "return 42",
+          score: 1,
+        },
+      ],
+    });
+  });
+  await page.getByLabel("Retrieval mode").selectOption("graph");
+  await page.getByLabel("Search repository").fill("demo");
+  await page.getByLabel("Search repository").press("Enter");
+  await expect(page.locator(".matches")).toContainText("Reciprocal rank 1.000");
+  await button(page, "Close results").click();
+  await page.route("**/chat/stream", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ question, mode: "graph" });
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: start + event("done", done),
+    });
+  });
+  const tab = button(page, "Ask AI");
+  if (await tab.isVisible()) await tab.click();
+  await page.getByLabel("Chat retrieval").selectOption("graph");
+  await ask(page);
+  await expect(page.locator(".citation button")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
