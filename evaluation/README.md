@@ -1,5 +1,7 @@
 # Evaluating RepoMind
 
+See also the [custom embedding experiment](embeddings.md) and the [graph-assisted retrieval comparison](graph.md).
+
 This benchmark measures retrieval across the Python implementations of Flask, Requests and Click. It also measures the answers produced by one local model with the selected retrieval mode. The [question set](questions.jsonl) has 40 development and 20 held-out questions. Each split covers all three repositories and all six categories.
 
 ## Results

@@ -91,6 +91,8 @@ size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 | `make test` | Backend and frontend unit tests, lint, types and formatting |
 | `make integration` | Database round trips and API tests with PostgreSQL and Redis |
 | `make e2e` | Desktop and mobile Playwright tests against a running app |
+| `make train-embeddings` | Mine hard negatives and train a query projection on CPU |
+| `make benchmark-embeddings` | Train and compare BGE, Jina Code and the adapted encoder on held-out repositories |
 | `make benchmark-graph` | Compare hybrid and graph retrieval, then generate paired multi-file answers with local Qwen |
 | `make benchmark` | Compare five retrieval configurations on pinned packages |
 | `make local-build` | Build only the local Next.js app |
@@ -99,8 +101,9 @@ size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 | `make preview` | Rebuild and check the public site and Worker without publishing |
 | `make deploy` | Run preview checks and publish with authenticated Wrangler |
 
-Integration, benchmarks and export require a database role that can create
-databases. For browser checks, run `cd frontend && npx playwright install chromium`
+Integration, export and the database benchmarks require a role that can
+create databases. The embedding experiment runs offline after its first
+download and needs no database server or Ollama. For browser checks, run `cd frontend && npx playwright install chromium`
 in a separate shell or set `CHROMIUM_PATH` to your Chromium executable.
 See [troubleshooting](docs/architecture.md#troubleshooting) and the
 [release checks](evaluation/reliability.md).
@@ -126,6 +129,11 @@ their dependency graph on first use. If upgrading from v1.0.0, choose
 examples](docs/guide.md#supported-languages).
 
 ## Evaluation
+
+The [custom embedding experiment](evaluation/embeddings.md) includes a
+reproducible training recipe, held-out retrieval results and CPU latency
+measurements. All three encoders reached 78% Hit@5 on 50 answerable
+questions. BGE remains the default because it was smaller and faster.
 
 See the [graph-assisted retrieval comparison](evaluation/graph.md) for paired
 search results, citation coverage and multi-file answer reviews.

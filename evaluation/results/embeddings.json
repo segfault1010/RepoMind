@@ -1,0 +1,7595 @@
+{
+  "training": {
+    "encoder": "jinaai/jina-embeddings-v2-base-code@516f4baf13dec4ddddda8631e019b5737c8bc250",
+    "config": {
+      "seed": 1601,
+      "rates": [
+        0.02,
+        0.1
+      ],
+      "epochs": 10,
+      "batch": 64,
+      "temperature": 0.05,
+      "hard": 7
+    },
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "pairs": {
+      "httpx-0.28.1": 116,
+      "rich-14.0.0": 397,
+      "werkzeug-3.1.3": 293,
+      "starlette-0.46.2": 23,
+      "jinja2-3.1.6": 241
+    },
+    "splits": {
+      "train": [
+        "httpx-0.28.1",
+        "rich-14.0.0",
+        "werkzeug-3.1.3"
+      ],
+      "validation": [
+        "starlette-0.46.2",
+        "jinja2-3.1.6"
+      ]
+    },
+    "sha256": {
+      "train.jsonl": "e74949eca9d0847b40df194cbc2c764a62e88919b01eb62bfc58879e3677ad1b",
+      "validation.jsonl": "b196958873120a9ff6e78221c0b9ebc168a5d1b182fdacf8aab7090dfb14eb86",
+      "projection.npy": "831b846677484a191cbe8e720f13c2a46de1335876a5ba50951ab0307311296e"
+    },
+    "baseline": {
+      "hit": 0.9734848484848485,
+      "mrr": 0.8473484848484848
+    },
+    "history": [
+      {
+        "rate": 0.02,
+        "epoch": 1,
+        "loss": 0.8665430281061688,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8473484848484848
+      },
+      {
+        "rate": 0.02,
+        "epoch": 2,
+        "loss": 0.8398874947805854,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8492424242424242
+      },
+      {
+        "rate": 0.02,
+        "epoch": 3,
+        "loss": 0.815342437540627,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8511363636363636
+      },
+      {
+        "rate": 0.02,
+        "epoch": 4,
+        "loss": 0.7923707237314646,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8549242424242424
+      },
+      {
+        "rate": 0.02,
+        "epoch": 5,
+        "loss": 0.7712736456624923,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8549242424242424
+      },
+      {
+        "rate": 0.02,
+        "epoch": 6,
+        "loss": 0.7512627627062738,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8549242424242424
+      },
+      {
+        "rate": 0.02,
+        "epoch": 7,
+        "loss": 0.7326274221351662,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8568181818181818
+      },
+      {
+        "rate": 0.02,
+        "epoch": 8,
+        "loss": 0.7151996577643874,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8568181818181818
+      },
+      {
+        "rate": 0.02,
+        "epoch": 9,
+        "loss": 0.6985329926457654,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8570075757575758
+      },
+      {
+        "rate": 0.02,
+        "epoch": 10,
+        "loss": 0.6829717598541203,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8570075757575758
+      },
+      {
+        "rate": 0.1,
+        "epoch": 1,
+        "loss": 0.8543104406621852,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8517676767676768
+      },
+      {
+        "rate": 0.1,
+        "epoch": 2,
+        "loss": 0.7466333129861514,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8563762626262625
+      },
+      {
+        "rate": 0.1,
+        "epoch": 3,
+        "loss": 0.6694401990686989,
+        "hit": 0.9734848484848485,
+        "mrr": 0.8510101010101011
+      },
+      {
+        "rate": 0.1,
+        "epoch": 4,
+        "loss": 0.6100832290448267,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8520833333333333
+      },
+      {
+        "rate": 0.1,
+        "epoch": 5,
+        "loss": 0.5629531806219304,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8529040404040403
+      },
+      {
+        "rate": 0.1,
+        "epoch": 6,
+        "loss": 0.5237267187452198,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8529040404040403
+      },
+      {
+        "rate": 0.1,
+        "epoch": 7,
+        "loss": 0.4904239559291906,
+        "hit": 0.9772727272727273,
+        "mrr": 0.851010101010101
+      },
+      {
+        "rate": 0.1,
+        "epoch": 8,
+        "loss": 0.46153661837944615,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8519570707070707
+      },
+      {
+        "rate": 0.1,
+        "epoch": 9,
+        "loss": 0.4371093413226362,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8500631313131313
+      },
+      {
+        "rate": 0.1,
+        "epoch": 10,
+        "loss": 0.41406237265608153,
+        "hit": 0.9772727272727273,
+        "mrr": 0.8522727272727273
+      }
+    ],
+    "selected": {
+      "rate": 0.02,
+      "epoch": 9,
+      "loss": 0.6985329926457654,
+      "hit": 0.9734848484848485,
+      "mrr": 0.8570075757575758
+    }
+  },
+  "bge": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "commits": {
+    "pallets/flask": "49943b5a94413a530761350f04e896f76e8d620e",
+    "psf/requests": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "pallets/click": "656c391b60c93f2cb052967f7e9c66a8d678900d"
+  },
+  "functions_checked": 455,
+  "chunks": {
+    "pallets/flask": 976,
+    "psf/requests": 673,
+    "pallets/click": 1196
+  },
+  "model_bytes": {
+    "bge": 133093490,
+    "code": 161895621,
+    "adapted": 164255045
+  },
+  "summary": {
+    "bge": {
+      "all": {
+        "recall": 0.74,
+        "hit": 0.78,
+        "rr": 0.595,
+        "p50_ms": 6.55,
+        "p95_ms": 7.87
+      },
+      "pallets/flask": {
+        "recall": 0.7941176470588235,
+        "hit": 0.8235294117647058,
+        "rr": 0.6147058823529412,
+        "p50_ms": 6.342,
+        "p95_ms": 7.464
+      },
+      "psf/requests": {
+        "recall": 0.7941176470588235,
+        "hit": 0.8235294117647058,
+        "rr": 0.6235294117647059,
+        "p50_ms": 6.425,
+        "p95_ms": 7.391
+      },
+      "pallets/click": {
+        "recall": 0.625,
+        "hit": 0.6875,
+        "rr": 0.54375,
+        "p50_ms": 7.265,
+        "p95_ms": 8.169
+      }
+    },
+    "code": {
+      "all": {
+        "recall": 0.76,
+        "hit": 0.78,
+        "rr": 0.5706666666666667,
+        "p50_ms": 9.107,
+        "p95_ms": 11.651
+      },
+      "pallets/flask": {
+        "recall": 0.9411764705882353,
+        "hit": 0.9411764705882353,
+        "rr": 0.6715686274509803,
+        "p50_ms": 9.101,
+        "p95_ms": 11.86
+      },
+      "psf/requests": {
+        "recall": 0.7352941176470589,
+        "hit": 0.7647058823529411,
+        "rr": 0.5607843137254902,
+        "p50_ms": 9.486,
+        "p95_ms": 11.677
+      },
+      "pallets/click": {
+        "recall": 0.59375,
+        "hit": 0.625,
+        "rr": 0.4739583333333333,
+        "p50_ms": 8.756,
+        "p95_ms": 10.729
+      }
+    },
+    "adapted": {
+      "all": {
+        "recall": 0.76,
+        "hit": 0.78,
+        "rr": 0.5756666666666667,
+        "p50_ms": 8.912,
+        "p95_ms": 11.766
+      },
+      "pallets/flask": {
+        "recall": 0.9411764705882353,
+        "hit": 0.9411764705882353,
+        "rr": 0.6686274509803921,
+        "p50_ms": 8.808,
+        "p95_ms": 12.021
+      },
+      "psf/requests": {
+        "recall": 0.7352941176470589,
+        "hit": 0.7647058823529411,
+        "rr": 0.5735294117647058,
+        "p50_ms": 9.361,
+        "p95_ms": 11.779
+      },
+      "pallets/click": {
+        "recall": 0.59375,
+        "hit": 0.625,
+        "rr": 0.4791666666666667,
+        "p50_ms": 8.238,
+        "p95_ms": 10.564
+      }
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.075,
+      "trials_ms": [
+        5.047,
+        5.253,
+        5.075
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1108,
+          1120
+        ],
+        [
+          "src/flask/app.py",
+          1122,
+          1143
+        ],
+        [
+          "src/flask/views.py",
+          115,
+          116
+        ],
+        [
+          "src/flask/views.py",
+          182,
+          191
+        ],
+        [
+          "src/flask/views.py",
+          106,
+          110
+        ]
+      ]
+    },
+    {
+      "id": 1,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 7.775,
+      "trials_ms": [
+        7.468,
+        8.637,
+        7.775
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1108,
+          1120
+        ],
+        [
+          "src/flask/app.py",
+          1137,
+          1137
+        ],
+        [
+          "src/flask/views.py",
+          115,
+          116
+        ],
+        [
+          "src/flask/app.py",
+          27,
+          27
+        ],
+        [
+          "src/flask/app.py",
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "id": 1,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 7.786,
+      "trials_ms": [
+        8.609,
+        7.414,
+        7.786
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1108,
+          1120
+        ],
+        [
+          "src/flask/app.py",
+          1137,
+          1137
+        ],
+        [
+          "src/flask/views.py",
+          115,
+          116
+        ],
+        [
+          "src/flask/app.py",
+          27,
+          27
+        ],
+        [
+          "src/flask/app.py",
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.987,
+      "trials_ms": [
+        6.206,
+        5.987,
+        5.814
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25,
+      "top5": [
+        [
+          "src/flask/config.py",
+          126,
+          171
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          51,
+          90
+        ],
+        [
+          "src/flask/config.py",
+          172,
+          185
+        ],
+        [
+          "src/flask/cli.py",
+          513,
+          530
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 7.619,
+      "trials_ms": [
+        7.564,
+        7.619,
+        7.669
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/config.py",
+          172,
+          185
+        ],
+        [
+          "src/flask/config.py",
+          126,
+          171
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          323,
+          364
+        ],
+        [
+          "src/flask/config.py",
+          9,
+          9
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 7.408,
+      "trials_ms": [
+        7.037,
+        7.408,
+        8.055
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/config.py",
+          172,
+          185
+        ],
+        [
+          "src/flask/config.py",
+          126,
+          171
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          323,
+          364
+        ],
+        [
+          "src/flask/config.py",
+          9,
+          9
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.371,
+      "trials_ms": [
+        6.417,
+        5.903,
+        6.371
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/app.py",
+          44,
+          44
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/sessions.py",
+          73,
+          80
+        ],
+        [
+          "src/flask/app.py",
+          242,
+          250
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.104,
+      "trials_ms": [
+        8.355,
+        7.585,
+        8.104
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/sessions.py",
+          249,
+          261
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/sessions.py",
+          202,
+          206
+        ],
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 7.777,
+      "trials_ms": [
+        7.449,
+        7.777,
+        8.251
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/sessions.py",
+          284,
+          302
+        ],
+        [
+          "src/flask/sessions.py",
+          249,
+          261
+        ],
+        [
+          "src/flask/sessions.py",
+          100,
+          138
+        ],
+        [
+          "src/flask/sessions.py",
+          202,
+          206
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.446,
+      "trials_ms": [
+        5.486,
+        5.186,
+        5.446
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/logging.py",
+          58,
+          79
+        ],
+        [
+          "src/flask/sansio/app.py",
+          440,
+          465
+        ],
+        [
+          "src/flask/sansio/app.py",
+          29,
+          29
+        ],
+        [
+          "src/flask/logging.py",
+          31,
+          47
+        ],
+        [
+          "src/flask/logging.py",
+          48,
+          57
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 5.918,
+      "trials_ms": [
+        6.122,
+        5.918,
+        5.538
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/logging.py",
+          58,
+          79
+        ],
+        [
+          "src/flask/sansio/app.py",
+          29,
+          29
+        ],
+        [
+          "src/flask/logging.py",
+          3,
+          3
+        ],
+        [
+          "src/flask/logging.py",
+          48,
+          57
+        ],
+        [
+          "src/flask/logging.py",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 6.268,
+      "trials_ms": [
+        6.462,
+        6.144,
+        6.268
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/logging.py",
+          58,
+          79
+        ],
+        [
+          "src/flask/sansio/app.py",
+          29,
+          29
+        ],
+        [
+          "src/flask/logging.py",
+          3,
+          3
+        ],
+        [
+          "src/flask/logging.py",
+          48,
+          57
+        ],
+        [
+          "src/flask/logging.py",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.986,
+      "trials_ms": [
+        7.073,
+        6.338,
+        6.986
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          467,
+          492
+        ],
+        [
+          "src/flask/app.py",
+          1471,
+          1507
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.704,
+      "trials_ms": [
+        9.704,
+        9.053,
+        10.086
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ],
+        [
+          "src/flask/ctx.py",
+          118,
+          148
+        ],
+        [
+          "src/flask/ctx.py",
+          350,
+          353
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 9.352,
+      "trials_ms": [
+        9.352,
+        9.289,
+        10.191
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ],
+        [
+          "src/flask/ctx.py",
+          350,
+          353
+        ],
+        [
+          "src/flask/ctx.py",
+          118,
+          148
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.131,
+      "trials_ms": [
+        6.126,
+        6.283,
+        6.131
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1268,
+          1311
+        ],
+        [
+          "src/flask/app.py",
+          1312,
+          1357
+        ],
+        [
+          "src/flask/helpers.py",
+          151,
+          193
+        ],
+        [
+          "src/flask/views.py",
+          106,
+          110
+        ],
+        [
+          "src/flask/app.py",
+          1358,
+          1395
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.009,
+      "trials_ms": [
+        9.228,
+        9.009,
+        8.558
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1312,
+          1357
+        ],
+        [
+          "src/flask/json/provider.py",
+          189,
+          215
+        ],
+        [
+          "src/flask/json/provider.py",
+          89,
+          105
+        ],
+        [
+          "src/flask/app.py",
+          1358,
+          1395
+        ],
+        [
+          "src/flask/json/provider.py",
+          75,
+          87
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 8.73,
+      "trials_ms": [
+        10.589,
+        7.857,
+        8.73
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/flask/json/provider.py",
+          189,
+          215
+        ],
+        [
+          "src/flask/json/provider.py",
+          89,
+          105
+        ],
+        [
+          "src/flask/app.py",
+          1312,
+          1357
+        ],
+        [
+          "src/flask/json/provider.py",
+          75,
+          87
+        ],
+        [
+          "src/flask/app.py",
+          1358,
+          1395
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.468,
+      "trials_ms": [
+        5.468,
+        5.772,
+        5.333
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/templating.py",
+          21,
+          33
+        ],
+        [
+          "src/flask/debughelpers.py",
+          124,
+          164
+        ],
+        [
+          "src/flask/templating.py",
+          181,
+          197
+        ],
+        [
+          "src/flask/sansio/app.py",
+          563,
+          568
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.66,
+      "trials_ms": [
+        8.666,
+        8.311,
+        8.66
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/json/tag.py",
+          52,
+          52
+        ],
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/json/tag.py",
+          187,
+          188
+        ],
+        [
+          "src/flask/templating.py",
+          123,
+          133
+        ],
+        [
+          "src/flask/templating.py",
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 7.402,
+      "trials_ms": [
+        7.402,
+        7.233,
+        7.738
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/json/tag.py",
+          52,
+          52
+        ],
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/json/tag.py",
+          187,
+          188
+        ],
+        [
+          "src/flask/templating.py",
+          123,
+          133
+        ],
+        [
+          "src/flask/templating.py",
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.981,
+      "trials_ms": [
+        5.95,
+        6.365,
+        5.981
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/flask/templating.py",
+          14,
+          14
+        ],
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/templating.py",
+          13,
+          13
+        ],
+        [
+          "src/flask/__init__.py",
+          33,
+          33
+        ],
+        [
+          "src/flask/__init__.py",
+          27,
+          27
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.747,
+      "trials_ms": [
+        8.747,
+        9.125,
+        8.439
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/flask/templating.py",
+          14,
+          14
+        ],
+        [
+          "src/flask/templating.py",
+          13,
+          13
+        ],
+        [
+          "src/flask/templating.py",
+          123,
+          133
+        ],
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/__init__.py",
+          27,
+          27
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 7.903,
+      "trials_ms": [
+        7.903,
+        7.844,
+        8.493
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/flask/templating.py",
+          14,
+          14
+        ],
+        [
+          "src/flask/templating.py",
+          13,
+          13
+        ],
+        [
+          "src/flask/templating.py",
+          123,
+          133
+        ],
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/__init__.py",
+          27,
+          27
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.321,
+      "trials_ms": [
+        6.321,
+        6.191,
+        6.549
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          249,
+          261
+        ],
+        [
+          "src/flask/ctx.py",
+          381,
+          393
+        ],
+        [
+          "src/flask/sessions.py",
+          263,
+          270
+        ],
+        [
+          "src/flask/testing.py",
+          135,
+          178
+        ],
+        [
+          "src/flask/app.py",
+          205,
+          241
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.674,
+      "trials_ms": [
+        8.674,
+        8.176,
+        8.906
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          249,
+          261
+        ],
+        [
+          "src/flask/ctx.py",
+          381,
+          393
+        ],
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/sessions.py",
+          150,
+          160
+        ],
+        [
+          "src/flask/testing.py",
+          240,
+          247
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 8.885,
+      "trials_ms": [
+        8.458,
+        8.885,
+        8.895
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          249,
+          261
+        ],
+        [
+          "src/flask/ctx.py",
+          381,
+          393
+        ],
+        [
+          "src/flask/sessions.py",
+          323,
+          335
+        ],
+        [
+          "src/flask/testing.py",
+          240,
+          247
+        ],
+        [
+          "src/flask/sessions.py",
+          150,
+          160
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 7.445,
+      "trials_ms": [
+        8.052,
+        7.332,
+        7.445
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ],
+        [
+          "src/flask/views.py",
+          182,
+          191
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          467,
+          492
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 11.851,
+      "trials_ms": [
+        11.787,
+        12.026,
+        11.851
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/views.py",
+          182,
+          191
+        ],
+        [
+          "src/flask/app.py",
+          993,
+          1021
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 12.003,
+      "trials_ms": [
+        11.149,
+        12.003,
+        13.166
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/app.py",
+          1409,
+          1439
+        ],
+        [
+          "src/flask/app.py",
+          1023,
+          1054
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          613,
+          621
+        ],
+        [
+          "src/flask/app.py",
+          993,
+          1021
+        ],
+        [
+          "src/flask/views.py",
+          182,
+          191
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.059,
+      "trials_ms": [
+        6.761,
+        5.984,
+        6.059
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/flask/wrappers.py",
+          146,
+          159
+        ],
+        [
+          "src/flask/ctx.py",
+          405,
+          414
+        ],
+        [
+          "src/flask/ctx.py",
+          416,
+          444
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          443,
+          465
+        ],
+        [
+          "src/flask/views.py",
+          106,
+          110
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.587,
+      "trials_ms": [
+        10.585,
+        9.587,
+        9.371
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/flask/wrappers.py",
+          146,
+          159
+        ],
+        [
+          "src/flask/ctx.py",
+          405,
+          414
+        ],
+        [
+          "src/flask/views.py",
+          78,
+          83
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          709,
+          714
+        ],
+        [
+          "src/flask/views.py",
+          138,
+          164
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 10.385,
+      "trials_ms": [
+        10.494,
+        10.385,
+        9.291
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/flask/wrappers.py",
+          146,
+          159
+        ],
+        [
+          "src/flask/ctx.py",
+          405,
+          414
+        ],
+        [
+          "src/flask/views.py",
+          138,
+          164
+        ],
+        [
+          "src/flask/views.py",
+          78,
+          83
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          709,
+          714
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.807,
+      "trials_ms": [
+        6.139,
+        5.807,
+        5.775
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          916,
+          948
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          605,
+          647
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          664,
+          706
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          112,
+          143
+        ],
+        [
+          "src/flask/app.py",
+          841,
+          878
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.605,
+      "trials_ms": [
+        8.605,
+        7.998,
+        8.785
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          869,
+          892
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          664,
+          706
+        ],
+        [
+          "src/flask/helpers.py",
+          676,
+          679
+        ],
+        [
+          "src/flask/sansio/app.py",
+          894,
+          927
+        ],
+        [
+          "src/flask/debughelpers.py",
+          90,
+          100
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 8.187,
+      "trials_ms": [
+        7.703,
+        8.187,
+        8.738
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          869,
+          892
+        ],
+        [
+          "src/flask/helpers.py",
+          676,
+          679
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          664,
+          706
+        ],
+        [
+          "src/flask/debughelpers.py",
+          90,
+          100
+        ],
+        [
+          "src/flask/app.py",
+          949,
+          971
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.862,
+      "trials_ms": [
+        6.372,
+        6.862,
+        7.114
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          343,
+          373
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          284,
+          293
+        ],
+        [
+          "src/flask/sansio/app.py",
+          386,
+          409
+        ],
+        [
+          "src/flask/sansio/app.py",
+          649,
+          662
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.546,
+      "trials_ms": [
+        9.63,
+        9.546,
+        9.214
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          368,
+          371
+        ],
+        [
+          "src/flask/sansio/app.py",
+          649,
+          662
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          443,
+          465
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          412,
+          441
+        ],
+        [
+          "src/flask/debughelpers.py",
+          6,
+          6
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 8.533,
+      "trials_ms": [
+        8.533,
+        8.433,
+        9.278
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/scaffold.py",
+          368,
+          371
+        ],
+        [
+          "src/flask/sansio/app.py",
+          649,
+          662
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          443,
+          465
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          412,
+          441
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          384,
+          431
+        ]
+      ]
+    },
+    {
+      "id": 14,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 7.259,
+      "trials_ms": [
+        7.297,
+        7.06,
+        7.259
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          273,
+          309
+        ],
+        [
+          "src/flask/sansio/app.py",
+          570,
+          596
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          41,
+          83
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          255,
+          271
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          223,
+          230
+        ]
+      ]
+    },
+    {
+      "id": 14,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 10.285,
+      "trials_ms": [
+        10.053,
+        10.285,
+        10.85
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          273,
+          309
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          310,
+          349
+        ],
+        [
+          "src/flask/sansio/app.py",
+          570,
+          596
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          255,
+          271
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          350,
+          377
+        ]
+      ]
+    },
+    {
+      "id": 14,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 10.661,
+      "trials_ms": [
+        10.661,
+        10.379,
+        11.265
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/flask/sansio/blueprints.py",
+          273,
+          309
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          310,
+          349
+        ],
+        [
+          "src/flask/sansio/app.py",
+          570,
+          596
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          255,
+          271
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          223,
+          230
+        ]
+      ]
+    },
+    {
+      "id": 15,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 7.824,
+      "trials_ms": [
+        7.824,
+        7.351,
+        7.924
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/sansio/app.py",
+          467,
+          475
+        ],
+        [
+          "src/flask/app.py",
+          467,
+          505
+        ],
+        [
+          "src/flask/sansio/app.py",
+          229,
+          263
+        ],
+        [
+          "src/flask/sansio/app.py",
+          165,
+          203
+        ]
+      ]
+    },
+    {
+      "id": 15,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 12.036,
+      "trials_ms": [
+        11.803,
+        12.036,
+        12.224
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/sansio/app.py",
+          477,
+          478
+        ],
+        [
+          "src/flask/app.py",
+          467,
+          505
+        ],
+        [
+          "src/flask/json/tag.py",
+          52,
+          52
+        ],
+        [
+          "src/flask/sansio/app.py",
+          467,
+          475
+        ]
+      ]
+    },
+    {
+      "id": 15,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 12.363,
+      "trials_ms": [
+        13.829,
+        11.554,
+        12.363
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          534,
+          548
+        ],
+        [
+          "src/flask/sansio/app.py",
+          477,
+          478
+        ],
+        [
+          "src/flask/app.py",
+          467,
+          505
+        ],
+        [
+          "src/flask/json/tag.py",
+          52,
+          52
+        ],
+        [
+          "src/flask/sansio/app.py",
+          467,
+          475
+        ]
+      ]
+    },
+    {
+      "id": 16,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.554,
+      "trials_ms": [
+        6.554,
+        6.185,
+        7.131
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/config.py",
+          187,
+          216
+        ],
+        [
+          "src/flask/config.py",
+          102,
+          124
+        ],
+        [
+          "src/flask/config.py",
+          294,
+          302
+        ],
+        [
+          "src/flask/sansio/app.py",
+          928,
+          939
+        ],
+        [
+          "src/flask/config.py",
+          50,
+          50
+        ]
+      ]
+    },
+    {
+      "id": 16,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.471,
+      "trials_ms": [
+        9.471,
+        8.237,
+        10.363
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/flask/config.py",
+          294,
+          302
+        ],
+        [
+          "src/flask/config.py",
+          3,
+          3
+        ],
+        [
+          "src/flask/config.py",
+          187,
+          216
+        ],
+        [
+          "src/flask/config.py",
+          5,
+          5
+        ],
+        [
+          "src/flask/config.py",
+          256,
+          293
+        ]
+      ]
+    },
+    {
+      "id": 16,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 9.99,
+      "trials_ms": [
+        9.63,
+        9.99,
+        10.737
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/flask/config.py",
+          294,
+          302
+        ],
+        [
+          "src/flask/config.py",
+          3,
+          3
+        ],
+        [
+          "src/flask/config.py",
+          187,
+          216
+        ],
+        [
+          "src/flask/config.py",
+          5,
+          5
+        ],
+        [
+          "src/flask/config.py",
+          256,
+          293
+        ]
+      ]
+    },
+    {
+      "id": 17,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 5.69,
+      "trials_ms": [
+        6.825,
+        5.582,
+        5.69
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ],
+        [
+          "src/flask/blueprints.py",
+          55,
+          80
+        ],
+        [
+          "src/flask/helpers.py",
+          456,
+          490
+        ],
+        [
+          "src/flask/sansio/app.py",
+          204,
+          228
+        ],
+        [
+          "src/flask/sansio/blueprints.py",
+          684,
+          692
+        ]
+      ]
+    },
+    {
+      "id": 17,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 8.115,
+      "trials_ms": [
+        9.687,
+        7.651,
+        8.115
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ],
+        [
+          "src/flask/blueprints.py",
+          55,
+          80
+        ],
+        [
+          "src/flask/wrappers.py",
+          244,
+          255
+        ],
+        [
+          "src/flask/helpers.py",
+          402,
+          414
+        ],
+        [
+          "src/flask/sessions.py",
+          223,
+          231
+        ]
+      ]
+    },
+    {
+      "id": 17,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 8.272,
+      "trials_ms": [
+        9.617,
+        7.274,
+        8.272
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ],
+        [
+          "src/flask/blueprints.py",
+          55,
+          80
+        ],
+        [
+          "src/flask/wrappers.py",
+          244,
+          255
+        ],
+        [
+          "src/flask/helpers.py",
+          402,
+          414
+        ],
+        [
+          "src/flask/sessions.py",
+          223,
+          231
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.364,
+      "trials_ms": [
+        6.364,
+        7.162,
+        6.263
+      ],
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          271,
+          275
+        ],
+        [
+          "src/flask/sessions.py",
+          11,
+          11
+        ],
+        [
+          "src/flask/ctx.py",
+          22,
+          22
+        ],
+        [
+          "src/flask/sessions.py",
+          1,
+          1
+        ],
+        [
+          "src/flask/sessions.py",
+          8,
+          8
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 9.193,
+      "trials_ms": [
+        9.193,
+        8.615,
+        9.887
+      ],
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          215,
+          221
+        ],
+        [
+          "src/flask/sessions.py",
+          208,
+          213
+        ],
+        [
+          "src/flask/sessions.py",
+          27,
+          30
+        ],
+        [
+          "src/flask/sessions.py",
+          175,
+          185
+        ],
+        [
+          "src/flask/sessions.py",
+          83,
+          97
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 9.917,
+      "trials_ms": [
+        9.51,
+        10.651,
+        9.917
+      ],
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          215,
+          221
+        ],
+        [
+          "src/flask/sessions.py",
+          208,
+          213
+        ],
+        [
+          "src/flask/sessions.py",
+          27,
+          30
+        ],
+        [
+          "src/flask/sessions.py",
+          83,
+          97
+        ],
+        [
+          "src/flask/sessions.py",
+          223,
+          231
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 6.518,
+      "trials_ms": [
+        7.133,
+        6.518,
+        6.462
+      ],
+      "top5": [
+        [
+          "src/flask/views.py",
+          115,
+          116
+        ],
+        [
+          "src/flask/views.py",
+          106,
+          110
+        ],
+        [
+          "src/flask/app.py",
+          1396,
+          1407
+        ],
+        [
+          "src/flask/ctx.py",
+          209,
+          232
+        ],
+        [
+          "src/flask/app.py",
+          1358,
+          1395
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 10.302,
+      "trials_ms": [
+        10.302,
+        10.105,
+        10.417
+      ],
+      "top5": [
+        [
+          "src/flask/sessions.py",
+          223,
+          231
+        ],
+        [
+          "src/flask/sansio/app.py",
+          8,
+          8
+        ],
+        [
+          "src/flask/app.py",
+          9,
+          9
+        ],
+        [
+          "src/flask/blueprints.py",
+          5,
+          5
+        ],
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 10.136,
+      "trials_ms": [
+        9.406,
+        10.136,
+        10.552
+      ],
+      "top5": [
+        [
+          "src/flask/sansio/app.py",
+          8,
+          8
+        ],
+        [
+          "src/flask/app.py",
+          9,
+          9
+        ],
+        [
+          "src/flask/sessions.py",
+          223,
+          231
+        ],
+        [
+          "src/flask/blueprints.py",
+          5,
+          5
+        ],
+        [
+          "src/flask/app.py",
+          363,
+          388
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "repo": "pallets/flask",
+      "mode": "bge",
+      "ms": 7.033,
+      "trials_ms": [
+        7.222,
+        7.033,
+        7.005
+      ],
+      "top5": [
+        [
+          "src/flask/signals.py",
+          4,
+          17
+        ],
+        [
+          "src/flask/sansio/app.py",
+          61,
+          96
+        ],
+        [
+          "src/flask/app.py",
+          109,
+          144
+        ],
+        [
+          "src/flask/app.py",
+          180,
+          204
+        ],
+        [
+          "src/flask/testing.py",
+          27,
+          48
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "repo": "pallets/flask",
+      "mode": "code",
+      "ms": 10.282,
+      "trials_ms": [
+        10.414,
+        10.206,
+        10.282
+      ],
+      "top5": [
+        [
+          "src/flask/app.py",
+          27,
+          27
+        ],
+        [
+          "src/flask/cli.py",
+          20,
+          20
+        ],
+        [
+          "src/flask/cli.py",
+          120,
+          123
+        ],
+        [
+          "src/flask/sansio/app.py",
+          508,
+          519
+        ],
+        [
+          "src/flask/app.py",
+          754,
+          755
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "repo": "pallets/flask",
+      "mode": "adapted",
+      "ms": 10.761,
+      "trials_ms": [
+        9.507,
+        10.994,
+        10.761
+      ],
+      "top5": [
+        [
+          "src/flask/app.py",
+          27,
+          27
+        ],
+        [
+          "src/flask/cli.py",
+          20,
+          20
+        ],
+        [
+          "src/flask/cli.py",
+          120,
+          123
+        ],
+        [
+          "src/flask/app.py",
+          754,
+          755
+        ],
+        [
+          "src/flask/sansio/app.py",
+          508,
+          519
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 5.127,
+      "trials_ms": [
+        4.913,
+        5.315,
+        5.127
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/sessions.py",
+          908,
+          920
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ],
+        [
+          "src/requests/sessions.py",
+          67,
+          67
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 6.297,
+      "trials_ms": [
+        6.297,
+        5.954,
+        6.586
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/sessions.py",
+          132,
+          132
+        ],
+        [
+          "src/requests/sessions.py",
+          505,
+          506
+        ],
+        [
+          "src/requests/sessions.py",
+          37,
+          38
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 6.329,
+      "trials_ms": [
+        6.576,
+        5.967,
+        6.329
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/sessions.py",
+          132,
+          132
+        ],
+        [
+          "src/requests/sessions.py",
+          505,
+          506
+        ],
+        [
+          "src/requests/sessions.py",
+          37,
+          38
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ]
+      ]
+    },
+    {
+      "id": 22,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 5.189,
+      "trials_ms": [
+        5.189,
+        5.419,
+        5.09
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/models.py",
+          834,
+          835
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/adapters.py",
+          365,
+          401
+        ],
+        [
+          "src/requests/models.py",
+          847,
+          855
+        ]
+      ]
+    },
+    {
+      "id": 22,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.319,
+      "trials_ms": [
+        9.371,
+        8.319,
+        8.163
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/models.py",
+          847,
+          855
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/models.py",
+          837,
+          845
+        ],
+        [
+          "src/requests/exceptions.py",
+          66,
+          67
+        ]
+      ]
+    },
+    {
+      "id": 22,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 7.896,
+      "trials_ms": [
+        8.423,
+        7.896,
+        7.301
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/models.py",
+          847,
+          855
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/models.py",
+          837,
+          845
+        ],
+        [
+          "src/requests/exceptions.py",
+          66,
+          67
+        ]
+      ]
+    },
+    {
+      "id": 23,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 5.1,
+      "trials_ms": [
+        4.905,
+        5.23,
+        5.1
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/sessions.py",
+          24,
+          29
+        ],
+        [
+          "src/requests/adapters.py",
+          38,
+          38
+        ],
+        [
+          "src/requests/utils.py",
+          500,
+          508
+        ],
+        [
+          "src/requests/models.py",
+          52,
+          56
+        ]
+      ]
+    },
+    {
+      "id": 23,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.229,
+      "trials_ms": [
+        8.229,
+        8.103,
+        8.289
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ],
+        [
+          "src/requests/cookies.py",
+          604,
+          625
+        ],
+        [
+          "src/requests/adapters.py",
+          38,
+          38
+        ],
+        [
+          "src/requests/utils.py",
+          500,
+          508
+        ]
+      ]
+    },
+    {
+      "id": 23,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 7.888,
+      "trials_ms": [
+        7.623,
+        8.404,
+        7.888
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ],
+        [
+          "src/requests/cookies.py",
+          604,
+          625
+        ],
+        [
+          "src/requests/adapters.py",
+          38,
+          38
+        ],
+        [
+          "src/requests/utils.py",
+          500,
+          508
+        ]
+      ]
+    },
+    {
+      "id": 24,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.437,
+      "trials_ms": [
+        6.437,
+        6.402,
+        6.858
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/sessions.py",
+          334,
+          368
+        ],
+        [
+          "src/requests/sessions.py",
+          370,
+          392
+        ],
+        [
+          "src/requests/auth.py",
+          268,
+          271
+        ]
+      ]
+    },
+    {
+      "id": 24,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.736,
+      "trials_ms": [
+        9.029,
+        8.736,
+        8.734
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/utils.py",
+          1122,
+          1136
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/cookies.py",
+          60,
+          78
+        ],
+        [
+          "src/requests/auth.py",
+          268,
+          271
+        ]
+      ]
+    },
+    {
+      "id": 24,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 8.915,
+      "trials_ms": [
+        8.057,
+        8.915,
+        8.935
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/utils.py",
+          1122,
+          1136
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/auth.py",
+          268,
+          271
+        ],
+        [
+          "src/requests/cookies.py",
+          60,
+          78
+        ]
+      ]
+    },
+    {
+      "id": 25,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 5.939,
+      "trials_ms": [
+        6.184,
+        5.939,
+        5.936
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          994,
+          1032
+        ],
+        [
+          "src/requests/models.py",
+          979,
+          985
+        ],
+        [
+          "src/requests/models.py",
+          914,
+          934
+        ],
+        [
+          "src/requests/models.py",
+          957,
+          977
+        ],
+        [
+          "src/requests/models.py",
+          986,
+          993
+        ]
+      ]
+    },
+    {
+      "id": 25,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.427,
+      "trials_ms": [
+        8.873,
+        8.427,
+        8.05
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          994,
+          1032
+        ],
+        [
+          "src/requests/utils.py",
+          201,
+          228
+        ],
+        [
+          "src/requests/models.py",
+          979,
+          985
+        ],
+        [
+          "src/requests/models.py",
+          986,
+          993
+        ],
+        [
+          "src/requests/models.py",
+          957,
+          977
+        ]
+      ]
+    },
+    {
+      "id": 25,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 8.773,
+      "trials_ms": [
+        8.773,
+        8.848,
+        8.721
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          994,
+          1032
+        ],
+        [
+          "src/requests/models.py",
+          979,
+          985
+        ],
+        [
+          "src/requests/models.py",
+          986,
+          993
+        ],
+        [
+          "src/requests/utils.py",
+          201,
+          228
+        ],
+        [
+          "src/requests/models.py",
+          957,
+          977
+        ]
+      ]
+    },
+    {
+      "id": 26,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.547,
+      "trials_ms": [
+        6.637,
+        6.518,
+        6.547
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          212,
+          241
+        ],
+        [
+          "src/requests/models.py",
+          525,
+          563
+        ],
+        [
+          "src/requests/utils.py",
+          290,
+          325
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/utils.py",
+          247,
+          280
+        ]
+      ]
+    },
+    {
+      "id": 26,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.445,
+      "trials_ms": [
+        9.445,
+        9.17,
+        9.559
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ],
+        [
+          "src/requests/cookies.py",
+          60,
+          78
+        ],
+        [
+          "src/requests/utils.py",
+          741,
+          749
+        ],
+        [
+          "src/requests/utils.py",
+          1122,
+          1136
+        ],
+        [
+          "src/requests/utils.py",
+          1040,
+          1067
+        ]
+      ]
+    },
+    {
+      "id": 26,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 10.119,
+      "trials_ms": [
+        10.961,
+        10.119,
+        9.494
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ],
+        [
+          "src/requests/cookies.py",
+          60,
+          78
+        ],
+        [
+          "src/requests/utils.py",
+          741,
+          749
+        ],
+        [
+          "src/requests/utils.py",
+          1122,
+          1136
+        ],
+        [
+          "src/requests/utils.py",
+          1040,
+          1067
+        ]
+      ]
+    },
+    {
+      "id": 27,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.299,
+      "trials_ms": [
+        6.299,
+        6.242,
+        6.555
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          85,
+          113
+        ],
+        [
+          "src/requests/auth.py",
+          116,
+          121
+        ],
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/sessions.py",
+          309,
+          332
+        ],
+        [
+          "src/requests/adapters.py",
+          613,
+          632
+        ]
+      ]
+    },
+    {
+      "id": 27,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.798,
+      "trials_ms": [
+        8.798,
+        9.161,
+        8.268
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          111,
+          113
+        ],
+        [
+          "src/requests/auth.py",
+          119,
+          121
+        ],
+        [
+          "src/requests/auth.py",
+          71,
+          75
+        ],
+        [
+          "src/requests/auth.py",
+          307,
+          319
+        ],
+        [
+          "src/requests/auth.py",
+          321,
+          343
+        ]
+      ]
+    },
+    {
+      "id": 27,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 8.308,
+      "trials_ms": [
+        8.02,
+        8.308,
+        8.325
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/auth.py",
+          111,
+          113
+        ],
+        [
+          "src/requests/auth.py",
+          119,
+          121
+        ],
+        [
+          "src/requests/auth.py",
+          71,
+          75
+        ],
+        [
+          "src/requests/auth.py",
+          93,
+          94
+        ],
+        [
+          "src/requests/auth.py",
+          96,
+          98
+        ]
+      ]
+    },
+    {
+      "id": 28,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.161,
+      "trials_ms": [
+        6.762,
+        5.967,
+        6.161
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          42,
+          63
+        ],
+        [
+          "src/requests/models.py",
+          1091,
+          1119
+        ],
+        [
+          "src/requests/utils.py",
+          1008,
+          1037
+        ],
+        [
+          "src/requests/compat.py",
+          50,
+          68
+        ],
+        [
+          "src/requests/models.py",
+          1120,
+          1124
+        ]
+      ]
+    },
+    {
+      "id": 28,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.593,
+      "trials_ms": [
+        8.593,
+        8.084,
+        8.856
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          42,
+          63
+        ],
+        [
+          "src/requests/models.py",
+          1120,
+          1124
+        ],
+        [
+          "src/requests/exceptions.py",
+          14,
+          14
+        ],
+        [
+          "src/requests/compat.py",
+          78,
+          78
+        ],
+        [
+          "src/requests/exceptions.py",
+          134,
+          135
+        ]
+      ]
+    },
+    {
+      "id": 28,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.401,
+      "trials_ms": [
+        9.342,
+        10.154,
+        9.401
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          42,
+          63
+        ],
+        [
+          "src/requests/models.py",
+          1120,
+          1124
+        ],
+        [
+          "src/requests/exceptions.py",
+          14,
+          14
+        ],
+        [
+          "src/requests/compat.py",
+          78,
+          78
+        ],
+        [
+          "src/requests/exceptions.py",
+          134,
+          135
+        ]
+      ]
+    },
+    {
+      "id": 29,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.617,
+      "trials_ms": [
+        6.206,
+        6.729,
+        6.617
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/sessions.py",
+          888,
+          897
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ],
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ]
+      ]
+    },
+    {
+      "id": 29,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.528,
+      "trials_ms": [
+        9.532,
+        9.528,
+        8.888
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          53,
+          60
+        ],
+        [
+          "src/requests/adapters.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ],
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ]
+      ]
+    },
+    {
+      "id": 29,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 8.551,
+      "trials_ms": [
+        8.52,
+        8.551,
+        9.219
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/adapters.py",
+          53,
+          60
+        ],
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/models.py",
+          111,
+          130
+        ],
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ]
+      ]
+    },
+    {
+      "id": 30,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.682,
+      "trials_ms": [
+        7.085,
+        6.682,
+        6.581
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/sessions.py",
+          132,
+          132
+        ],
+        [
+          "src/requests/sessions.py",
+          646,
+          653
+        ]
+      ]
+    },
+    {
+      "id": 30,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 10.675,
+      "trials_ms": [
+        11.104,
+        10.675,
+        9.954
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          646,
+          653
+        ],
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/sessions.py",
+          37,
+          38
+        ]
+      ]
+    },
+    {
+      "id": 30,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 10.93,
+      "trials_ms": [
+        11.087,
+        9.925,
+        10.93
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/sessions.py",
+          646,
+          653
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/sessions.py",
+          20,
+          20
+        ]
+      ]
+    },
+    {
+      "id": 31,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 7.37,
+      "trials_ms": [
+        7.278,
+        7.37,
+        7.401
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          154,
+          184
+        ],
+        [
+          "src/requests/auth.py",
+          268,
+          271
+        ],
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/sessions.py",
+          186,
+          226
+        ],
+        [
+          "src/requests/adapters.py",
+          496,
+          510
+        ]
+      ]
+    },
+    {
+      "id": 31,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.727,
+      "trials_ms": [
+        9.727,
+        10.138,
+        9.313
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          370,
+          392
+        ],
+        [
+          "src/requests/models.py",
+          876,
+          881
+        ],
+        [
+          "src/requests/models.py",
+          883,
+          889
+        ],
+        [
+          "src/requests/sessions.py",
+          186,
+          226
+        ],
+        [
+          "src/requests/sessions.py",
+          134,
+          152
+        ]
+      ]
+    },
+    {
+      "id": 31,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.943,
+      "trials_ms": [
+        10.272,
+        9.943,
+        9.666
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          370,
+          392
+        ],
+        [
+          "src/requests/sessions.py",
+          186,
+          226
+        ],
+        [
+          "src/requests/models.py",
+          876,
+          881
+        ],
+        [
+          "src/requests/models.py",
+          883,
+          889
+        ],
+        [
+          "src/requests/sessions.py",
+          134,
+          152
+        ]
+      ]
+    },
+    {
+      "id": 32,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 5.96,
+      "trials_ms": [
+        6.39,
+        5.801,
+        5.96
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/hooks.py",
+          32,
+          48
+        ],
+        [
+          "src/requests/hooks.py",
+          1,
+          12
+        ],
+        [
+          "src/requests/adapters.py",
+          122,
+          155
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/adapters.py",
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "id": 32,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.143,
+      "trials_ms": [
+        9.143,
+        9.014,
+        9.581
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/requests/hooks.py",
+          32,
+          48
+        ],
+        [
+          "src/requests/hooks.py",
+          1,
+          12
+        ],
+        [
+          "src/requests/hooks.py",
+          21,
+          24
+        ],
+        [
+          "src/requests/hooks.py",
+          27,
+          31
+        ],
+        [
+          "src/requests/sessions.py",
+          791,
+          829
+        ]
+      ]
+    },
+    {
+      "id": 32,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.167,
+      "trials_ms": [
+        9.072,
+        9.372,
+        9.167
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/hooks.py",
+          32,
+          48
+        ],
+        [
+          "src/requests/hooks.py",
+          1,
+          12
+        ],
+        [
+          "src/requests/hooks.py",
+          21,
+          24
+        ],
+        [
+          "src/requests/hooks.py",
+          27,
+          31
+        ],
+        [
+          "src/requests/models.py",
+          254,
+          281
+        ]
+      ]
+    },
+    {
+      "id": 33,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.479,
+      "trials_ms": [
+        6.289,
+        6.479,
+        6.67
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/sessions.py",
+          395,
+          441
+        ],
+        [
+          "src/requests/api.py",
+          67,
+          71
+        ]
+      ]
+    },
+    {
+      "id": 33,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.794,
+      "trials_ms": [
+        10.113,
+        9.109,
+        9.794
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          132,
+          132
+        ],
+        [
+          "src/requests/models.py",
+          424,
+          451
+        ],
+        [
+          "src/requests/sessions.py",
+          36,
+          36
+        ],
+        [
+          "src/requests/sessions.py",
+          752,
+          790
+        ]
+      ]
+    },
+    {
+      "id": 33,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.321,
+      "trials_ms": [
+        9.321,
+        9.194,
+        9.719
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          511,
+          555
+        ],
+        [
+          "src/requests/sessions.py",
+          36,
+          36
+        ],
+        [
+          "src/requests/sessions.py",
+          132,
+          132
+        ],
+        [
+          "src/requests/models.py",
+          424,
+          451
+        ],
+        [
+          "src/requests/sessions.py",
+          39,
+          45
+        ]
+      ]
+    },
+    {
+      "id": 34,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.314,
+      "trials_ms": [
+        6.668,
+        6.243,
+        6.314
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          565,
+          574
+        ],
+        [
+          "src/requests/utils.py",
+          1087,
+          1095
+        ],
+        [
+          "src/requests/_types.py",
+          47,
+          52
+        ],
+        [
+          "src/requests/models.py",
+          699,
+          720
+        ],
+        [
+          "src/requests/models.py",
+          654,
+          668
+        ]
+      ]
+    },
+    {
+      "id": 34,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.578,
+      "trials_ms": [
+        9.816,
+        8.845,
+        9.578
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          565,
+          574
+        ],
+        [
+          "src/requests/utils.py",
+          1087,
+          1095
+        ],
+        [
+          "src/requests/utils.py",
+          1098,
+          1119
+        ],
+        [
+          "src/requests/_internal_utils.py",
+          12,
+          25
+        ],
+        [
+          "src/requests/utils.py",
+          440,
+          471
+        ]
+      ]
+    },
+    {
+      "id": 34,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.847,
+      "trials_ms": [
+        9.653,
+        9.963,
+        9.847
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/models.py",
+          565,
+          574
+        ],
+        [
+          "src/requests/utils.py",
+          1087,
+          1095
+        ],
+        [
+          "src/requests/utils.py",
+          1098,
+          1119
+        ],
+        [
+          "src/requests/_internal_utils.py",
+          12,
+          25
+        ],
+        [
+          "src/requests/utils.py",
+          440,
+          471
+        ]
+      ]
+    },
+    {
+      "id": 35,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.128,
+      "trials_ms": [
+        6.373,
+        5.986,
+        6.128
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/cookies.py",
+          135,
+          150
+        ],
+        [
+          "src/requests/sessions.py",
+          261,
+          304
+        ],
+        [
+          "src/requests/sessions.py",
+          791,
+          829
+        ],
+        [
+          "src/requests/sessions.py",
+          24,
+          29
+        ],
+        [
+          "src/requests/cookies.py",
+          479,
+          491
+        ]
+      ]
+    },
+    {
+      "id": 35,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 9.91,
+      "trials_ms": [
+        10.685,
+        9.233,
+        9.91
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          791,
+          829
+        ],
+        [
+          "src/requests/sessions.py",
+          62,
+          62
+        ],
+        [
+          "src/requests/sessions.py",
+          127,
+          131
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/cookies.py",
+          114,
+          132
+        ]
+      ]
+    },
+    {
+      "id": 35,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.26,
+      "trials_ms": [
+        9.094,
+        9.26,
+        9.979
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          791,
+          829
+        ],
+        [
+          "src/requests/sessions.py",
+          127,
+          131
+        ],
+        [
+          "src/requests/sessions.py",
+          62,
+          62
+        ],
+        [
+          "src/requests/sessions.py",
+          1,
+          8
+        ],
+        [
+          "src/requests/cookies.py",
+          114,
+          132
+        ]
+      ]
+    },
+    {
+      "id": 36,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.582,
+      "trials_ms": [
+        6.369,
+        6.582,
+        6.853
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/utils.py",
+          77,
+          98
+        ],
+        [
+          "src/requests/adapters.py",
+          406,
+          431
+        ],
+        [
+          "src/requests/sessions.py",
+          227,
+          260
+        ]
+      ]
+    },
+    {
+      "id": 36,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 10.121,
+      "trials_ms": [
+        10.249,
+        10.121,
+        9.998
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/certs.py",
+          15,
+          15
+        ],
+        [
+          "src/requests/utils.py",
+          77,
+          98
+        ],
+        [
+          "src/requests/__init__.py",
+          132,
+          135
+        ],
+        [
+          "src/requests/help.py",
+          26,
+          30
+        ]
+      ]
+    },
+    {
+      "id": 36,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.952,
+      "trials_ms": [
+        9.952,
+        9.311,
+        10.017
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25,
+      "top5": [
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/certs.py",
+          15,
+          15
+        ],
+        [
+          "src/requests/utils.py",
+          77,
+          98
+        ],
+        [
+          "src/requests/sessions.py",
+          831,
+          868
+        ],
+        [
+          "src/requests/__init__.py",
+          132,
+          135
+        ]
+      ]
+    },
+    {
+      "id": 37,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.413,
+      "trials_ms": [
+        6.718,
+        6.413,
+        6.316
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/adapters.py",
+          512,
+          545
+        ],
+        [
+          "src/requests/adapters.py",
+          496,
+          510
+        ],
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ],
+        [
+          "src/requests/adapters.py",
+          71,
+          71
+        ]
+      ]
+    },
+    {
+      "id": 37,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 8.425,
+      "trials_ms": [
+        8.073,
+        8.425,
+        10.191
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ],
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/adapters.py",
+          714,
+          748
+        ],
+        [
+          "src/requests/adapters.py",
+          496,
+          510
+        ],
+        [
+          "src/requests/exceptions.py",
+          110,
+          111
+        ]
+      ]
+    },
+    {
+      "id": 37,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 9.414,
+      "trials_ms": [
+        9.179,
+        9.414,
+        10.018
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          870,
+          881
+        ],
+        [
+          "src/requests/adapters.py",
+          546,
+          553
+        ],
+        [
+          "src/requests/adapters.py",
+          714,
+          748
+        ],
+        [
+          "src/requests/adapters.py",
+          496,
+          510
+        ],
+        [
+          "src/requests/exceptions.py",
+          110,
+          111
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.773,
+      "trials_ms": [
+        6.624,
+        6.773,
+        6.785
+      ],
+      "top5": [
+        [
+          "src/requests/models.py",
+          1144,
+          1171
+        ],
+        [
+          "src/requests/models.py",
+          765,
+          802
+        ],
+        [
+          "src/requests/models.py",
+          92,
+          107
+        ],
+        [
+          "src/requests/models.py",
+          861,
+          874
+        ],
+        [
+          "src/requests/models.py",
+          1034,
+          1051
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 11.178,
+      "trials_ms": [
+        11.581,
+        11.178,
+        11.17
+      ],
+      "top5": [
+        [
+          "src/requests/status_codes.py",
+          79,
+          101
+        ],
+        [
+          "src/requests/status_codes.py",
+          23,
+          52
+        ],
+        [
+          "src/requests/status_codes.py",
+          53,
+          78
+        ],
+        [
+          "src/requests/models.py",
+          92,
+          107
+        ],
+        [
+          "src/requests/status_codes.py",
+          126,
+          128
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 11.614,
+      "trials_ms": [
+        11.614,
+        12.107,
+        10.917
+      ],
+      "top5": [
+        [
+          "src/requests/status_codes.py",
+          79,
+          101
+        ],
+        [
+          "src/requests/status_codes.py",
+          23,
+          52
+        ],
+        [
+          "src/requests/status_codes.py",
+          53,
+          78
+        ],
+        [
+          "src/requests/models.py",
+          92,
+          107
+        ],
+        [
+          "src/requests/status_codes.py",
+          126,
+          128
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 6.797,
+      "trials_ms": [
+        7.115,
+        6.595,
+        6.797
+      ],
+      "top5": [
+        [
+          "src/requests/exceptions.py",
+          126,
+          127
+        ],
+        [
+          "src/requests/adapters.py",
+          496,
+          510
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ],
+        [
+          "src/requests/adapters.py",
+          565,
+          597
+        ],
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 12.365,
+      "trials_ms": [
+        12.421,
+        12.365,
+        11.016
+      ],
+      "top5": [
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/utils.py",
+          819,
+          820
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ],
+        [
+          "src/requests/utils.py",
+          873,
+          882
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 12.263,
+      "trials_ms": [
+        13.791,
+        12.263,
+        11.449
+      ],
+      "top5": [
+        [
+          "src/requests/utils.py",
+          885,
+          908
+        ],
+        [
+          "src/requests/utils.py",
+          819,
+          820
+        ],
+        [
+          "src/requests/utils.py",
+          99,
+          135
+        ],
+        [
+          "src/requests/utils.py",
+          821,
+          860
+        ],
+        [
+          "src/requests/utils.py",
+          873,
+          882
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "repo": "psf/requests",
+      "mode": "bge",
+      "ms": 7.799,
+      "trials_ms": [
+        7.939,
+        7.799,
+        7.409
+      ],
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          604,
+          645
+        ],
+        [
+          "src/requests/adapters.py",
+          128,
+          151
+        ],
+        [
+          "src/requests/adapters.py",
+          634,
+          669
+        ],
+        [
+          "src/requests/utils.py",
+          77,
+          98
+        ],
+        [
+          "src/requests/cookies.py",
+          531,
+          557
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "repo": "psf/requests",
+      "mode": "code",
+      "ms": 11.641,
+      "trials_ms": [
+        11.217,
+        11.845,
+        11.641
+      ],
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          68,
+          75
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/sessions.py",
+          16,
+          16
+        ],
+        [
+          "src/requests/certs.py",
+          15,
+          15
+        ],
+        [
+          "src/requests/adapters.py",
+          346,
+          363
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "repo": "psf/requests",
+      "mode": "adapted",
+      "ms": 11.754,
+      "trials_ms": [
+        11.754,
+        11.446,
+        11.888
+      ],
+      "top5": [
+        [
+          "src/requests/sessions.py",
+          68,
+          75
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          14
+        ],
+        [
+          "src/requests/certs.py",
+          15,
+          15
+        ],
+        [
+          "src/requests/sessions.py",
+          16,
+          16
+        ],
+        [
+          "src/requests/adapters.py",
+          346,
+          363
+        ]
+      ]
+    },
+    {
+      "id": 41,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 5.618,
+      "trials_ms": [
+        5.701,
+        5.618,
+        5.467
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/core.py",
+          2593,
+          2599
+        ],
+        [
+          "src/click/core.py",
+          2094,
+          2094
+        ]
+      ]
+    },
+    {
+      "id": 41,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 7.976,
+      "trials_ms": [
+        7.976,
+        7.846,
+        8.764
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2593,
+          2599
+        ],
+        [
+          "src/click/core.py",
+          65,
+          81
+        ],
+        [
+          "src/click/core.py",
+          2401,
+          2427
+        ],
+        [
+          "src/click/core.py",
+          2094,
+          2094
+        ]
+      ]
+    },
+    {
+      "id": 41,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.077,
+      "trials_ms": [
+        8.077,
+        7.943,
+        8.21
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2593,
+          2599
+        ],
+        [
+          "src/click/core.py",
+          65,
+          81
+        ],
+        [
+          "src/click/core.py",
+          2094,
+          2094
+        ],
+        [
+          "src/click/core.py",
+          2401,
+          2427
+        ]
+      ]
+    },
+    {
+      "id": 42,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 5.974,
+      "trials_ms": [
+        5.649,
+        6.557,
+        5.974
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/types.py",
+          215,
+          222
+        ],
+        [
+          "src/click/types.py",
+          1327,
+          1368
+        ],
+        [
+          "src/click/types.py",
+          102,
+          112
+        ],
+        [
+          "src/click/types.py",
+          575,
+          592
+        ],
+        [
+          "src/click/types.py",
+          65,
+          101
+        ]
+      ]
+    },
+    {
+      "id": 42,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 6.774,
+      "trials_ms": [
+        7.0,
+        5.944,
+        6.774
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/types.py",
+          215,
+          222
+        ],
+        [
+          "src/click/exceptions.py",
+          135,
+          144
+        ],
+        [
+          "src/click/core.py",
+          822,
+          828
+        ],
+        [
+          "src/click/exceptions.py",
+          173,
+          182
+        ],
+        [
+          "src/click/exceptions.py",
+          323,
+          329
+        ]
+      ]
+    },
+    {
+      "id": 42,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 6.663,
+      "trials_ms": [
+        6.548,
+        6.663,
+        7.301
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/types.py",
+          215,
+          222
+        ],
+        [
+          "src/click/exceptions.py",
+          135,
+          144
+        ],
+        [
+          "src/click/core.py",
+          822,
+          828
+        ],
+        [
+          "src/click/exceptions.py",
+          173,
+          182
+        ],
+        [
+          "src/click/exceptions.py",
+          323,
+          329
+        ]
+      ]
+    },
+    {
+      "id": 43,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 5.584,
+      "trials_ms": [
+        6.38,
+        5.584,
+        4.821
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ],
+        [
+          "src/click/decorators.py",
+          73,
+          89
+        ],
+        [
+          "src/click/decorators.py",
+          47,
+          71
+        ],
+        [
+          "src/click/__init__.py",
+          27,
+          27
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ]
+      ]
+    },
+    {
+      "id": 43,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 6.829,
+      "trials_ms": [
+        7.003,
+        6.784,
+        6.829
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ],
+        [
+          "src/click/core.py",
+          767,
+          774
+        ],
+        [
+          "src/click/decorators.py",
+          47,
+          71
+        ],
+        [
+          "src/click/decorators.py",
+          72,
+          91
+        ],
+        [
+          "src/click/utils.py",
+          499,
+          500
+        ]
+      ]
+    },
+    {
+      "id": 43,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 6.618,
+      "trials_ms": [
+        7.428,
+        6.232,
+        6.618
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ],
+        [
+          "src/click/decorators.py",
+          47,
+          71
+        ],
+        [
+          "src/click/core.py",
+          767,
+          774
+        ],
+        [
+          "src/click/decorators.py",
+          72,
+          91
+        ],
+        [
+          "src/click/utils.py",
+          499,
+          500
+        ]
+      ]
+    },
+    {
+      "id": 44,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.501,
+      "trials_ms": [
+        7.164,
+        7.501,
+        8.121
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.2,
+      "top5": [
+        [
+          "src/click/termui.py",
+          289,
+          329
+        ],
+        [
+          "src/click/decorators.py",
+          385,
+          387
+        ],
+        [
+          "src/click/core.py",
+          830,
+          832
+        ],
+        [
+          "src/click/core.py",
+          104,
+          106
+        ],
+        [
+          "src/click/termui.py",
+          330,
+          345
+        ]
+      ]
+    },
+    {
+      "id": 44,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 9.15,
+      "trials_ms": [
+        9.15,
+        8.258,
+        9.312
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          104,
+          106
+        ],
+        [
+          "src/click/core.py",
+          830,
+          832
+        ],
+        [
+          "src/click/decorators.py",
+          385,
+          387
+        ],
+        [
+          "src/click/exceptions.py",
+          362,
+          363
+        ],
+        [
+          "src/click/termui.py",
+          289,
+          329
+        ]
+      ]
+    },
+    {
+      "id": 44,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.181,
+      "trials_ms": [
+        8.181,
+        8.058,
+        9.266
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          104,
+          106
+        ],
+        [
+          "src/click/core.py",
+          830,
+          832
+        ],
+        [
+          "src/click/exceptions.py",
+          362,
+          363
+        ],
+        [
+          "src/click/decorators.py",
+          385,
+          387
+        ],
+        [
+          "src/click/termui.py",
+          289,
+          329
+        ]
+      ]
+    },
+    {
+      "id": 45,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.873,
+      "trials_ms": [
+        8.294,
+        7.494,
+        7.873
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_compat.py",
+          491,
+          492
+        ],
+        [
+          "src/click/_compat.py",
+          502,
+          513
+        ],
+        [
+          "src/click/termui.py",
+          768,
+          777
+        ],
+        [
+          "src/click/testing.py",
+          535,
+          540
+        ],
+        [
+          "src/click/termui.py",
+          85,
+          105
+        ]
+      ]
+    },
+    {
+      "id": 45,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 11.053,
+      "trials_ms": [
+        11.053,
+        11.172,
+        9.815
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_compat.py",
+          491,
+          492
+        ],
+        [
+          "src/click/termui.py",
+          768,
+          777
+        ],
+        [
+          "src/click/_compat.py",
+          502,
+          513
+        ],
+        [
+          "src/click/_termui_impl.py",
+          26,
+          26
+        ],
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ]
+      ]
+    },
+    {
+      "id": 45,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 10.558,
+      "trials_ms": [
+        10.558,
+        10.607,
+        9.257
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_compat.py",
+          491,
+          492
+        ],
+        [
+          "src/click/termui.py",
+          768,
+          777
+        ],
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/_compat.py",
+          502,
+          513
+        ],
+        [
+          "src/click/_termui_impl.py",
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "id": 46,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 8.161,
+      "trials_ms": [
+        9.886,
+        8.161,
+        7.963
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/exceptions.py",
+          366,
+          378
+        ],
+        [
+          "src/click/core.py",
+          834,
+          842
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          711,
+          727
+        ],
+        [
+          "src/click/core.py",
+          704,
+          709
+        ]
+      ]
+    },
+    {
+      "id": 46,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 9.6,
+      "trials_ms": [
+        9.681,
+        9.343,
+        9.6
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/core.py",
+          569,
+          581
+        ],
+        [
+          "src/click/core.py",
+          834,
+          842
+        ],
+        [
+          "src/click/core.py",
+          711,
+          727
+        ],
+        [
+          "src/click/exceptions.py",
+          377,
+          378
+        ],
+        [
+          "src/click/core.py",
+          822,
+          828
+        ]
+      ]
+    },
+    {
+      "id": 46,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.89,
+      "trials_ms": [
+        8.89,
+        8.823,
+        9.904
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/core.py",
+          569,
+          581
+        ],
+        [
+          "src/click/core.py",
+          834,
+          842
+        ],
+        [
+          "src/click/core.py",
+          711,
+          727
+        ],
+        [
+          "src/click/core.py",
+          822,
+          828
+        ],
+        [
+          "src/click/exceptions.py",
+          377,
+          378
+        ]
+      ]
+    },
+    {
+      "id": 47,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.206,
+      "trials_ms": [
+        7.206,
+        7.654,
+        6.911
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          908,
+          922
+        ],
+        [
+          "src/click/core.py",
+          50,
+          50
+        ],
+        [
+          "src/click/exceptions.py",
+          9,
+          9
+        ],
+        [
+          "src/click/core.py",
+          281,
+          317
+        ],
+        [
+          "src/click/core.py",
+          318,
+          360
+        ]
+      ]
+    },
+    {
+      "id": 47,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.048,
+      "trials_ms": [
+        8.531,
+        7.989,
+        8.048
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.25,
+      "top5": [
+        [
+          "src/click/exceptions.py",
+          44,
+          49
+        ],
+        [
+          "src/click/exceptions.py",
+          54,
+          55
+        ],
+        [
+          "src/click/exceptions.py",
+          8,
+          8
+        ],
+        [
+          "src/click/exceptions.py",
+          57,
+          65
+        ],
+        [
+          "src/click/utils.py",
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "id": 47,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.068,
+      "trials_ms": [
+        8.068,
+        8.036,
+        8.099
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/click/exceptions.py",
+          44,
+          49
+        ],
+        [
+          "src/click/exceptions.py",
+          54,
+          55
+        ],
+        [
+          "src/click/exceptions.py",
+          57,
+          65
+        ],
+        [
+          "src/click/exceptions.py",
+          8,
+          8
+        ],
+        [
+          "src/click/core.py",
+          37,
+          37
+        ]
+      ]
+    },
+    {
+      "id": 48,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.291,
+      "trials_ms": [
+        6.782,
+        7.391,
+        7.291
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/globals.py",
+          20,
+          41
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ],
+        [
+          "src/click/testing.py",
+          427,
+          464
+        ],
+        [
+          "src/click/core.py",
+          834,
+          842
+        ]
+      ]
+    },
+    {
+      "id": 48,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.324,
+      "trials_ms": [
+        8.45,
+        7.823,
+        8.324
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/testing.py",
+          94,
+          101
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ],
+        [
+          "src/click/_winconsole.py",
+          14,
+          14
+        ],
+        [
+          "src/click/_winconsole.py",
+          215,
+          216
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ]
+      ]
+    },
+    {
+      "id": 48,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 7.876,
+      "trials_ms": [
+        7.876,
+        7.678,
+        8.538
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/testing.py",
+          94,
+          101
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ],
+        [
+          "src/click/_winconsole.py",
+          14,
+          14
+        ],
+        [
+          "src/click/termui.py",
+          12,
+          12
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ]
+      ]
+    },
+    {
+      "id": 49,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.239,
+      "trials_ms": [
+        7.477,
+        7.066,
+        7.239
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/shell_completion.py",
+          694,
+          743
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/core.py",
+          240,
+          280
+        ],
+        [
+          "src/click/core.py",
+          1382,
+          1383
+        ],
+        [
+          "src/click/core.py",
+          996,
+          1027
+        ]
+      ]
+    },
+    {
+      "id": 49,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.765,
+      "trials_ms": [
+        8.765,
+        8.362,
+        8.86
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/click/core.py",
+          1382,
+          1383
+        ],
+        [
+          "src/click/core.py",
+          1385,
+          1390
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/core.py",
+          373,
+          410
+        ],
+        [
+          "src/click/core.py",
+          1189,
+          1198
+        ]
+      ]
+    },
+    {
+      "id": 49,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.909,
+      "trials_ms": [
+        9.075,
+        8.601,
+        8.909
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.3333333333333333,
+      "top5": [
+        [
+          "src/click/core.py",
+          1382,
+          1383
+        ],
+        [
+          "src/click/core.py",
+          1385,
+          1390
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ],
+        [
+          "src/click/core.py",
+          373,
+          410
+        ],
+        [
+          "src/click/core.py",
+          1028,
+          1070
+        ]
+      ]
+    },
+    {
+      "id": 50,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.052,
+      "trials_ms": [
+        7.095,
+        7.052,
+        7.046
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2716,
+          2747
+        ],
+        [
+          "src/click/core.py",
+          924,
+          941
+        ],
+        [
+          "src/click/core.py",
+          872,
+          907
+        ],
+        [
+          "src/click/core.py",
+          3290,
+          3320
+        ],
+        [
+          "src/click/core.py",
+          2613,
+          2646
+        ]
+      ]
+    },
+    {
+      "id": 50,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.046,
+      "trials_ms": [
+        8.046,
+        7.488,
+        8.974
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          1382,
+          1383
+        ],
+        [
+          "src/click/core.py",
+          1385,
+          1390
+        ],
+        [
+          "src/click/core.py",
+          3290,
+          3320
+        ],
+        [
+          "src/click/core.py",
+          1071,
+          1108
+        ],
+        [
+          "src/click/core.py",
+          1115,
+          1124
+        ]
+      ]
+    },
+    {
+      "id": 50,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 7.437,
+      "trials_ms": [
+        7.403,
+        7.437,
+        8.556
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          1382,
+          1383
+        ],
+        [
+          "src/click/core.py",
+          1385,
+          1390
+        ],
+        [
+          "src/click/core.py",
+          1071,
+          1108
+        ],
+        [
+          "src/click/core.py",
+          3290,
+          3320
+        ],
+        [
+          "src/click/core.py",
+          1115,
+          1124
+        ]
+      ]
+    },
+    {
+      "id": 51,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.753,
+      "trials_ms": [
+        7.735,
+        8.056,
+        7.753
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2153,
+          2188
+        ],
+        [
+          "src/click/core.py",
+          2124,
+          2152
+        ]
+      ]
+    },
+    {
+      "id": 51,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 9.313,
+      "trials_ms": [
+        9.683,
+        9.205,
+        9.313
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2392,
+          2395
+        ],
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ],
+        [
+          "src/click/core.py",
+          2495,
+          2522
+        ]
+      ]
+    },
+    {
+      "id": 51,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 10.007,
+      "trials_ms": [
+        10.007,
+        9.119,
+        10.083
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/core.py",
+          2095,
+          2123
+        ],
+        [
+          "src/click/core.py",
+          2392,
+          2395
+        ],
+        [
+          "src/click/core.py",
+          2388,
+          2390
+        ],
+        [
+          "src/click/core.py",
+          2239,
+          2242
+        ],
+        [
+          "src/click/core.py",
+          2544,
+          2561
+        ]
+      ]
+    },
+    {
+      "id": 52,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.737,
+      "trials_ms": [
+        7.737,
+        7.71,
+        8.021
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/core.py",
+          583,
+          619
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ],
+        [
+          "src/click/decorators.py",
+          72,
+          91
+        ]
+      ]
+    },
+    {
+      "id": 52,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 10.006,
+      "trials_ms": [
+        10.006,
+        9.815,
+        10.269
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          14,
+          14
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/decorators.py",
+          35,
+          44
+        ]
+      ]
+    },
+    {
+      "id": 52,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 9.788,
+      "trials_ms": [
+        9.788,
+        9.665,
+        10.464
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 0.5,
+      "top5": [
+        [
+          "src/click/decorators.py",
+          14,
+          14
+        ],
+        [
+          "src/click/decorators.py",
+          24,
+          32
+        ],
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/__init__.py",
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "id": 53,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.345,
+      "trials_ms": [
+        6.746,
+        7.345,
+        7.543
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          383,
+          420
+        ],
+        [
+          "src/click/_textwrap.py",
+          10,
+          19
+        ],
+        [
+          "src/click/utils.py",
+          486,
+          512
+        ],
+        [
+          "src/click/formatting.py",
+          87,
+          94
+        ],
+        [
+          "src/click/_winconsole.py",
+          232,
+          239
+        ]
+      ]
+    },
+    {
+      "id": 53,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.365,
+      "trials_ms": [
+        8.424,
+        8.185,
+        8.365
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          411,
+          412
+        ],
+        [
+          "src/click/formatting.py",
+          87,
+          94
+        ],
+        [
+          "src/click/_termui_impl.py",
+          401,
+          405
+        ],
+        [
+          "src/click/_winconsole.py",
+          190,
+          219
+        ],
+        [
+          "src/click/_termui_impl.py",
+          414,
+          417
+        ]
+      ]
+    },
+    {
+      "id": 53,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.009,
+      "trials_ms": [
+        8.009,
+        7.715,
+        8.869
+      ],
+      "recall": 0.0,
+      "hit": 0,
+      "rr": 0,
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          411,
+          412
+        ],
+        [
+          "src/click/_termui_impl.py",
+          414,
+          417
+        ],
+        [
+          "src/click/formatting.py",
+          87,
+          94
+        ],
+        [
+          "src/click/_winconsole.py",
+          190,
+          219
+        ],
+        [
+          "src/click/_termui_impl.py",
+          401,
+          405
+        ]
+      ]
+    },
+    {
+      "id": 54,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.498,
+      "trials_ms": [
+        7.526,
+        7.105,
+        7.498
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/core.py",
+          1345,
+          1380
+        ]
+      ]
+    },
+    {
+      "id": 54,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 10.379,
+      "trials_ms": [
+        10.379,
+        9.374,
+        10.716
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/globals.py",
+          4,
+          4
+        ],
+        [
+          "src/click/utils.py",
+          178,
+          179
+        ],
+        [
+          "src/click/_compat.py",
+          476,
+          477
+        ]
+      ]
+    },
+    {
+      "id": 54,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 9.75,
+      "trials_ms": [
+        9.734,
+        9.75,
+        10.651
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/globals.py",
+          44,
+          46
+        ],
+        [
+          "src/click/globals.py",
+          4,
+          4
+        ],
+        [
+          "src/click/utils.py",
+          178,
+          179
+        ],
+        [
+          "src/click/_compat.py",
+          476,
+          477
+        ]
+      ]
+    },
+    {
+      "id": 55,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 8.327,
+      "trials_ms": [
+        8.327,
+        8.051,
+        8.493
+      ],
+      "recall": 0.5,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/core.py",
+          663,
+          690
+        ],
+        [
+          "src/click/globals.py",
+          16,
+          17
+        ],
+        [
+          "src/click/core.py",
+          834,
+          842
+        ],
+        [
+          "src/click/globals.py",
+          12,
+          13
+        ]
+      ]
+    },
+    {
+      "id": 55,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 10.712,
+      "trials_ms": [
+        10.712,
+        10.512,
+        10.804
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/core.py",
+          569,
+          581
+        ],
+        [
+          "src/click/utils.py",
+          217,
+          218
+        ],
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/_compat.py",
+          476,
+          477
+        ]
+      ]
+    },
+    {
+      "id": 55,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 10.678,
+      "trials_ms": [
+        10.678,
+        10.379,
+        10.987
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/globals.py",
+          49,
+          51
+        ],
+        [
+          "src/click/core.py",
+          569,
+          581
+        ],
+        [
+          "src/click/utils.py",
+          217,
+          218
+        ],
+        [
+          "src/click/core.py",
+          564,
+          567
+        ],
+        [
+          "src/click/_compat.py",
+          476,
+          477
+        ]
+      ]
+    },
+    {
+      "id": 56,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 6.787,
+      "trials_ms": [
+        7.016,
+        6.739,
+        6.787
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          3229,
+          3272
+        ],
+        [
+          "src/click/core.py",
+          4101,
+          4123
+        ],
+        [
+          "src/click/core.py",
+          3274,
+          3288
+        ],
+        [
+          "src/click/core.py",
+          4125,
+          4156
+        ],
+        [
+          "src/click/core.py",
+          3816,
+          3824
+        ]
+      ]
+    },
+    {
+      "id": 56,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.088,
+      "trials_ms": [
+        8.316,
+        7.842,
+        8.088
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          3229,
+          3272
+        ],
+        [
+          "src/click/testing.py",
+          418,
+          425
+        ],
+        [
+          "src/click/core.py",
+          4101,
+          4123
+        ],
+        [
+          "src/click/core.py",
+          3816,
+          3824
+        ],
+        [
+          "src/click/core.py",
+          4125,
+          4156
+        ]
+      ]
+    },
+    {
+      "id": 56,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 7.972,
+      "trials_ms": [
+        7.938,
+        7.972,
+        8.542
+      ],
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "top5": [
+        [
+          "src/click/core.py",
+          3229,
+          3272
+        ],
+        [
+          "src/click/testing.py",
+          418,
+          425
+        ],
+        [
+          "src/click/core.py",
+          4101,
+          4123
+        ],
+        [
+          "src/click/core.py",
+          3816,
+          3824
+        ],
+        [
+          "src/click/core.py",
+          3274,
+          3288
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 6.59,
+      "trials_ms": [
+        6.59,
+        6.89,
+        6.289
+      ],
+      "top5": [
+        [
+          "src/click/testing.py",
+          41,
+          45
+        ],
+        [
+          "src/click/shell_completion.py",
+          388,
+          393
+        ],
+        [
+          "src/click/shell_completion.py",
+          56,
+          58
+        ],
+        [
+          "src/click/shell_completion.py",
+          394,
+          425
+        ],
+        [
+          "src/click/core.py",
+          2057,
+          2087
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 7.717,
+      "trials_ms": [
+        8.048,
+        7.589,
+        7.717
+      ],
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          694,
+          709
+        ],
+        [
+          "src/click/_winconsole.py",
+          259,
+          269
+        ],
+        [
+          "src/click/_termui_impl.py",
+          881,
+          883
+        ],
+        [
+          "src/click/_termui_impl.py",
+          423,
+          446
+        ],
+        [
+          "src/click/termui.py",
+          987,
+          990
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 7.52,
+      "trials_ms": [
+        7.52,
+        7.411,
+        8.152
+      ],
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          694,
+          709
+        ],
+        [
+          "src/click/_winconsole.py",
+          259,
+          269
+        ],
+        [
+          "src/click/termui.py",
+          987,
+          990
+        ],
+        [
+          "src/click/_termui_impl.py",
+          423,
+          446
+        ],
+        [
+          "src/click/_termui_impl.py",
+          881,
+          883
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 7.87,
+      "trials_ms": [
+        7.87,
+        7.621,
+        7.908
+      ],
+      "top5": [
+        [
+          "src/click/core.py",
+          2429,
+          2429
+        ],
+        [
+          "src/click/core.py",
+          1838,
+          1852
+        ],
+        [
+          "src/click/core.py",
+          2434,
+          2469
+        ],
+        [
+          "src/click/testing.py",
+          625,
+          635
+        ],
+        [
+          "src/click/core.py",
+          2677,
+          2715
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 8.746,
+      "trials_ms": [
+        8.99,
+        8.746,
+        8.698
+      ],
+      "top5": [
+        [
+          "src/click/_termui_impl.py",
+          162,
+          166
+        ],
+        [
+          "src/click/core.py",
+          1129,
+          1136
+        ],
+        [
+          "src/click/_termui_impl.py",
+          15,
+          15
+        ],
+        [
+          "src/click/core.py",
+          844,
+          848
+        ],
+        [
+          "src/click/core.py",
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 8.294,
+      "trials_ms": [
+        8.294,
+        8.269,
+        8.788
+      ],
+      "top5": [
+        [
+          "src/click/core.py",
+          1129,
+          1136
+        ],
+        [
+          "src/click/_termui_impl.py",
+          162,
+          166
+        ],
+        [
+          "src/click/core.py",
+          844,
+          848
+        ],
+        [
+          "src/click/core.py",
+          13,
+          13
+        ],
+        [
+          "src/click/_termui_impl.py",
+          15,
+          15
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 5.795,
+      "trials_ms": [
+        7.357,
+        5.795,
+        5.77
+      ],
+      "top5": [
+        [
+          "src/click/termui.py",
+          79,
+          82
+        ],
+        [
+          "src/click/decorators.py",
+          400,
+          414
+        ],
+        [
+          "src/click/core.py",
+          4088,
+          4099
+        ],
+        [
+          "src/click/termui.py",
+          180,
+          210
+        ],
+        [
+          "src/click/core.py",
+          3545,
+          3588
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 9.072,
+      "trials_ms": [
+        9.072,
+        8.315,
+        9.547
+      ],
+      "top5": [
+        [
+          "src/click/termui.py",
+          79,
+          82
+        ],
+        [
+          "src/click/termui.py",
+          235,
+          245
+        ],
+        [
+          "src/click/termui.py",
+          246,
+          286
+        ],
+        [
+          "src/click/termui.py",
+          168,
+          179
+        ],
+        [
+          "src/click/termui.py",
+          153,
+          165
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 9.29,
+      "trials_ms": [
+        8.648,
+        9.331,
+        9.29
+      ],
+      "top5": [
+        [
+          "src/click/termui.py",
+          79,
+          82
+        ],
+        [
+          "src/click/termui.py",
+          246,
+          286
+        ],
+        [
+          "src/click/termui.py",
+          235,
+          245
+        ],
+        [
+          "src/click/termui.py",
+          168,
+          179
+        ],
+        [
+          "src/click/termui.py",
+          153,
+          165
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "repo": "pallets/click",
+      "mode": "bge",
+      "ms": 6.726,
+      "trials_ms": [
+        6.509,
+        6.726,
+        6.773
+      ],
+      "top5": [
+        [
+          "src/click/decorators.py",
+          585,
+          594
+        ],
+        [
+          "src/click/decorators.py",
+          425,
+          454
+        ],
+        [
+          "src/click/decorators.py",
+          145,
+          147
+        ],
+        [
+          "src/click/core.py",
+          2677,
+          2715
+        ],
+        [
+          "src/click/_winconsole.py",
+          34,
+          35
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "repo": "pallets/click",
+      "mode": "code",
+      "ms": 10.414,
+      "trials_ms": [
+        10.414,
+        9.622,
+        11.724
+      ],
+      "top5": [
+        [
+          "src/click/shell_completion.py",
+          394,
+          425
+        ],
+        [
+          "src/click/testing.py",
+          411,
+          416
+        ],
+        [
+          "src/click/decorators.py",
+          487,
+          494
+        ],
+        [
+          "src/click/utils.py",
+          548,
+          567
+        ],
+        [
+          "src/click/shell_completion.py",
+          427,
+          429
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "repo": "pallets/click",
+      "mode": "adapted",
+      "ms": 9.728,
+      "trials_ms": [
+        9.728,
+        9.68,
+        11.038
+      ],
+      "top5": [
+        [
+          "src/click/shell_completion.py",
+          394,
+          425
+        ],
+        [
+          "src/click/decorators.py",
+          487,
+          494
+        ],
+        [
+          "src/click/testing.py",
+          411,
+          416
+        ],
+        [
+          "src/click/utils.py",
+          548,
+          567
+        ],
+        [
+          "src/click/utils.py",
+          515,
+          547
+        ]
+      ]
+    }
+  ]
+}

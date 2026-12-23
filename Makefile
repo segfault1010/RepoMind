@@ -109,3 +109,11 @@ preview: worker-build
 .PHONY: benchmark-graph
 benchmark-graph: encoder
 	cd backend && uv run --locked python graph_benchmark.py
+
+.PHONY: train-embeddings benchmark-embeddings
+train-embeddings:
+	bash scripts/embedding-lab.sh
+	cd backend && OPENBLAS_NUM_THREADS=1 uv run --locked python embedding_lab.py
+
+benchmark-embeddings: encoder train-embeddings
+	cd backend && OPENBLAS_NUM_THREADS=1 uv run --locked python embedding_eval.py
