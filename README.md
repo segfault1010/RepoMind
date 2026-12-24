@@ -93,6 +93,9 @@ size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 | `make e2e` | Desktop and mobile Playwright tests against a running app |
 | `make train-embeddings` | Mine hard negatives and train a query projection on CPU |
 | `make benchmark-embeddings` | Train and compare BGE, Jina Code and the adapted encoder on held-out repositories |
+| `make worker` | Add one consumer for the high and normal indexing queues |
+| `make benchmark-workers` | Measure concurrent indexing and kill a disposable worker during embedding |
+| `make monitor` | Start local Prometheus and Grafana with two provisioned dashboards |
 | `make benchmark-graph` | Compare hybrid and graph retrieval, then generate paired multi-file answers with local Qwen |
 | `make benchmark` | Compare five retrieval configurations on pinned packages |
 | `make local-build` | Build only the local Next.js app |
@@ -109,6 +112,10 @@ See [troubleshooting](docs/architecture.md#troubleshooting) and the
 [release checks](evaluation/reliability.md).
 
 ## Indexing and retrieval
+
+`make dev` starts one consumer. Run `make worker` in another terminal for
+parallel indexing. See [worker operations and measurements](evaluation/workers.md)
+for priority requests, capacity limits, recovery and dashboard setup.
 
 The worker pins a commit, filters the tree and splits source code by syntax
 and Markdown by heading. BGE encodes each passage into 384 dimensions. A sync

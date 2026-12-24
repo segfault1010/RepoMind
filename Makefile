@@ -117,3 +117,11 @@ train-embeddings:
 
 benchmark-embeddings: encoder train-embeddings
 	cd backend && OPENBLAS_NUM_THREADS=1 uv run --locked python embedding_eval.py
+
+.PHONY: benchmark-workers
+benchmark-workers: encoder
+	cd backend && PATH="$(CURDIR)/.local/redis-7.4.2/src:$$PATH" uv run --locked python worker_benchmark.py
+
+.PHONY: monitor
+monitor:
+	bash scripts/monitor.sh

@@ -1,7 +1,8 @@
+import asyncio
 import json
 import logging
 import re
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from time import perf_counter
 from uuid import uuid4
 
@@ -16,16 +17,23 @@ from starlette.exceptions import HTTPException
 
 from .chat import router as chat_router
 from .database import engine, queue
-from .repositories import router
+from .indexing import metrics, watchdog
+from .repositories import DB, router
 
 log = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
-    queue.close()
-    engine.dispose()
+    task = asyncio.create_task(watchdog())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+        queue.close()
+        engine.dispose()
 
 
 app = FastAPI(title="RepoMind", version="1.0.0", lifespan=lifespan)
@@ -119,3 +127,8 @@ def ready(response: Response):
     if not (database and redis):
         response.status_code = 503
     return {"database": database, "redis": redis}
+
+
+@app.get("/metrics", include_in_schema=False)
+def scrape(db: DB):
+    return metrics(db)

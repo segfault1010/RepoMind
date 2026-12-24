@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis import Redis
 from redis.backoff import NoBackoff
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     )
     database_url: str
     redis_url: str
+    indexing_capacity: int = Field(default=32, ge=1, le=1000)
     github_token: str = ""
 
 

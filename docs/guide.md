@@ -384,7 +384,7 @@ installation on Linux. Run commands from the repository root.
 2. Choose **one** database setup below, then run `make migrate`.
 3. For chat and smoke checks, start `make ollama` in a separate terminal unless Ollama is already serving.
 4. Run `make model` once to download Qwen2.5-Coder 3B (about 1.9 GB).
-5. Run `make dev` for Next.js, FastAPI and one serial RQ worker and open [RepoMind](http://127.0.0.1:3000).
+5. Run `make dev` for Next.js, FastAPI and one RQ worker and open [RepoMind](http://127.0.0.1:3000).
    [API docs](http://127.0.0.1:8000/docs) include the process health check.
 6. Run `make smoke` in another terminal to verify the UI, API, proxy, vector
    operations, Redis and a real model response.

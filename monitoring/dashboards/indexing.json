@@ -1,0 +1,100 @@
+{
+  "uid": "repomind-indexing",
+  "title": "RepoMind / Indexing",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Workers with recent heartbeats",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "repomind"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "repomind_workers",
+          "legendFormat": "workers"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Admission slots used (%)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "repomind"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(repomind_indexing_runs{status=~\"QUEUED|FETCHING|PARSING|EMBEDDING\"}) / scalar(repomind_indexing_capacity)",
+          "legendFormat": "used"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Waiting by priority",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "repomind"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "repomind_queue_depth",
+          "legendFormat": "{{priority}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "In progress",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "repomind"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "repomind_indexing_runs{status=~\"FETCHING|PARSING|EMBEDDING\"}",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    }
+  ]
+}

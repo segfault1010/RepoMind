@@ -128,7 +128,7 @@ covers model downloads and the opt-in fallback.
 | Symptom | Check and recovery |
 | --- | --- |
 | API starts but readiness fails | Inspect `curl -sS http://127.0.0.1:8000/ready`. Start PostgreSQL and Redis, check the root environment URLs and run `make migrate`. |
-| Import stays queued | Confirm the worker logs show `Listening on repomind-imports` and the API and worker share a Redis URL. Start `make worker` only if no worker is running. |
+| Import stays queued | Confirm the worker logs show `Listening on repomind-imports` and the API and worker share a Redis URL. Run `make worker` to add a consumer. Check [capacity and heartbeats](../evaluation/workers.md). |
 | GitHub refuses an import | Check the public URL and rate limit. Wait for reset or configure the optional token and restart the worker. Retry the failed import. |
 | Search returns 409 | Check the run status. Wait for indexing or sync the repository to rebuild an incompatible index. |
 | Chat returns 502 or 503 | For rejected citations inspect the search results directly. For a model outage check `ollama list`, start Ollama and run `make model`. |

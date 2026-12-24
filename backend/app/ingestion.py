@@ -19,6 +19,9 @@ from .models import CodeChunk, File, IndexingRun, Repository
 QUEUE_NAME = "repomind-imports"
 TIMEOUT = 1800
 imports = Queue(QUEUE_NAME, connection=queue, serializer=JSONSerializer)
+urgent = Queue(QUEUE_NAME + "-high", connection=queue, serializer=JSONSerializer)
+QUEUES = (urgent, imports)
+PENDING = ("QUEUED", "FETCHING", "PARSING", "EMBEDDING")
 log = logging.getLogger(__name__)
 
 
@@ -27,7 +30,7 @@ def discard_failed_run(db: Session, run_id: int, message: str):
         update(IndexingRun)
         .where(
             IndexingRun.id == run_id,
-            IndexingRun.status.in_(["QUEUED", "FETCHING", "PARSING", "EMBEDDING"]),
+            IndexingRun.status.in_(PENDING),
         )
         .values(status="FAILED", error_message=message, completed_at=datetime.now(UTC))
         .returning(IndexingRun.id)
@@ -44,8 +47,14 @@ def fail(db: Session, run_id: int, message: str):
 
 
 def download(db: Session, run_id: int, client: httpx.Client):
-    run = db.get(IndexingRun, run_id, with_for_update=True)
-    if not run or run.status != "QUEUED":
+    # A duplicate must not lock a run already close to publication (NOWAIT).
+    run = db.scalar(
+        select(IndexingRun)
+        .where(IndexingRun.id == run_id, IndexingRun.status == "QUEUED")
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if run is None:
         return
     repo = db.get(Repository, run.repository_id)
     github = GitHub(client, repo.owner, repo.name)
@@ -178,7 +187,7 @@ def parse_snapshot(db: Session, run: IndexingRun, files: list[File]):
     run.completed_at = datetime.now(UTC)
 
 
-def ingest(run_id: int):
+def ingest(run_id: int) -> bool:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "RepoMind"}
     if settings.github_token:
         headers["Authorization"] = "Bearer " + settings.github_token
@@ -188,8 +197,16 @@ def ingest(run_id: int):
     ):
         try:
             download(db, run_id, client)
+            return True
         except ImportFailure as exc:
             fail(db, run_id, str(exc))
         except Exception as exc:  # noqa: BLE001 - isolate worker failures without exposing input
             log.error("Import %s failed: %s", run_id, type(exc).__name__)
             fail(db, run_id, "Import interrupted. Check the worker and retry.")
+    return False
+
+
+def index_job(run_id: int):
+    # Keep source text, credentials and upstream errors out of RQ tracebacks.
+    if not ingest(run_id):
+        raise RuntimeError("Indexing failed. See repository status.") from None

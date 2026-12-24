@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,10 +8,18 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import embeddings, retrieval
-from .database import get_session
+from .database import get_session, settings
 from .dependencies import analyze, store_graph
 from .github import parse_url
-from .ingestion import TIMEOUT, discard_failed_run, fail, imports, ingest
+from .ingestion import (
+    PENDING,
+    TIMEOUT,
+    discard_failed_run,
+    fail,
+    imports,
+    index_job,
+    urgent,
+)
 from .languages import SourceLanguage
 from .models import CodeChunk, Dependency, File, IndexingRun, Repository
 
@@ -79,7 +87,11 @@ def delete_repository(db: DB, id: RepoId):
     db.commit()
 
 
+Priority = Literal["normal", "high"]
+
+
 class ImportRequest(BaseModel):
+    priority: Priority = "normal"
     url: str = Field(max_length=256)
 
 
@@ -144,7 +156,7 @@ def latest(db: Session, repo_id: int):
 
 
 def busy(run: IndexingRun | None):
-    return run and run.status in {"QUEUED", "FETCHING", "PARSING", "EMBEDDING"}
+    return run and run.status in PENDING
 
 
 def expired(run: IndexingRun):
@@ -172,11 +184,11 @@ def submit(data: ImportRequest, db: DB) -> ImportAccepted:
             discard_failed_run(db, previous.id, "Import timed out.")
         elif previous and previous.status != "FAILED":
             raise HTTPException(409, "Repository already imported or queued.")
-    return enqueue_run(db, repo)
+    return enqueue_run(db, repo, data.priority)
 
 
 @router.post("/{id}/sync", status_code=202)
-def sync(db: DB, id: RepoId) -> ImportAccepted:
+def sync(db: DB, id: RepoId, priority: Priority = "normal") -> ImportAccepted:
     repo = db.get(Repository, id, with_for_update=True)
     if not repo:
         raise HTTPException(404, "Repository not found")
@@ -187,10 +199,23 @@ def sync(db: DB, id: RepoId) -> ImportAccepted:
         discard_failed_run(db, previous.id, "Sync timed out.")
     elif busy(previous):
         raise HTTPException(409, "A sync is already running.")
-    return enqueue_run(db, repo)
+    return enqueue_run(db, repo, priority)
 
 
-def enqueue_run(db, repo):
+def enqueue_run(db, repo, priority: Priority):
+    # Serialize only admission. Count committed reservations even if a producer
+    # is still between the database commit and the Redis enqueue.
+    db.execute(select(func.pg_advisory_xact_lock(17001, 1)))
+    pending = db.scalar(
+        select(func.count())
+        .select_from(IndexingRun)
+        .where(IndexingRun.status.in_(PENDING))
+    )
+    if pending >= settings.indexing_capacity:
+        raise HTTPException(
+            429, "Indexing at capacity. Retry later.", headers={"Retry-After": "15"}
+        )
+    target = urgent if priority == "high" else imports
     rid = repo.id
     run = IndexingRun(repository_id=rid)
     db.add(run)
@@ -199,7 +224,14 @@ def enqueue_run(db, repo):
     db.commit()
     job_id = f"repomind-{run_id}"
     try:
-        imports.enqueue(ingest, run_id, job_id=job_id, job_timeout=TIMEOUT, ttl=TIMEOUT)
+        target.enqueue(
+            index_job,
+            run_id,
+            job_id=job_id,
+            job_timeout=TIMEOUT,
+            ttl=TIMEOUT,
+            failure_ttl=604800,
+        )
     except RedisError as exc:
         fail(db, run_id, "Queue unavailable. Restore Redis and retry.")
         raise HTTPException(503, "Import queue unavailable. Retry later.") from exc
