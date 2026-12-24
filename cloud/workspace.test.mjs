@@ -71,11 +71,14 @@ function fixture() {
   const state = { revision: "a", revoked: false };
   const api = async (url, opts) => {
     const path = new URL(url).pathname;
-    if (path === "/login/oauth/access_token")
+    if (path === "/login/oauth/access_token") {
+      assert.equal(opts.redirect, "manual");
+      assert.equal(opts.headers["User-Agent"], "RepoMind");
       return Response.json({
         access_token: JSON.parse(opts.body).code,
         expires_in: 3500,
       });
+    }
     if (path === "/user")
       return Response.json(
         opts.headers.Authorization === "Bearer bob"

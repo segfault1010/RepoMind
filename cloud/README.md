@@ -62,3 +62,17 @@ matches the repository default. Signed deliveries are coalesced on a
   [Queues quotas](https://developers.cloudflare.com/queues/platform/pricing/)
   and [AI allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/)
   before inviting users. Keep the account on Free.
+
+## Production verification on 24 December 2026
+
+The deployed workspace completed real GitHub App sign-in, indexed six files
+and 25 chunks from the public `pypa/sampleproject` commit `621e497`, and
+returned the correct function first in all five search modes. A generated
+answer cited the implementation and test. Opening the first citation showed
+the correct source lines. Sync reused all 25 vectors. Reload, test snapshot
+removal and logout were exercised. Anonymous repository requests returned
+HTTP 401.
+
+Private repository access, cross-account isolation and signed webhooks were
+tested with simulated identities or events. Live private imports, delivery
+from GitHub on push and production quota exhaustion remain unverified.

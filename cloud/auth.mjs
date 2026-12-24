@@ -198,8 +198,9 @@ export async function auth(req, env, url) {
     check(record, 400, "Expired sign-in. Start again.");
     const res = await fetch("https://github.com/login/oauth/access_token", {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       headers: {
+        "User-Agent": "RepoMind",
         Accept: "application/json",
         "Content-Type": "application/json",
       },
@@ -210,20 +211,33 @@ export async function auth(req, env, url) {
         redirect_uri: callback,
         code_verifier: record.verifier,
       }),
+    }).catch(() => {
+      throw new Problem(502, "Could not reach GitHub for sign-in.");
     });
-    const data = await res.json(),
+    check(res.ok, 502, "GitHub token exchange unavailable.");
+    const data = await res.json().catch(() => {
+        throw new Problem(502, "Unexpected GitHub token response.");
+      }),
       ttl = Math.min(28800, data.expires_in ?? 28800);
     check(
       res.ok && data.access_token && ttl > 0,
       400,
       "GitHub sign-in failed.",
     );
-    const user = await gh(data.access_token, "/user"),
+    const user = await gh(data.access_token, "/user").catch((e) => {
+        if (e instanceof Problem) throw e;
+        throw new Problem(502, "GitHub profile unavailable.");
+      }),
       sid = random();
     check(
       Number.isSafeInteger(user.id) && user.id > 0 && user.login,
       400,
       "Invalid account.",
+    );
+    const ciphertext = await crypt(env, user.id, data.access_token).catch(
+      () => {
+        throw new Problem(503, "Session encryption unavailable.");
+      },
     );
     await sql(
       env,
@@ -231,9 +245,13 @@ export async function auth(req, env, url) {
       user.id,
       await hash(sid),
       user.login,
-      await crypt(env, user.id, data.access_token),
+      ciphertext,
       now() + ttl,
-    ).run();
+    )
+      .run()
+      .catch(() => {
+        throw new Problem(503, "Session storage unavailable.");
+      });
     return redirect(env.ORIGIN + "/", "__Host-repomind", sid, ttl);
   }
   if (route === "logout" && req.method === "POST") {
