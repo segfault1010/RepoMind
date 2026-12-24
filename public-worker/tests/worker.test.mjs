@@ -76,7 +76,7 @@ test("streams UTF-8 across boundaries and accepts only trusted references", asyn
     {
       AI: {
         run: async (name, options) => {
-          assert.equal(name, "@cf/meta/llama-3.2-3b-instruct");
+          assert.equal(name, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
           assert.equal(options.max_tokens, 512);
           assert.equal(options.stream, true);
           assert.match(options.messages[1].content, /trusted/);

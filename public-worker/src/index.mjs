@@ -131,7 +131,7 @@ export default {
           return chunk;
         }),
       );
-      const stream = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+      const stream = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         messages: prompt(question, sources),
         max_tokens: 512,
         temperature: 0.1,

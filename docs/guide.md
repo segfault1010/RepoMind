@@ -18,7 +18,7 @@ sources. To index other repositories, run the local workspace below.
 Search for a symbol or enter a question and choose **Search**. Select a
 result to jump to the source. **Ask AI** sends your question and up to six
 excerpt IDs to Cloudflare Workers AI. Avoid entering secrets. The Worker
-loads the corresponding code itself and streams a Llama 3.2 answer.
+loads the corresponding code itself and streams a Llama 3.3 70B answer.
 Numbered references open the same snapshot. If an answer has no valid
 references, the UI labels the retrieved excerpts separately.
 

@@ -17,15 +17,15 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           version: "0.13.4"
       - name: Install pinned dependencies and start disposable services
@@ -59,7 +59,7 @@ jobs:
           cp public-worker/wrangler.jsonc .local/preview/
           sed -i 's|src/index.mjs|index.js|;s|../frontend/demo/out|./assets|' .local/preview/wrangler.jsonc
           test -s .local/preview/index.js
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: preview-${{ github.sha }}
           path: .local/preview
@@ -73,7 +73,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: preview-${{ github.sha }}
           path: release
@@ -81,12 +81,12 @@ jobs:
         run: |
           tar -C release -czf repomind.tar.gz .
           sha256sum repomind.tar.gz > repomind.tar.gz.sha256
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-${{ github.sha }}
           path: repomind.tar.gz*
           if-no-files-found: error
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24.24.0"
       - name: Deploy when Cloudflare credentials are configured

@@ -126,7 +126,7 @@ export default function Explorer({ slug }: { slug: string }) {
   }
   async function ask() {
     const chunks = selectSources(question, results, 6);
-    setBusy("Cloudflare · Llama 3.2");
+    setBusy("Cloudflare · Llama 3.3 70B");
     setNotice("");
     try {
       const res = await fetch("/api/chat", {
@@ -156,7 +156,7 @@ export default function Explorer({ slug }: { slug: string }) {
           const event = JSON.parse(line);
           if (event.error) throw Error();
           if (event.refs) {
-            finish(event, chunks, "Cloudflare · Llama 3.2");
+            finish(event, chunks, "Cloudflare · Llama 3.3 70B");
             return;
           }
           setDraft((d) => d + event.delta);

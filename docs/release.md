@@ -56,3 +56,34 @@ loopback and import only public code. Newer versions support [GitHub App sign-in
 - Built a code search and Q&A workspace with FastAPI, Next.js, Tree-sitter and pgvector, preserving commit-specific citations across repository updates.
 - Evaluated five retrieval configurations on 60 annotated questions across three Python projects. Default semantic search achieved 76.5% Hit@5 and 11.9 ms p95 retrieval latency on the held-out split.
 - Implemented incremental indexing that reused 95 of 96 vectors in a controlled one-function edit, reducing median worker time from 519 ms to 42 ms across three trials.
+
+## 24 December 2026 follow-up after Phase 18
+
+The [public explorer](https://repomind.repomind-labs.workers.dev/) still
+serves only Flask, Requests and Click. Cloudflare returned error 5028 for
+the retired Llama 3.2 model. The Worker now uses Llama 3.3 70B. A Chromium
+run against the rebuilt preview exercised a real Workers AI response,
+opened a Flask citation after reload and verified search during simulated
+quota and inference failures. The regular CI suite mocks hosted generation.
+Run the [live checks](guide.md#build-and-verify-the-public-site) before release.
+
+The local production run passed 161 backend tests with 95% line coverage
+including live Qwen, two frontend unit tests, eight Worker tests and 32
+desktop and mobile Chromium cases. A disposable workspace imported a live
+GitHub project, opened search results and deleted the snapshot. The
+two-account test used a simulated GitHub provider. Real private GitHub App
+authorization, a separate physical device, WebGPU and billing settings
+remain unverified.
+
+The npm and uv advisory checks found no known vulnerabilities. The review
+pinned GitHub Actions to immutable commits. Remaining Semgrep findings
+covered Git blob ID compatibility and a test counting two rows. Bandit
+flagged locally generated test XML, assertions and benchmark helpers.
+The secret scan found only placeholders, test markers, revisions and
+checksums. These checks cannot rule out every vulnerability.
+
+The [original evaluation](../evaluation/README.md) remains the evidence
+for model quality. Held-out Hit@5 was 76.5% against an 80% goal. Development
+citation precision was 68.4% against 90%. Only 12 of 50 answerable questions
+produced accepted cited answers with local Qwen. These scores do not
+measure the replacement hosted model.
