@@ -53,7 +53,7 @@ dev: encoder
 
 test: encoder
 	cd backend && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked python -m pytest -q
-	cd frontend && npm test && npm run lint && npx --no-install prettier --check src
+	cd frontend && npm test && npm run lint && npx --no-install eslint demo/app demo/runtime scripts/*.mjs && npx --no-install prettier --check src tests demo/app demo/runtime scripts/*.mjs ../public-worker/src/*.mjs ../public-worker/tests/*.mjs
 
 .PHONY: local-build export deploy worker-build
 build: local-build worker-build
