@@ -1,20 +1,26 @@
 # RepoMind
 
 Find the code behind a question and open the exact lines that support an answer.
-The local workspace indexes Python, JavaScript, TypeScript, TSX and Markdown
-from GitHub repositories. The default workspace accepts public code. Enable
-[GitHub App sign-in](docs/github.md) to index private code in an isolated workspace. Each
-result points to a specific commit, so you can revisit a citation after a sync.
+Search Python, JavaScript, TypeScript, TSX and Markdown across GitHub
+repositories. Each result points to a specific commit, so you can revisit
+a citation after a sync.
 
-[Live demo](https://repomind.repomind-labs.workers.dev/) ·
+[**Open RepoMind**](https://getrepomind.pages.dev/) ·
+[Try the sample demo](https://repomind.repomind-labs.workers.dev/) ·
 [Watch the walkthrough (MP4)](https://raw.githubusercontent.com/segfault1010/RepoMind/v1.0.0/docs/media/repomind.mp4) ·
 [Local setup](#local-installation) · [API reference](docs/guide.md#backend) ·
 [Release notes](docs/release.md)
 
-Try **Flask** in the public demo. Search for `dispatch_request`, open the
-first match and ask how Flask handles automatic OPTIONS requests. The demo
-also includes Requests and Click. Use the local app to import your own
-repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
+**Import your own repository.** Sign in with GitHub, paste a repository URL
+and select **Import repository**. For private repositories, use **Manage
+GitHub access** to grant access to selected repositories. Cloudflare stores
+imported code and chats, and Workers AI processes source excerpts and queries.
+See [cloud limits](cloud/README.md) or [set up GitHub sign-in locally](docs/github.md).
+
+**Explore without signing in.** In the sample demo, choose **Flask**, search
+for `dispatch_request`, open the first match and ask how Flask handles
+automatic OPTIONS requests. The demo also includes Requests and Click.
+Keep secrets out of prompts.
 
 ![RepoMind search opens the implementation of add_one](docs/media/search.png)
 
