@@ -1,6 +1,6 @@
 # RepoMind cloud workspace
 
-The [cloud workspace](https://repomind-app.repomind-labs.workers.dev/)
+The [cloud workspace](https://getrepomind.pages.dev/)
 uses the same Next.js workspace as the Linux deployment. Workers serves the
 export and implements its API. D1 stores GitHub identities, encrypted
 short-lived tokens, snapshots, chunks, embeddings and conversations.
@@ -76,3 +76,11 @@ HTTP 401.
 Private repository access, cross-account isolation and signed webhooks were
 tested with simulated identities or events. Live private imports, delivery
 from GitHub on push and production quota exhaustion remain unverified.
+
+## Short address
+
+The production Pages project serves the workspace through a fixed upstream.
+Keep both exact GitHub callbacks registered, including
+`https://getrepomind.pages.dev/api/v1/auth/callback`. Cookies are host-only.
+After deploying the main Worker, publish the proxy from the checkout with
+`frontend/node_modules/.bin/wrangler pages deploy cloud/pages --project-name getrepomind --branch main`.

@@ -432,7 +432,16 @@ export async function route(req, env) {
       429,
       "Rate limit reached. Retry in a minute.",
     );
-  if (url.pathname.startsWith("/api/v1/auth/")) return auth(req, env, url);
+  if (url.pathname.startsWith("/api/v1/auth/")) {
+    const site = "https://getrepomind.pages.dev";
+    if (
+      req.method === "GET" &&
+      req.headers.get("X-RepoMind-Site") === site &&
+      env.ORIGIN === "https://repomind-app.repomind-labs.workers.dev"
+    )
+      return auth(req, { ...env, ORIGIN: site }, url);
+    return auth(req, env, url);
+  }
   const user = await account(env, req);
   check(user, 401, "Sign in with GitHub.");
   return workspace(req, env, url, user);

@@ -284,3 +284,20 @@ test("authenticated private import, search, citations, history, sync and deletio
   await call("/auth/logout", alice, "POST");
   assert.equal((await call("/repos", alice)).status, 401);
 });
+
+test("only the exact Pages site can select the alternate OAuth callback", async () => {
+  const { env } = fixture();
+  env.ORIGIN = "https://repomind-app.repomind-labs.workers.dev";
+  const site = "https://getrepomind.pages.dev";
+  for (const candidate of [site, site + ".example.org", ""]) {
+    const req = new Request(env.ORIGIN + "/api/v1/auth/login", {
+      headers: { "X-RepoMind-Site": candidate },
+    });
+    const response = await worker.fetch(req, env);
+    const location = new URL(response.headers.get("Location"));
+    assert.equal(
+      location.searchParams.get("redirect_uri"),
+      (candidate === site ? site : env.ORIGIN) + "/api/v1/auth/callback",
+    );
+  }
+});
