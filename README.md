@@ -2,7 +2,8 @@
 
 Find the code behind a question and open the exact lines that support an answer.
 The local workspace indexes Python, JavaScript, TypeScript, TSX and Markdown
-from public GitHub repositories. Each
+from GitHub repositories. The default workspace accepts public code. Enable
+[GitHub App sign-in](docs/github.md) to index private code in an isolated workspace. Each
 result points to a specific commit, so you can revisit a citation after a sync.
 
 [Live demo](https://repomind.repomind-labs.workers.dev/) ·
@@ -12,7 +13,7 @@ result points to a specific commit, so you can revisit a citation after a sync.
 
 Try **Flask** in the public demo. Search for `dispatch_request`, open the
 first match and ask how Flask handles automatic OPTIONS requests. The demo
-also includes Requests and Click. Use the local app to import your own public
+also includes Requests and Click. Use the local app to import your own
 repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 
 ![RepoMind search opens the implementation of add_one](docs/media/search.png)
@@ -29,6 +30,7 @@ repository. Hosted questions go to Cloudflare. Keep secrets out of prompts.
 - Open a repository summary and jump to the most imported files. Choose graph-assisted search or chat to follow local imports.
 - [Explore dependencies](docs/guide.md#dependency-graph), trace reverse imports and estimate which files a change could affect.
 - Sync the default branch while the previous snapshot stays searchable.
+- Sign in with GitHub, synchronize on push, summarize pull requests and schedule deletion of indexed data.
 
 ## Architecture
 
@@ -80,7 +82,8 @@ the application. Run `docker compose down` to stop the containers.
 `make setup` creates a private root `.env` if absent. Keep it out of Git.
 `POSTGRES_PASSWORD` and the password in `DATABASE_URL` must agree.
 `REDIS_URL` selects the queue. Set `GITHUB_TOKEN` only if you need higher
-GitHub limits, then restart the worker. The app pins its encoder, vector
+GitHub limits in public-only mode, then restart the worker. See the
+[GitHub App setup](docs/github.md) for account-specific access. The app pins its encoder, vector
 size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 11434. Allow about 225 MB for encoder files and 1.9 GB for Qwen.
 

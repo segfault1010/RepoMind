@@ -8,7 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app import main
-from app.database import engine, get_session
+from app.database import engine, get_session, settings
 
 
 def pytest_addoption(parser):
@@ -17,6 +17,13 @@ def pytest_addoption(parser):
         action="store_true",
         help="Use a disposable PostgreSQL database",
     )
+
+
+@pytest.fixture(autouse=True)
+def isolated_credentials(monkeypatch):
+    # Never use a developer's live credentials in fixture imports.
+    monkeypatch.setattr(settings, "github_app_client_id", "")
+    monkeypatch.setattr(settings, "github_token", "")
 
 
 @pytest.fixture

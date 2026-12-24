@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from . import rag, retrieval
+from .auth import identity
 from .models import (
     Citation,
     CodeChunk,
@@ -65,8 +66,12 @@ def prepare(db: DB, id: RepoId, data: Question):
     repo = get_repository(db, id)
     history = []
     if data.conversation_id is not None:
-        chat = db.get(Conversation, data.conversation_id, with_for_update=True)
-        if not chat or chat.repository_id != id:
+        chat = db.scalar(
+            select(Conversation)
+            .filter_by(id=data.conversation_id, repository_id=id)
+            .with_for_update()
+        )
+        if not chat:
             raise HTTPException(404, "Conversation not found.")
         last = db.scalar(
             select(Message)
@@ -250,10 +255,14 @@ def conversations(id: RepoId, db: DB):
 
 @router.get("/conversations/{id}")
 def conversation(id: RepoId, db: DB):
-    chat = db.get(Conversation, id)
+    chat = db.scalar(
+        select(Conversation)
+        .join(Repository)
+        .where(Conversation.id == id, Repository.account_id == identity(db).id)
+    )
     if not chat:
         raise HTTPException(404, "Conversation not found.")
-    repo = db.get(Repository, chat.repository_id)
+    repo = get_repository(db, chat.repository_id)
     messages = db.scalars(
         select(Message).filter_by(conversation_id=id).order_by(Message.id)
     ).all()
@@ -305,9 +314,20 @@ class Rating(BaseModel):
 def feedback(id: RepoId, data: Rating, db: DB):
     if data.rating == 0:
         raise HTTPException(422, "Rating must be -1 or 1.")
-    message = db.get(Message, id)
-    if not message or message.role != "assistant" or message.status != "complete":
+    rid = db.scalar(
+        select(Conversation.repository_id)
+        .join(Message)
+        .join(Repository, Repository.id == Conversation.repository_id)
+        .where(
+            Message.id == id,
+            Message.role == "assistant",
+            Message.status == "complete",
+            Repository.account_id == identity(db).id,
+        )
+    )
+    if not rid:
         raise HTTPException(404, "Completed answer not found.")
+    get_repository(db, rid)
     item = Feedback(message_id=id, **data.model_dump())
     db.add(item)
     db.flush()

@@ -3,6 +3,7 @@
 See the [release checks and performance measurements](../evaluation/reliability.md) for coverage, clean startup, browser benchmarks and CI.
 
 Import public GitHub repositories and browse code and Markdown locally.
+For private repositories, see [GitHub App sign-in, webhooks and retention](github.md).
 RepoMind pins each snapshot to a commit. It displays source as text without
 executing it. Inspect code symbols and Markdown sections with exact source
 locations. Search code and documentation locally using natural language. Ask questions
@@ -174,7 +175,7 @@ a sync. See [resolution rules](architecture.md#static-dependencies).
 When upgrading from Phase 8, stop the previous worker, run `make migrate`
 with PostgreSQL running, then restart `make dev`. Existing READY snapshots
 remain available. Choose **Sync** on a repository card or in the workspace
-to check the public default branch. You can keep browsing and searching
+to check the default branch. You can keep browsing and searching
 the last successful snapshot during the update.
 
 ```sh
@@ -442,8 +443,8 @@ The database role needs permission to create the extension on first use.
 | GET /api/v1/repos/{id} | Repository metadata or 404 |
 | DELETE /api/v1/repos/{id} | Deletes the repository and associated records. Returns 204 or 404. |
 
-Keep this unauthenticated API on
-loopback. Browser access is restricted to localhost and 127.0.0.1 on port 3000.
+Keep the default unauthenticated API on loopback. For sign-in, see the
+[GitHub workspace API](github.md#api-and-synchronization).
 Use X-Request-ID to match API responses with structured server logs.
 
 Run `make integration` with PostgreSQL and Redis running. The configured role
@@ -453,16 +454,16 @@ drop only that test database. Ordinary `make test` skips these live database tes
 
 ## Import behavior
 
-- The worker resolves the public default branch, reads Git trees and downloads
+- The worker resolves the default branch, reads Git trees and downloads
   eligible blobs. Truncated trees are traversed directory by directory.
 - Imports move through QUEUED, FETCHING, PARSING, EMBEDDING and READY. Progress counts candidates
   checked. Binary, non-UTF-8, generated, dependency and likely sensitive content
-  can be skipped. File filtering is heuristic. Only import public code.
+  can be skipped. File filtering is heuristic. Only import code you are authorized to store.
 - Limit of 1,000 eligible files and 25 MB per snapshot. Individual files over
   500 KB are skipped. Symlinks and submodules are excluded. Only complete
   snapshots are published. Only READY snapshots are searchable.
 - GitHub API limits apply, especially during initial imports, which request each file.
-  Set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
+  In public-only mode set GITHUB_TOKEN in the ignored root .env for higher limits if needed,
   then restart the worker. Never include a token in a repository URL.
 - Temporary connection and server errors get two retries. For a FAILED import,
   correct the issue or wait for GitHub's rate limit to reset, then retry.

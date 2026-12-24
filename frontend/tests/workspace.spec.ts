@@ -54,6 +54,10 @@ async function ask(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({
+        json: { enabled: false, login: null, install_url: null },
+      });
     if (path.endsWith("/repos")) return route.fulfill({ json: [repo] });
     if (path.endsWith("/status"))
       return route.fulfill({

@@ -53,6 +53,8 @@ def attribution(repo):
 
 
 def export(db, repo):
+    if repo not in ("pallets/flask", "psf/requests", "pallets/click"):
+        raise ValueError("Only the pinned public demo repositories can be exported")
     slug = repo.split("/")[1]
     folder = OUTPUT / slug
     files = sources(repo)

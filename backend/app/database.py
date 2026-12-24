@@ -1,6 +1,8 @@
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from cryptography.fernet import Fernet
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis import Redis
 from redis.backoff import NoBackoff
@@ -11,12 +13,49 @@ from sqlalchemy.orm import Session
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
+        env_file=Path(__file__).resolve().parents[2] / ".env",
+        extra="ignore",
+        hide_input_in_errors=True,
     )
     database_url: str
     redis_url: str
     indexing_capacity: int = Field(default=32, ge=1, le=1000)
     github_token: str = ""
+    github_app_client_id: str = ""
+    github_app_client_secret: str = ""
+    github_app_slug: str = Field(default="", pattern=r"^[A-Za-z0-9-]*$")
+    github_webhook_secret: str = ""
+    session_encryption_key: str = ""
+    workspace_origin: str = "http://127.0.0.1:3000"
+
+    @model_validator(mode="after")
+    def validate_app(self):
+        fields = (
+            self.github_app_client_id,
+            self.github_app_client_secret,
+            self.github_app_slug,
+            self.github_webhook_secret,
+            self.session_encryption_key,
+        )
+        if any(fields):
+            if not all(value.strip() for value in fields):
+                raise ValueError("Incomplete GitHub App configuration")
+            Fernet(self.session_encryption_key)
+            origin = urlsplit(self.workspace_origin)
+            if (
+                not origin.hostname
+                or origin.username is not None
+                or self.workspace_origin != f"{origin.scheme}://{origin.netloc}"
+                or not (
+                    origin.scheme == "https"
+                    or (
+                        origin.scheme == "http"
+                        and origin.hostname in {"127.0.0.1", "localhost"}
+                    )
+                )
+            ):
+                raise ValueError("Use an HTTPS workspace origin or loopback HTTP")
+        return self
 
 
 settings = Settings()

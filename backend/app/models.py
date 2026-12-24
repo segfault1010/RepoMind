@@ -16,15 +16,28 @@ def parent(table: str):
     return mapped_column(sa.ForeignKey(f"{table}.id", ondelete="CASCADE"), index=True)
 
 
+class PushReceipt(Base):
+    __tablename__ = "push_receipts"
+    fingerprint: Mapped[str] = mapped_column(unique=True)
+
+
 class Repository(Base):
     __tablename__ = "repositories"
     owner: Mapped[str]
     name: Mapped[str]
-    github_url: Mapped[str] = mapped_column(unique=True)
+    github_url: Mapped[str]
+    account_id: Mapped[int] = mapped_column(sa.BigInteger, server_default="0")
+    github_id: Mapped[int | None] = mapped_column(sa.BigInteger, index=True)
+    private: Mapped[bool] = mapped_column(server_default=sa.false())
+    sync_pending: Mapped[bool] = mapped_column(server_default=sa.false())
+    expires_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), index=True
+    )
     default_branch: Mapped[str | None]
     active_indexing_run_id: Mapped[int | None]
     __table_args__ = (
-        sa.UniqueConstraint("owner", "name"),
+        sa.UniqueConstraint("account_id", "owner", "name"),
+        sa.UniqueConstraint("account_id", "github_url"),
         sa.ForeignKeyConstraint(
             ["id", "active_indexing_run_id"],
             ["indexing_runs.repository_id", "indexing_runs.id"],

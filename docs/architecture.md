@@ -24,7 +24,8 @@ erDiagram
 
 | Table | Key data and constraints |
 | --- | --- |
-| repositories | Unique owner/name and GitHub URL. The composite foreign key checks that the active run belongs to this repository. |
+| push_receipts | One-day digest of a signed push, committed with pending sync flags |
+| repositories | Account-scoped owner/name and URL, immutable GitHub ID, visibility, pending sync flag and expiration. The composite foreign key checks that the active run belongs to this repository. |
 | indexing_runs | Commit, state, file and chunk counts, parser and model versions, change summary, errors and timestamps |
 | files | Run ID, path, language, original source and digest |
 | dependencies | Unique source and target file pair with cascading deletion and a reverse index on the target |
@@ -36,7 +37,7 @@ erDiagram
 
 ## From import to citation
 
-1. FastAPI creates an indexing run and queues its ID. RQ resolves the public
+1. FastAPI checks [workspace access](github.md), creates an indexing run and queues its ID. RQ resolves the
    default branch and fetches eligible blobs from that commit. A manual sync
    compares Git blob IDs and file hashes to identify reusable content.
 2. [Language adapters](../backend/app/parsers.py) select a Tree-sitter grammar

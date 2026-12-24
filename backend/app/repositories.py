@@ -8,7 +8,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import embeddings, retrieval
-from .database import get_session, settings
+from .auth import github_json, identity, repository_info, workspace
+from .database import settings
 from .dependencies import analyze, store_graph
 from .github import parse_url
 from .ingestion import (
@@ -24,7 +25,7 @@ from .languages import SourceLanguage
 from .models import CodeChunk, Dependency, File, IndexingRun, Repository
 
 router = APIRouter(prefix="/api/v1/repos", tags=["repositories"])
-DB = Annotated[Session, Depends(get_session)]
+DB = Annotated[Session, Depends(workspace)]
 RepoId = Annotated[int, Path(gt=0, le=2147483647)]
 
 
@@ -39,6 +40,8 @@ class RepositoryRead(RepositoryCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     github_url: str
+    private: bool
+    expires_at: datetime | None
     active_indexing_run_id: int | None
     created_at: datetime
 
@@ -46,7 +49,9 @@ class RepositoryRead(RepositoryCreate):
 def create_repository(db: Session, data: RepositoryCreate) -> Repository:
     """Register metadata within the caller's transaction. Import is a later step."""
     repo = Repository(
-        **data.model_dump(), github_url=f"https://github.com/{data.owner}/{data.name}"
+        **data.model_dump(),
+        account_id=identity(db).id,
+        github_url=f"https://github.com/{data.owner}/{data.name}",
     )
     db.add(repo)
     db.flush()
@@ -60,14 +65,35 @@ def list_repositories(
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
     return db.scalars(
-        select(Repository).order_by(Repository.id.desc()).limit(limit).offset(offset)
+        select(Repository)
+        .where(
+            Repository.account_id == identity(db).id,
+            (Repository.expires_at.is_(None) | (Repository.expires_at > func.now())),
+        )
+        .order_by(Repository.id.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
 
 
-def get_repository(db: DB, id: RepoId) -> Repository:
-    repo = db.get(Repository, id)
+def owned(db: Session, id: int, *, lock=False):
+    query = select(Repository).where(
+        Repository.id == id,
+        Repository.account_id == identity(db).id,
+        Repository.expires_at.is_(None) | (Repository.expires_at > func.now()),
+    )
+    repo = db.scalar(query.with_for_update() if lock else query)
     if repo is None:
         raise HTTPException(404, "Repository not found")
+    return repo
+
+
+def get_repository(db: DB, id: RepoId) -> Repository:
+    repo = owned(db, id)
+    account = identity(db)
+    if account.id and repo.id not in db.info.setdefault("checked", set()):
+        repository_info(account, repo.owner, repo.name, repo.github_id)
+        db.info["checked"].add(repo.id)
     return repo
 
 
@@ -78,9 +104,7 @@ def detail(repo: Annotated[Repository, Depends(get_repository)]):
 
 @router.delete("/{id}", status_code=204)
 def delete_repository(db: DB, id: RepoId):
-    repo = db.get(Repository, id, with_for_update=True)
-    if not repo:
-        raise HTTPException(404, "Repository not found")
+    repo = owned(db, id, lock=True)
     if busy(latest(db, repo.id)):
         raise HTTPException(409, "Wait for the current import to finish.")
     db.delete(repo)
@@ -171,8 +195,12 @@ def submit(data: ImportRequest, db: DB) -> ImportAccepted:
         owner, name = parse_url(data.url)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    account = identity(db)
+    info = repository_info(account, owner, name) if account.id else None
     repo = db.scalar(
-        select(Repository).filter_by(owner=owner, name=name).with_for_update()
+        select(Repository)
+        .filter_by(account_id=account.id, owner=owner, name=name)
+        .with_for_update()
     )
     if repo is None:
         repo = create_repository(db, RepositoryCreate(owner=owner, name=name))
@@ -184,14 +212,23 @@ def submit(data: ImportRequest, db: DB) -> ImportAccepted:
             discard_failed_run(db, previous.id, "Import timed out.")
         elif previous and previous.status != "FAILED":
             raise HTTPException(409, "Repository already imported or queued.")
+    if info:
+        if repo.github_id and repo.github_id != info["id"]:
+            raise HTTPException(
+                409, "Repository identity changed. Remove the old snapshot first."
+            )
+        repo.github_id = info["id"]
+        repo.private = (
+            info.get("private") is not False
+            or info.get("visibility", "public") != "public"
+        )
     return enqueue_run(db, repo, data.priority)
 
 
 @router.post("/{id}/sync", status_code=202)
 def sync(db: DB, id: RepoId, priority: Priority = "normal") -> ImportAccepted:
-    repo = db.get(Repository, id, with_for_update=True)
-    if not repo:
-        raise HTTPException(404, "Repository not found")
+    get_repository(db, id)
+    repo = owned(db, id, lock=True)
     previous = latest(db, id)
     if not repo.active_indexing_run_id:
         raise HTTPException(409, "Finish the initial import before syncing.")
@@ -240,13 +277,13 @@ def enqueue_run(db, repo, priority: Priority):
 
 @router.get("/{id}/status", response_model=Progress)
 def progress(db: DB, id: RepoId):
+    repo = get_repository(db, id)
     run = latest(db, id)
     if not run:
         raise HTTPException(404, "No import found")
     if expired(run):
         fail(db, run.id, "Import timed out. Check the worker and retry.")
         db.refresh(run)
-    repo = get_repository(db, id)
     active = (
         db.get(IndexingRun, repo.active_indexing_run_id)
         if repo.active_indexing_run_id
@@ -413,6 +450,7 @@ def source(db: DB, id: RepoId, file_id: RepoId):
 
 @router.get("/{id}/chunks/{chunk_id}/source", response_model=Source)
 def historical_source(db: DB, id: RepoId, chunk_id: RepoId):
+    get_repository(db, id)
     file = db.scalar(
         select(File)
         .join(IndexingRun)
@@ -498,3 +536,48 @@ def search_snapshot(db: DB, id: RepoId, data: SearchRequest):
     if data.mode == "graph":
         ensure_graph(db, run)
     return retrieval.retrieve(db, run.id, data)
+
+
+class Retention(BaseModel):
+    days: int | None = Field(ge=1, le=3650, strict=True)
+
+
+@router.post("/{id}/retention", response_model=RepositoryRead)
+def retention(db: DB, id: RepoId, policy: Retention):
+    repo = owned(db, id, lock=True)
+    repo.expires_at = (
+        datetime.now(UTC) + timedelta(days=policy.days) if policy.days else None
+    )
+    db.commit()
+    return repo
+
+
+@router.get("/{id}/pulls/{number}")
+def pull_summary(db: DB, id: RepoId, number: Annotated[int, Path(gt=0, le=2147483647)]):
+    account = identity(db)
+    if not account.id:
+        raise HTTPException(401, "Connect a GitHub App to read pull requests.")
+    repo = get_repository(db, id)
+    path = f"/repos/{repo.owner}/{repo.name}/pulls/{number}"
+    pr = github_json(path, account.token)
+    if pr["base"]["repo"]["id"] != repo.github_id:
+        raise HTTPException(404, "Pull request not found.")
+    files = github_json(path + "/files?per_page=100", account.token)
+    largest = sorted(files, key=lambda f: f["changes"], reverse=True)[:5]
+    areas = list(dict.fromkeys(f["filename"].split("/")[0] for f in largest))
+    state = "merged" if pr.get("merged") else pr["state"]
+    commits = "1 commit" if pr["commits"] == 1 else f"{pr['commits']} commits"
+    changed = "1 file" if pr["changed_files"] == 1 else f"{pr['changed_files']} files"
+    return {
+        "number": number,
+        "title": pr["title"],
+        "state": state,
+        "url": f"{repo.github_url}/pull/{number}",
+        "summary": f"{pr['head']['ref']} → {pr['base']['ref']} · {commits} across {changed} (+{pr['additions']} / −{pr['deletions']})."
+        + (" Most changed: " + ", ".join(areas) + "." if areas else ""),
+        "truncated": pr["changed_files"] > len(files),
+        "files": [
+            {k: f[k] for k in ("filename", "status", "additions", "deletions")}
+            for f in largest
+        ],
+    }

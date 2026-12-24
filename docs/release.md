@@ -48,8 +48,8 @@ browser model downloads, physical second-device testing or WebGPU checks.
 The [published measurements](../evaluation/README.md) use the original
 pinned inputs. Local Qwen produced accepted cited answers for only 12 of
 50 answerable questions across both splits. Review the source before
-using generated claims. The local API has no authentication. Keep it on
-loopback and import only public code.
+using generated claims. The v1.0.0 API had no authentication. Keep that version on
+loopback and import only public code. Newer versions support [GitHub App sign-in](github.md).
 
 ## Résumé bullets
 

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { SessionGate, AccountBar, RepositoryTools } from "./account";
 import Chat from "./chat";
 import type { Citation } from "./stream";
 import {
@@ -45,6 +46,8 @@ type Repo = {
   owner: string;
   github_url: string;
   default_branch: string | null;
+  private?: boolean;
+  expires_at?: string | null;
 };
 type SnapshotInfo = {
   id: number;
@@ -95,6 +98,8 @@ async function request(path: string, options?: RequestInit) {
     signal: AbortSignal.timeout(12000),
     ...options,
   });
+  if (response.status === 401)
+    window.dispatchEvent(new Event("repomind-session"));
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(
@@ -626,7 +631,9 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
           {progress.commit_sha?.slice(0, 7)}
           <ArrowUpRight />
         </a>
-        <span>{files.length} files</span>
+        <span>
+          {files.length} {files.length === 1 ? "file" : "files"}
+        </span>
         {loaded && progress.status === "READY" && (
           <button
             className="summary-toggle"
@@ -642,7 +649,10 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
           </button>
         )}
         {progress.total_chunks > 0 && (
-          <span>{progress.total_chunks} chunks</span>
+          <span>
+            {progress.total_chunks}{" "}
+            {progress.total_chunks === 1 ? "chunk" : "chunks"}
+          </span>
         )}
       </div>
       {summaryOpen && (
@@ -733,7 +743,10 @@ function Browser({ repo, progress }: { repo: Repo; progress: SnapshotInfo }) {
                   </a>
                 )}
                 <span title={selected?.path}>{selected?.path}</span>
-                <small>{shown?.line_count ?? "…"} lines</small>
+                <small>
+                  {shown?.line_count ?? "…"}{" "}
+                  {shown?.line_count === 1 ? "line" : "lines"}
+                </small>
               </div>
               {!selected && !files.length ? (
                 <div className="empty">
@@ -795,7 +808,9 @@ function Statistics({ id }: { id: number }) {
   }
   return (
     <div className="stats">
-      <span>{files.length} files</span>
+      <span>
+        {files.length} {files.length === 1 ? "file" : "files"}
+      </span>
       {Object.entries(languages).map(([key, label]) =>
         counts.has(key) ? (
           <span key={key} data-language={key}>
@@ -808,6 +823,7 @@ function Statistics({ id }: { id: number }) {
 }
 
 function Snapshot({
+  authenticated,
   overview,
   enter,
   repo,
@@ -816,6 +832,7 @@ function Snapshot({
   remove,
   pending,
 }: {
+  authenticated: boolean;
   overview?: boolean;
   enter?: () => void;
   repo: Repo;
@@ -883,6 +900,7 @@ function Snapshot({
           <Box />
           <span>
             {repo.owner} / <strong>{repo.name}</strong>
+            {repo.private && " · Private"}
           </span>
         </h2>
         {visible && (
@@ -901,7 +919,7 @@ function Snapshot({
             {syncing ? "Syncing…" : failed ? "Retry sync" : "Sync"}
           </button>
         )}
-        {(done || failed) && (
+        {(done || failed || error) && (
           <button
             disabled={pending || syncing}
             className="delete"
@@ -925,6 +943,14 @@ function Snapshot({
             Retry
           </button>
         </div>
+      )}
+      {!overview && (
+        <RepositoryTools
+          id={repo.id}
+          authenticated={authenticated}
+          expires={repo.expires_at}
+          refresh={refresh}
+        />
       )}
       {visible && failed && (
         <div role="alert">
@@ -994,6 +1020,26 @@ function Snapshot({
 }
 
 export default function Home() {
+  return (
+    <SessionGate>
+      {(session) => (
+        <Workspace
+          key={session.login || "local"}
+          login={session.login}
+          install={session.install_url}
+        />
+      )}
+    </SessionGate>
+  );
+}
+
+function Workspace({
+  login,
+  install,
+}: {
+  login: string | null;
+  install: string | null;
+}) {
   const [dashboard, overview] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
   const [id, choose] = useState<number>();
@@ -1082,15 +1128,19 @@ export default function Home() {
           </nav>
         )}
         <small>
-          <i /> Local workspace
+          <i /> {login ? "GitHub workspace" : "Local workspace"}
         </small>
       </header>
+      {login && install && <AccountBar login={login} install={install} />}
       {(dashboard || !repo) && loaded && (
         <div className="dashboard">
           <h1>Repositories</h1>
           <p>
-            Import a public GitHub repository to search Python, JavaScript,
-            TypeScript, TSX and Markdown files.
+            Import a{" "}
+            {login
+              ? "GitHub repository available to your app"
+              : "public GitHub repository"}{" "}
+            to search Python, JavaScript, TypeScript, TSX and Markdown files.
           </p>
           <form
             onSubmit={(e: FormEvent) => {
@@ -1116,6 +1166,7 @@ export default function Home() {
           <div className="cards">
             {repos.map((r) => (
               <Snapshot
+                authenticated={!!login}
                 key={r.id + "-" + version}
                 overview
                 enter={() => {
@@ -1171,6 +1222,7 @@ export default function Home() {
               </button>
             </div>
             <Snapshot
+              authenticated={!!login}
               key={repo.id + "-" + version}
               repo={repo}
               refresh={refresh}

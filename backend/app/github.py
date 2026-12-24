@@ -1,4 +1,4 @@
-"""Read public snapshots exclusively through GitHub's REST API."""
+"""Read authorized snapshots exclusively through GitHub's REST API."""
 
 import base64
 import hashlib
@@ -116,7 +116,7 @@ class GitHub:
                     raise ImportFailure("GitHub rejected the configured token.")
                 if status in {404, 409}:
                     raise ImportFailure(
-                        "Repository or revision unavailable. Check it is public and nonempty."
+                        "Repository or revision unavailable. Check access and the default branch."
                     )
                 if status < 500 or attempt == 2:
                     raise ImportFailure(
@@ -125,12 +125,21 @@ class GitHub:
             time.sleep(0.5 * 2**attempt)
         raise AssertionError("unreachable")
 
-    def snapshot(self):
+    def snapshot(self, expected_id: int | None = None):
         info = self.get()
-        if (
+        self.private = (
             info.get("private") is not False
             or info.get("visibility", "public") != "public"
-        ):
+        )
+        if expected_id is not None:
+            if (
+                info.get("id") != expected_id
+                or info.get("permissions", {}).get("pull") is False
+            ):
+                raise ImportFailure(
+                    "GitHub repository access changed. Check your installation."
+                )
+        elif self.private:
             raise ImportFailure("Only public repositories are supported.")
         branch = info["default_branch"]
         commit = self.get("/commits/" + quote(branch, safe=""))

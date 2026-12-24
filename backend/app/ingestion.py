@@ -9,6 +9,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import Session
 
 from . import chunking, incremental
+from .auth import load_account
 from .chunking import chunk_file
 from .database import engine, queue, settings
 from .dependencies import store_graph
@@ -57,11 +58,18 @@ def download(db: Session, run_id: int, client: httpx.Client):
     if run is None:
         return
     repo = db.get(Repository, run.repository_id)
+    if repo.account_id:
+        account = load_account(repo.account_id)
+        if not account or not repo.github_id:
+            raise ImportFailure("Sign in again to index this repository.")
+        client.headers["Authorization"] = "Bearer " + account.token
     github = GitHub(client, repo.owner, repo.name)
     run.status = "FETCHING"
     run.started_at = datetime.now(UTC)
     db.commit()
-    branch, commit, root = github.snapshot()
+    branch, commit, root = github.snapshot(repo.github_id if repo.account_id else None)
+    if repo.account_id:
+        repo.private = github.private
     previous = (
         db.get(IndexingRun, repo.active_indexing_run_id)
         if repo.active_indexing_run_id
@@ -189,7 +197,7 @@ def parse_snapshot(db: Session, run: IndexingRun, files: list[File]):
 
 def ingest(run_id: int) -> bool:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "RepoMind"}
-    if settings.github_token:
+    if settings.github_token and not settings.github_app_client_id:
         headers["Authorization"] = "Bearer " + settings.github_token
     with (
         Session(engine, expire_on_commit=False) as db,

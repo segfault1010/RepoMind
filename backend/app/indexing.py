@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .database import engine, queue, settings
+from .hooks import maintain
 from .ingestion import PENDING, QUEUES, TIMEOUT, discard_failed_run, imports
 from .models import IndexingRun
 
@@ -63,7 +64,11 @@ def reconcile(db: Session):
 
 def sweep():
     with Session(engine) as db:
-        reconcile(db)
+        try:
+            reconcile(db)
+        finally:
+            db.rollback()
+            maintain(db)
 
 
 async def watchdog():

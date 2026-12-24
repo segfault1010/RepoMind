@@ -1,0 +1,262 @@
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ArrowUpRight,
+  GitPullRequest,
+  LockKeyhole,
+  LogOut,
+} from "lucide-react";
+
+type Session = {
+  enabled: boolean;
+  login: string | null;
+  install_url: string | null;
+};
+type Pull = {
+  title: string;
+  url: string;
+  summary: string;
+  state: string;
+  number: number;
+  truncated: boolean;
+  files: {
+    filename: string;
+    status: string;
+    additions: number;
+    deletions: number;
+  }[];
+};
+
+export function SessionGate({
+  children,
+}: {
+  children: (session: Session) => ReactNode;
+}) {
+  const [session, set] = useState<Session>();
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let revision = 0;
+    async function check() {
+      const current = ++revision;
+      try {
+        const r = await fetch("/api/v1/auth/session", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!r.ok) throw Error();
+        const data: Session = await r.json();
+        if (active && current === revision) {
+          set(data);
+          fail(false);
+        }
+      } catch {
+        if (active && current === revision) {
+          set(undefined);
+          fail(true);
+        }
+      }
+    }
+    void check();
+    const timer = setInterval(check, 60000);
+    window.addEventListener("pageshow", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("repomind-session", check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("pageshow", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("repomind-session", check);
+    };
+  }, []);
+  if (error)
+    return (
+      <main>
+        <div role="alert">
+          Could not verify your workspace.
+          <button onClick={() => location.reload()}>Retry</button>
+        </div>
+      </main>
+    );
+  if (!session)
+    return (
+      <main>
+        <div className="skeleton">Opening workspace…</div>
+      </main>
+    );
+  if (session.enabled && !session.login)
+    return (
+      <main className="signin">
+        <LockKeyhole />
+        <h1>Sign in to RepoMind</h1>
+        <p>
+          Search your repositories and keep your conversations in your own
+          workspace.
+        </p>
+        <a href="/api/v1/auth/login">
+          Continue with GitHub <ArrowUpRight />
+        </a>
+      </main>
+    );
+  return children(session);
+}
+
+export function AccountBar({
+  login,
+  install,
+}: {
+  login: string;
+  install: string;
+}) {
+  const [error, fail] = useState(false);
+  async function logout() {
+    try {
+      const response = await fetch("/api/v1/auth/logout", { method: "POST" });
+      if (!response.ok) throw Error();
+      location.replace("/");
+    } catch {
+      fail(true);
+    }
+  }
+  return (
+    <div className="account-row">
+      <strong>@{login}</strong>
+      <a href={install} target="_blank" rel="noreferrer">
+        Manage GitHub access <ArrowUpRight />
+      </a>
+      <button onClick={logout}>
+        <LogOut />
+        Sign out
+      </button>
+      {error && <span role="alert">Sign out failed. Try again.</span>}
+    </div>
+  );
+}
+
+export function RepositoryTools({
+  id,
+  authenticated,
+  expires,
+  refresh,
+}: {
+  id: number;
+  authenticated: boolean;
+  expires?: string | null;
+  refresh: () => void;
+}) {
+  const [days, setDays] = useState("30");
+  const [number, choose] = useState("");
+  const [pull, show] = useState<Pull>();
+  const [error, fail] = useState("");
+  const [pending, busy] = useState(false);
+  const [saved, confirm] = useState(false);
+  async function run(retention: boolean) {
+    busy(true);
+    fail("");
+    confirm(false);
+    if (!retention) show(undefined);
+    try {
+      const base = "/api/v1/repos/" + id;
+      const response = retention
+        ? await fetch(base + "/retention", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ days: days ? Number(days) : null }),
+          })
+        : await fetch(base + "/pulls/" + number, { cache: "no-store" });
+      const data = await response.json();
+      if (response.status === 401)
+        window.dispatchEvent(new Event("repomind-session"));
+      if (!response.ok) throw Error(data.detail ?? "Request failed.");
+      if (retention) {
+        refresh();
+        confirm(true);
+      } else show(data);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "Request failed.");
+    } finally {
+      busy(false);
+    }
+  }
+  return (
+    <details className="repo-controls">
+      <summary>
+        {authenticated ? "Pull requests & retention" : "Data retention"}
+        {expires && (
+          <span>Deletes {new Date(expires).toLocaleDateString()}</span>
+        )}
+      </summary>
+      {authenticated && (
+        <>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(false);
+            }}
+          >
+            <GitPullRequest />
+            <input
+              type="number"
+              min="1"
+              max="2147483647"
+              required
+              placeholder="Pull request number"
+              aria-label="Pull request number"
+              value={number}
+              onChange={(e) => choose(e.target.value)}
+            />
+            <button disabled={pending || !number}>Summarize PR</button>
+          </form>
+          {pull && (
+            <div className="pull-summary" aria-live="polite">
+              <a href={pull.url} target="_blank" rel="noreferrer">
+                #{pull.number} · {pull.title} ({pull.state}) <ArrowUpRight />
+              </a>
+              <p>{pull.summary}</p>
+              {pull.files.map((file) => (
+                <div key={file.filename}>
+                  {file.status} · {file.filename}{" "}
+                  <span>
+                    +{file.additions} / −{file.deletions}
+                  </span>
+                </div>
+              ))}
+              {pull.truncated && <p>Highlights cover the first 100 files.</p>}
+            </div>
+          )}
+        </>
+      )}
+      <p>
+        {expires
+          ? "Scheduled deletion: " + new Date(expires).toLocaleString() + "."
+          : "Kept until you remove it."}{" "}
+        Deletion removes all snapshots and chats from RepoMind.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(true);
+        }}
+      >
+        <select
+          aria-label="Automatic deletion"
+          value={days}
+          onChange={(e) => {
+            setDays(e.target.value);
+            confirm(false);
+          }}
+        >
+          <option value="">Keep indefinitely</option>
+          {[1, 7, 30, 90, 365].map((n) => (
+            <option key={n} value={n}>
+              Delete in {n} {n === 1 ? "day" : "days"}
+            </option>
+          ))}
+        </select>
+        <button disabled={pending}>Save retention</button>
+      </form>
+      {saved && <p role="status">Retention saved.</p>}
+      {error && <div role="alert">{error}</div>}
+    </details>
+  );
+}

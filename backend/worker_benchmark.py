@@ -184,6 +184,11 @@ def main():
                 DATABASE_URL=db.get_bind().url.render_as_string(hide_password=False),
                 REDIS_URL=f"unix://{sock}",
                 GITHUB_TOKEN="",
+                GITHUB_APP_CLIENT_ID="",
+                GITHUB_APP_CLIENT_SECRET="",
+                GITHUB_WEBHOOK_SECRET="",
+                GITHUB_APP_SLUG="",
+                SESSION_ENCRYPTION_KEY="",
                 INDEXING_CAPACITY="32",
             )
             subprocess.run([sys.executable, __file__, "exercise"], env=env, check=True)

@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+
+test("signed-out workspace hides repository data until sign-in", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("**/api/v1/**", (route) => {
+    if (route.request().url().endsWith("/auth/session"))
+      return route.fulfill({ json: { enabled: true, login: null } });
+    calls++;
+    return route.fulfill({ status: 401 });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Continue with GitHub" }),
+  ).toHaveAttribute("href", "/api/v1/auth/login");
+  await expect(page.getByLabel("GitHub repository URL")).toHaveCount(0);
+  expect(calls).toBe(0);
+});
+
+test("signed-in private workspace, PR summary, retention and logout", async ({
+  page,
+}) => {
+  let signedIn = true;
+  let expires: string | null = null;
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({
+        json: {
+          enabled: true,
+          login: signedIn ? "alice" : null,
+          install_url: "https://github.com/apps/test/installations/new",
+        },
+      });
+    if (path.endsWith("/auth/logout")) {
+      signedIn = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/repos"))
+      return route.fulfill({
+        json: [
+          {
+            id: 7,
+            owner: "example",
+            name: "internal",
+            private: true,
+            default_branch: "main",
+            expires_at: expires,
+            github_url: "https://github.com/example/internal",
+          },
+        ],
+      });
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: {
+          id: 1,
+          status: "READY",
+          total_chunks: 0,
+          commit_sha: "ab12345",
+        },
+      });
+    if (path.endsWith("/pulls/5"))
+      return route.fulfill({
+        json: {
+          title: "Fix parser",
+          number: 5,
+          state: "open",
+          url: "https://github.com/example/internal/pull/5",
+          summary: "2 commits",
+          files: [
+            {
+              filename: "src/parser.py",
+              status: "modified",
+              additions: 10,
+              deletions: 2,
+            },
+          ],
+        },
+      });
+    if (path.endsWith("/retention")) {
+      expect(req.postDataJSON()).toEqual({ days: 7 });
+      expires = "2031-01-01T00:00:00Z";
+      return route.fulfill({ json: { expires_at: expires } });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/");
+  await expect(page.getByText("@alice")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Private/ })).toBeVisible();
+  await page.getByText("Pull requests & retention").click();
+  await page.getByLabel("Pull request number").fill("5");
+  await page.getByRole("button", { name: "Summarize PR" }).click();
+  await expect(page.getByText(/src\/parser.py/)).toBeVisible();
+  await page.getByLabel("Automatic deletion").selectOption("7");
+  await page.getByRole("button", { name: "Save retention" }).click();
+  await expect(page.getByText(/Scheduled deletion/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Continue with GitHub")).toBeVisible();
+  await expect(page.getByText("@alice")).toHaveCount(0);
+});
