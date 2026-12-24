@@ -11,6 +11,7 @@ test("signed-out workspace hides repository data until sign-in", async ({
     return route.fulfill({ status: 401 });
   });
   await page.goto("/");
+  await expect(page.getByText(/This server stores/)).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Continue with GitHub" }),
   ).toHaveAttribute("href", "/api/v1/auth/login");

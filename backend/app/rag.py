@@ -9,6 +9,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel
 
+from .database import settings
 from .repositories import Match
 
 MODEL = "qwen2.5-coder:3b"
@@ -178,7 +179,7 @@ class Ollama:
             async with (
                 httpx.AsyncClient(timeout=90, trust_env=False) as client,
                 client.stream(
-                    "POST", "http://127.0.0.1:11434/api/chat", json=payload
+                    "POST", settings.ollama_base_url + "/api/chat", json=payload
                 ) as response,
             ):
                 response.raise_for_status()

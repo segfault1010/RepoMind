@@ -327,3 +327,32 @@ async def test_webhook_and_expiration(database, app_access, client, monkeypatch)
         assert db.get(Repository, rid) is None
         assert db.scalar(select(IndexingRun)) is None
         assert db.scalar(select(File)) is None
+
+
+def test_hosted_workspace_requires_auth_and_tls():
+    config = {
+        "_env_file": None,
+        "require_github_auth": True,
+        "database_url": "test",
+        "redis_url": "test",
+    }
+    with pytest.raises(ValidationError):
+        Settings(**config, workspace_origin="https://example.com")
+    config.update(
+        github_app_client_id="test",
+        github_app_client_secret=secrets.token_hex(),
+        github_app_slug="test",
+        github_webhook_secret=secrets.token_hex(),
+        session_encryption_key=Fernet.generate_key().decode(),
+    )
+    with pytest.raises(ValidationError):
+        Settings(**config, workspace_origin="http://127.0.0.1:3000")
+    assert Settings(
+        **config, workspace_origin="https://example.com"
+    ).require_github_auth
+    with pytest.raises(ValidationError):
+        Settings(
+            **config,
+            workspace_origin="https://example.com",
+            ollama_base_url="https://example.com",
+        )

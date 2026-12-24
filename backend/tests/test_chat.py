@@ -233,8 +233,10 @@ async def test_ollama_protocol(monkeypatch):
     import httpx
 
     real = httpx.AsyncClient
+    monkeypatch.setattr(rag.settings, "ollama_base_url", "http://ollama:11434")
 
     def respond(request):
+        assert str(request.url) == "http://ollama:11434/api/chat"
         data = json.loads(request.content)
         assert "tools" not in data and data["messages"][-1]["role"] == "user"
         assert data["model"] == "qwen2.5-coder:3b"

@@ -1,0 +1,95 @@
+name: repomind-workspace
+x-backend: &backend
+  image: repomind-backend:local
+  environment:
+    DATABASE_URL: postgresql+psycopg://repomind:${POSTGRES_PASSWORD:?required}@postgres:5432/repomind
+    REDIS_URL: redis://redis:6379/0
+    WORKSPACE_ORIGIN: https://${WORKSPACE_HOST:?required}
+    GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:?required}
+    GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:?required}
+    GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:?required}
+    GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?required}
+    SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:?required}
+    INDEXING_CAPACITY: 4
+    OLLAMA_BASE_URL: http://ollama:11434
+    REQUIRE_GITHUB_AUTH: "true"
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: repomind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: repomind
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ../scripts/init.sql:/docker-entrypoint-initdb.d/vector.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "repomind"]
+      interval: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 15
+  ollama:
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_QUEUE: 4
+      OLLAMA_NO_CLOUD: "1"
+    volumes: [models:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      retries: 30
+  api:
+    <<: *backend
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --no-access-log"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/ready"]
+      interval: 5s
+      retries: 30
+  worker:
+    <<: *backend
+    pull_policy: never
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+  gateway:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      WORKSPACE_HOST: ${WORKSPACE_HOST:?required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_started}
+volumes:
+  database:
+  queue:
+  models:
+  certificates:

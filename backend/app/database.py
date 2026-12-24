@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
@@ -19,6 +20,10 @@ class Settings(BaseSettings):
     )
     database_url: str
     redis_url: str
+    require_github_auth: bool = False
+    ollama_base_url: Literal["http://127.0.0.1:11434", "http://ollama:11434"] = (
+        "http://127.0.0.1:11434"
+    )
     indexing_capacity: int = Field(default=32, ge=1, le=1000)
     github_token: str = ""
     github_app_client_id: str = ""
@@ -37,6 +42,12 @@ class Settings(BaseSettings):
             self.github_webhook_secret,
             self.session_encryption_key,
         )
+        if self.require_github_auth and (
+            not all(fields) or not self.workspace_origin.startswith("https://")
+        ):
+            raise ValueError(
+                "Hosted workspaces require GitHub App credentials and HTTPS"
+            )
         if any(fields):
             if not all(value.strip() for value in fields):
                 raise ValueError("Incomplete GitHub App configuration")

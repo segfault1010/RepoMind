@@ -1,0 +1,21 @@
+{$WORKSPACE_HOST} {
+    header {
+        Referrer-Policy no-referrer
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        -Server
+    }
+    request_body {
+        max_size 2MB
+    }
+    handle /api/v1/* {
+        reverse_proxy api:8000
+    }
+    handle /api/health {
+        rewrite * /health
+        reverse_proxy api:8000
+    }
+    handle {
+        reverse_proxy web:3000
+    }
+}

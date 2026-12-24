@@ -90,8 +90,9 @@ export function SessionGate({
         <LockKeyhole />
         <h1>Sign in to RepoMind</h1>
         <p>
-          Search your repositories and keep your conversations in your own
-          workspace.
+          Choose which repositories to share with RepoMind. This server stores
+          imported source and chats until you delete them or set an expiry. Only
+          import code you have permission to share.
         </p>
         <a href="/api/v1/auth/login">
           Continue with GitHub <ArrowUpRight />

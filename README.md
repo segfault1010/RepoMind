@@ -170,6 +170,8 @@ and [incremental sync measurements](docs/guide.md#small-change-benchmark).
 
 ## Public deployment
 
+For GitHub sign-in and user imports, see the [full server deployment](deploy/README.md).
+
 A static Next.js export serves pinned source and indexes. Browser workers
 run MiniSearch and optional BGE. A Cloudflare Worker resolves excerpt IDs
 and streams Workers AI responses. Search remains usable during AI outages.
