@@ -1,0 +1,369 @@
+import { rows, sql, check } from "./auth.mjs";
+import { embedding } from "./indexing.mjs";
+import { prompt, references } from "../frontend/demo/runtime/grounding.mjs";
+import { events } from "../public-worker/src/index.mjs";
+
+export function graph(files, focus) {
+  const paths = new Map(files.map((f) => [f.path, f.id]));
+  const out = new Map(),
+    incoming = new Map();
+  for (const f of files) {
+    const links = new Set();
+    for (let name of JSON.parse(f.imports || "[]")) {
+      let parts = f.path.split("/").slice(0, -1);
+      if (f.language === "python") {
+        const dots = name.match(/^[.]+/)?.[0].length || 0;
+        if (!dots) parts = [];
+        else parts = parts.slice(0, Math.max(0, parts.length - dots + 1));
+        name = name.slice(dots).replaceAll(".", "/");
+      }
+      for (const p of name.split("/")) {
+        if (p === "..") parts.pop();
+        else if (p && p !== ".") parts.push(p);
+      }
+      const base = parts.join("/");
+      for (const suffix of [
+        "",
+        ".py",
+        "/__init__.py",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".ts",
+        ".tsx",
+        "/index.ts",
+        "/index.js",
+        "/index.tsx",
+      ]) {
+        const id = paths.get(base + suffix);
+        if (id && id !== f.id) {
+          links.add(id);
+          break;
+        }
+      }
+    }
+    out.set(f.id, [...links]);
+    for (const id of links) {
+      if (!incoming.has(id)) incoming.set(id, []);
+      incoming.get(id).push(f.id);
+    }
+  }
+  function reach(start, map) {
+    const seen = new Set([start]);
+    for (const id of seen) for (const n of map.get(id) || []) seen.add(n);
+    seen.delete(start);
+    return [...seen];
+  }
+  const impacted = reach(focus, incoming);
+  const forward = new Set(reach(focus, out));
+  const cycle = impacted.filter((id) => forward.has(id));
+  return {
+    nodes: files.map(({ id, path, language }) => ({ id, path, language })),
+    dependencies: out.get(focus) || [],
+    dependents: incoming.get(focus) || [],
+    impact: impacted,
+    cycles: cycle.length ? [[focus, ...cycle]] : [],
+    incoming,
+  };
+}
+export const nodes = (env, r) =>
+  rows(
+    env,
+    "SELECT id,path,language,imports FROM files WHERE run=? AND content<>? ORDER BY path",
+    r.active,
+    "",
+  );
+export async function search(
+  env,
+  r,
+  { query, language, file_id, mode = "semantic" },
+) {
+  check(
+    typeof query === "string" && query.trim() && query.length <= 2000,
+    422,
+    "Enter a query up to 2,000 characters.",
+  );
+  check(
+    ["keyword", "semantic", "hybrid", "hybrid_reranked", "graph"].includes(
+      mode,
+    ),
+    422,
+    "Unknown search mode.",
+  );
+  const terms = [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[^a-z0-9_]+/)
+        .filter(Boolean),
+    ),
+  ].slice(0, 18);
+  const where =
+    " FROM chunks c JOIN files f ON f.id=c.file_id WHERE f.run=? AND (? IS NULL OR f.language=?) AND (? IS NULL OR f.id=?)";
+  const args = [
+    r.active,
+    language ?? null,
+    language ?? null,
+    file_id ?? null,
+    file_id ?? null,
+  ];
+  const keyword =
+    mode === "semantic" || !terms.length
+      ? []
+      : await rows(
+          env,
+          "SELECT c.id,(" +
+            terms
+              .map(
+                () =>
+                  "(8*(lower(c.symbol_name) IS ?)+3*(instr(lower(f.path),?)>0)+(instr(lower(c.content),?)>0))",
+              )
+              .join("+") +
+            ") AS score" +
+            where +
+            " AND score>0 ORDER BY score DESC,c.id LIMIT 40",
+          ...terms.flatMap((t) => [t, t, t]),
+          ...args,
+        );
+  let semantic = [];
+  if (mode !== "keyword") {
+    const {
+      data: [q],
+    } = await env.AI.run(embedding, {
+      text: [
+        "Represent this sentence for searching relevant passages: " + query,
+      ],
+    });
+    const vectors = await rows(
+      env,
+      "SELECT c.id,c.vector" + where + " ORDER BY c.id LIMIT 4001",
+      ...args,
+    );
+    check(
+      vectors.length <= 4000,
+      422,
+      "Narrow semantic search by file or language, or use keyword search.",
+    );
+    semantic = vectors
+      .map(({ id, vector }) => {
+        const v = atob(vector);
+        let dot = 0,
+          n = 0;
+        for (let i = 0; i < v.length; i++) {
+          const x = v.charCodeAt(i) - 128;
+          dot += q[i] * x;
+          n += x * x;
+        }
+        return { id, score: dot / Math.sqrt(n || 1) };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 40);
+  }
+  const scores = new Map();
+  for (const list of [semantic, keyword])
+    list.forEach(({ id, score }, i) =>
+      scores.set(
+        id,
+        ["keyword", "semantic"].includes(mode)
+          ? score
+          : (scores.get(id) || 0) + 1 / (61 + i),
+      ),
+    );
+  const ids = [...scores.keys()]
+    .sort((a, b) => scores.get(b) - scores.get(a))
+    .slice(0, 20);
+  if (!ids.length) return [];
+  const fields =
+    "SELECT c.id chunk_id,file_id,path,symbol_name,symbol_type,start_line,end_line,c.content FROM chunks c JOIN files f ON f.id=c.file_id WHERE f.run=?";
+  const matches = await rows(
+    env,
+    fields + " AND c.id IN (SELECT value FROM json_each(?))",
+    r.active,
+    JSON.stringify(ids),
+  );
+  matches.forEach((m) => (m.score = scores.get(m.chunk_id)));
+  matches.sort((a, b) => b.score - a.score);
+  if (mode === "hybrid_reranked") {
+    const result = await env.AI.run("@cf/baai/bge-reranker-base", {
+      query,
+      contexts: matches.map((m) => ({ text: m.content })),
+      top_k: matches.length,
+    });
+    const ranking = result.response ?? result.data;
+    check(Array.isArray(ranking), 503, "Reranker unavailable.");
+    return ranking
+      .slice(0, 10)
+      .map(({ id, score }) => ({ ...matches[id], score }));
+  }
+  if (mode === "graph" && matches.length) {
+    const g = graph(await nodes(env, r), matches[0].file_id);
+    const extra = await rows(
+      env,
+      fields +
+        " AND file_id IN (SELECT value FROM json_each(?)) ORDER BY c.id LIMIT 6",
+      r.active,
+      JSON.stringify([...g.dependencies, ...g.dependents]),
+    );
+    const unique = extra
+      .filter((m) => !ids.slice(0, 4).includes(m.chunk_id))
+      .slice(0, 2);
+    matches.splice(4, 0, ...unique.map((m) => ({ ...m, score: 1 / 65 })));
+  }
+  return [...new Map(matches.map((m) => [m.chunk_id, m])).values()].slice(
+    0,
+    10,
+  );
+}
+export async function chat(env, r, body) {
+  const { question, conversation_id: id } = body;
+  check(
+    typeof question === "string" && question.trim() && question.length <= 1000,
+    422,
+    "Enter a question up to 1,000 characters.",
+  );
+  if (id != null)
+    check(
+      Number.isSafeInteger(id) &&
+        (await sql(
+          env,
+          "SELECT id FROM chats WHERE repo=? AND id=?",
+          r.id,
+          id,
+        ).first()),
+      404,
+      "Conversation unavailable.",
+    );
+  const prev = id
+    ? await sql(
+        env,
+        "SELECT content FROM messages WHERE chat=? AND role='user' ORDER BY id DESC LIMIT 1",
+        id,
+      ).first()
+    : null;
+  const query = prev
+    ? prev.content.slice(0, 400) + "\nFollow-up: " + question
+    : question;
+  const matches = await search(env, r, { query, mode: body.mode });
+  const sources = matches.slice(0, 6).map((m, i) => ({
+    ...m,
+    id: m.chunk_id,
+    number: i + 1,
+    symbol: m.symbol_name,
+    text: m.content,
+  }));
+  const { commit_sha } = await sql(
+    env,
+    "SELECT commit_sha FROM runs WHERE id=?",
+    r.active,
+  ).first();
+  const cid =
+    id ??
+    (
+      await sql(
+        env,
+        "INSERT INTO chats(repo,title) VALUES(?,?) RETURNING id",
+        r.id,
+        question.slice(0, 96),
+      ).first()
+    ).id;
+  return new Response(
+    new ReadableStream({
+      async start(controller) {
+        const send = (event, data) =>
+          controller.enqueue(
+            new TextEncoder().encode(
+              "event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n",
+            ),
+          );
+        try {
+          send("sources", { conversation_id: cid });
+          let raw = "",
+            pending = "";
+          if (sources.length) {
+            const stream = await env.AI.run(
+              "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+              {
+                messages: prompt(query, sources),
+                stream: true,
+                temperature: 0.1,
+                max_tokens: 512,
+              },
+            );
+            for await (const delta of events(stream)) {
+              raw += delta;
+              const part = pending + delta;
+              pending = part.match(/\[\d*$/)?.[0] ?? "";
+              const text = references(
+                part.slice(0, part.length - pending.length),
+                sources,
+              ).text;
+              if (text) send("delta", { text });
+            }
+          }
+          const { text, refs } = references(raw, sources);
+          const answer = refs.length
+            ? text
+            : "There is insufficient cited repository evidence to answer this question.";
+          const citations = refs.map(({ number, id }) => {
+            const m = sources[number - 1];
+            return {
+              source_id: number,
+              chunk_id: id,
+              file_path: m.path,
+              archived_file_id: m.file_id,
+              start_line: m.start_line,
+              end_line: m.end_line,
+              commit_sha,
+              url:
+                "https://github.com/" +
+                r.owner +
+                "/" +
+                r.name +
+                "/blob/" +
+                commit_sha +
+                "/" +
+                m.path.split("/").map(encodeURIComponent).join("/") +
+                "#L" +
+                m.start_line +
+                "-L" +
+                m.end_line,
+            };
+          });
+          const saved = await env.DB.batch([
+            sql(
+              env,
+              "INSERT INTO messages(chat,role,content) VALUES(?,'user',?)",
+              cid,
+              question,
+            ),
+            sql(
+              env,
+              "INSERT INTO messages(chat,role,content,citations) VALUES(?,'assistant',?,?)",
+              cid,
+              answer,
+              JSON.stringify(citations),
+            ),
+          ]);
+          send("done", {
+            answer,
+            citations,
+            conversation_id: cid,
+            message_id: saved[1].meta.last_row_id,
+          });
+        } catch {
+          send("error", {
+            detail: "Hosted generation unavailable. Retry later or use search.",
+          });
+        } finally {
+          controller.close();
+        }
+      },
+    }),
+    {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store, no-transform",
+      },
+    },
+  );
+}

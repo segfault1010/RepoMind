@@ -35,6 +35,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+const cloud = process.env.NEXT_PUBLIC_APP_MODE === "cloud";
 const DependencyGraph = dynamic(() => import("./graph"), { ssr: false });
 const SourceEditor = dynamic(() => import("./editor"), {
   ssr: false,
@@ -102,9 +103,7 @@ async function request(path: string, options?: RequestInit) {
     window.dispatchEvent(new Event("repomind-session"));
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(
-      body?.detail ?? "Could not reach the API. Check the local services.",
-    );
+    throw new Error(body?.detail ?? "Could not reach the API. Try again.");
   }
   return response;
 }
@@ -220,7 +219,10 @@ function SourcePane({
         )}
         {chunk && (
           <span>
-            {chunk.symbol_type} · {chunk.token_count} tokens
+            {chunk.symbol_type} ·{" "}
+            {chunk.token_count == null
+              ? chunk.char_count + " characters"
+              : chunk.token_count + " tokens"}
           </span>
         )}
         <button className="push" onClick={() => raw(!plain)}>
@@ -263,7 +265,7 @@ const scores = {
   hybrid: "RRF",
   semantic: "Cosine",
   keyword: "Keyword",
-  hybrid_reranked: "Logit",
+  hybrid_reranked: cloud ? "Relevance" : "Logit",
 };
 function RepositorySearch({
   repoId,
@@ -396,6 +398,7 @@ function RepositorySearch({
           <div className="results-head">
             {matches.length} results · {elapsed} ms{" "}
             {mode === "hybrid_reranked" &&
+              !cloud &&
               ` · Reranking ${rerankMs.toFixed(1)} ms`}
             <button onClick={() => setMatches(undefined)}>Close results</button>
           </div>
@@ -923,8 +926,10 @@ function Snapshot({
           <button
             disabled={pending || syncing}
             className="delete"
-            title="Remove local snapshot"
-            aria-label="Remove local snapshot"
+            title={cloud ? "Remove cloud snapshot" : "Remove local snapshot"}
+            aria-label={
+              cloud ? "Remove cloud snapshot" : "Remove local snapshot"
+            }
             onClick={remove}
           >
             <Trash2 />
@@ -1141,6 +1146,8 @@ function Workspace({
               ? "GitHub repository available to your app"
               : "public GitHub repository"}{" "}
             to search Python, JavaScript, TypeScript, TSX and Markdown files.
+            {cloud &&
+              " Up to five repositories per account. Cloudflare stores the imported files and processes them with Workers AI."}
           </p>
           <form
             onSubmit={(e: FormEvent) => {

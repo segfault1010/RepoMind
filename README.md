@@ -170,6 +170,8 @@ and [incremental sync measurements](docs/guide.md#small-change-benchmark).
 
 ## Public deployment
 
+The [cloud workspace](cloud/README.md) runs GitHub sign-in, imports, search and chat on Cloudflare.
+
 For GitHub sign-in and user imports, see the [full server deployment](deploy/README.md).
 
 A static Next.js export serves pinned source and indexes. Browser workers

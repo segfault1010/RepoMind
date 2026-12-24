@@ -1,0 +1,64 @@
+# RepoMind cloud workspace
+
+The [cloud workspace](https://repomind-app.repomind-labs.workers.dev/)
+uses the same Next.js workspace as the Linux deployment. Workers serves the
+export and implements its API. D1 stores GitHub identities, encrypted
+short-lived tokens, snapshots, chunks, embeddings and conversations.
+Cloudflare Queues runs indexing jobs. Workers AI processes source text for
+embeddings and reranking and generates answers from retrieved excerpts.
+Only import repositories whose owners permit this processing.
+
+The [public explorer](https://repomind.repomind-labs.workers.dev/) remains a
+separate deployment with three pinned packages and no access to this database.
+
+## Registration and deployment
+
+Use the project Node version, installed frontend dependencies and Wrangler
+authenticated to the intended free account. For a separate installation,
+create a D1 database and queue, then change the Worker name, origin, database
+ID and queue bindings in `cloud/wrangler.jsonc`. Do not share the production
+database across environments. The schema uses additive CREATE IF NOT EXISTS
+statements. Run these commands from the checkout.
+
+```sh
+make cloud-test cloud-build
+(cd frontend && npx --no-install wrangler d1 execute repomind-workspace --remote --config ../cloud/wrangler.jsonc --file ../cloud/schema.sql)
+(cd frontend && npx --no-install wrangler deploy --config ../cloud/wrangler.jsonc)
+```
+
+The workspace refuses anonymous access while registration is pending. Run
+`python3 deploy/register.py repomind-app.repomind-labs.workers.dev` on the
+administrator's computer. Review the GitHub App manifest in the browser.
+The helper writes a protected, ignored `deploy/.env` and refuses to replace
+an existing configuration. Run `python3 cloud/secrets.py` to install only the
+five App and session secrets in the Worker. Keep the same session key across
+deployments. A new key requires invalidating old sessions.
+
+Check `/api/v1/auth/session` for configured sign-in. Sign in, open
+**Manage GitHub access**, install for selected repositories and paste a
+canonical GitHub URL. Validate a fresh import, source navigation, a cited
+answer and a second user's access denial. Test push sync on a branch that
+matches the repository default. Signed deliveries are coalesced on a
+15-minute schedule while the owner has an active session.
+
+## Free tier and differences
+
+- The free deployment supports five repositories per user. Imports accept
+  up to 1,000 supported files, 500 KB per file and 25 MB of source in total.
+  Large trees, large files and expensive requests can hit Cloudflare CPU,
+  AI, D1 or queue limits sooner. Keyword search remains available on indexed
+  sources if AI quota is exhausted. No paid fallback is configured.
+- This backend uses line and declaration boundaries, heuristic local import
+  resolution, quantized BGE vectors and a 4,000-chunk semantic search window
+  per filter. Narrow larger searches by file or language. Linux runs the
+  Tree-sitter, ONNX and pgvector pipeline. Results and timings can differ.
+- Saved snapshots remain until removal or retention expiry. Expiry blocks
+  reads immediately and scheduled cleanup cascades to history and chunks.
+  Provider backup retention applies separately. Users can remove a snapshot
+  after losing GitHub access. Access to source and conversations requires a
+  current authorization check. One session per account lasts up to eight hours.
+- Review [Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
+  [D1 quotas](https://developers.cloudflare.com/d1/platform/pricing/),
+  [Queues quotas](https://developers.cloudflare.com/queues/platform/pricing/)
+  and [AI allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+  before inviting users. Keep the account on Free.

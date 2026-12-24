@@ -366,7 +366,11 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
           />
           <div>
             <small aria-live="polite">
-              {asking ? "Generating…" : "Qwen2.5-Coder · Local"}
+              {asking
+                ? "Generating…"
+                : process.env.NEXT_PUBLIC_APP_MODE === "cloud"
+                  ? "Llama 3.3 · Cloudflare"
+                  : "Qwen2.5-Coder · Local"}
             </small>
             {asking ? (
               <button

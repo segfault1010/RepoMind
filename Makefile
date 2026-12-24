@@ -125,3 +125,12 @@ benchmark-workers: encoder
 .PHONY: monitor
 monitor:
 	bash scripts/monitor.sh
+
+.PHONY: cloud-build cloud-test
+cloud-build:
+	cd frontend && NEXT_PUBLIC_APP_MODE=cloud npm run build
+	cd frontend && npx --no-install wrangler deploy --dry-run --config ../cloud/wrangler.jsonc --outdir ../.local/cloud/dry
+
+cloud-test:
+	node --test cloud/*.test.mjs
+	cd frontend && npx --no-install prettier --check ../cloud/*.mjs

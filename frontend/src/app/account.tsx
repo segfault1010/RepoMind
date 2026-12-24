@@ -8,6 +8,7 @@ import {
 
 type Session = {
   enabled: boolean;
+  configured?: boolean;
   login: string | null;
   install_url: string | null;
 };
@@ -84,15 +85,31 @@ export function SessionGate({
         <div className="skeleton">Opening workspace…</div>
       </main>
     );
+  if (session.configured === false)
+    return (
+      <main className="signin">
+        <LockKeyhole />
+        <h1>RepoMind</h1>
+        <p role="status">
+          GitHub sign-in is awaiting app registration. Please check back soon.
+        </p>
+      </main>
+    );
   if (session.enabled && !session.login)
     return (
       <main className="signin">
         <LockKeyhole />
         <h1>Sign in to RepoMind</h1>
         <p>
-          Choose which repositories to share with RepoMind. This server stores
-          imported source and chats until you delete them or set an expiry. Only
-          import code you have permission to share.
+          {process.env.NEXT_PUBLIC_APP_MODE === "cloud" ? (
+            "Cloudflare stores imported source and chats until you delete them or set an expiry. Workers AI processes code, searches and questions. Only import code you have permission to share."
+          ) : (
+            <>
+              Choose which repositories to share with RepoMind. This server
+              stores imported source and chats until you delete them or set an
+              expiry. Only import code you have permission to share.
+            </>
+          )}
         </p>
         <a href="/api/v1/auth/login">
           Continue with GitHub <ArrowUpRight />

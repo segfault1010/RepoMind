@@ -1,0 +1,46 @@
+{
+  "name": "repomind-app",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../frontend/out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  "vars": { "ORIGIN": "https://repomind-app.repomind-labs.workers.dev" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "repomind-workspace",
+      "database_id": "46579d91-9bca-42e5-abb8-b0191b6b7d70",
+    },
+  ],
+  "ai": { "binding": "AI" },
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "repomind-index" }],
+    "consumers": [
+      {
+        "queue": "repomind-index",
+        "max_batch_size": 1,
+        "max_retries": 3,
+        "max_batch_timeout": 1,
+        "max_concurrency": 2,
+      },
+    ],
+  },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "2026",
+      "simple": { "limit": 12, "period": 60 },
+    },
+    {
+      "name": "API",
+      "namespace_id": "2027",
+      "simple": { "limit": 180, "period": 60 },
+    },
+  ],
+}

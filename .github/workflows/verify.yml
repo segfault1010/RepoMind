@@ -43,6 +43,8 @@ jobs:
           (cd backend && uv run --locked python -m pytest -q)
           (cd frontend && npm test)
           node --test public-worker/tests/*.test.mjs
+      - name: Check cloud workspace APIs
+        run: make cloud-test
       - name: Migration round trips, integration tests and coverage
         run: make coverage
       - name: Build local and static production apps
@@ -51,6 +53,8 @@ jobs:
         run: |
           (cd frontend && npx playwright install --with-deps chromium)
           make ci-local
+      - name: Build the authenticated Cloudflare workspace
+        run: make cloud-build
       - name: Test static deployment and bundle the preview
         run: |
           make public-test
