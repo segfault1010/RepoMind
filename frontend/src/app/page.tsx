@@ -873,24 +873,54 @@ function Snapshot({
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    let watching = false;
+    let inFlight = false;
+    let refreshAfterImport = !repo.default_branch || attempt > 0;
+    const watch = authenticated && !overview;
+    function scheduleWatch() {
+      if (!watch) return;
+      watching = true;
+      timer = setTimeout(resume, 60000);
+    }
+    function resume() {
+      if (!active || !watching || inFlight || document.hidden) return;
+      clearTimeout(timer);
+      void poll();
+    }
     async function poll() {
+      inFlight = true;
       try {
         const data = await api<Progress>("/" + repo.id + "/status");
         if (!active) return;
         setState(data);
+        setError("");
         if (["FETCHED", "PARSED", "READY"].includes(data.status)) {
-          if (!repo.default_branch || (data.changes && attempt)) refresh();
-        } else if (data.status !== "FAILED") timer = setTimeout(poll, 1000);
+          if (refreshAfterImport) refresh();
+          refreshAfterImport = false;
+          scheduleWatch();
+        } else if (data.status === "FAILED") {
+          scheduleWatch();
+        } else {
+          watching = false;
+          timer = setTimeout(poll, 1000);
+        }
       } catch (e) {
-        if (active) setError(problem(e));
+        if (active) {
+          setError(problem(e));
+          scheduleWatch();
+        }
+      } finally {
+        inFlight = false;
       }
     }
     void poll();
+    if (watch) document.addEventListener("visibilitychange", resume);
     return () => {
       active = false;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
     };
-  }, [repo.id, repo.default_branch, refresh, attempt]);
+  }, [repo.id, repo.default_branch, refresh, attempt, authenticated, overview]);
   const done = state && ["FETCHED", "PARSED", "READY"].includes(state.status);
   const failed = state?.status === "FAILED";
   const visible = state?.active ?? (done ? state : undefined);

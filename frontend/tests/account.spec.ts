@@ -106,3 +106,54 @@ test("signed-in private workspace, PR summary, retention and logout", async ({
   await expect(page.getByText("Continue with GitHub")).toBeVisible();
   await expect(page.getByText("@alice")).toHaveCount(0);
 });
+
+test("an open private workspace follows a pushed commit without requesting sync", async ({
+  page,
+}) => {
+  await page.clock.install();
+  let pushed = false;
+  const writes: string[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET") writes.push(path);
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({
+        json: {
+          enabled: true,
+          login: "alice",
+          install_url: "https://github.com/apps/test/installations/new",
+        },
+      });
+    if (path.endsWith("/repos"))
+      return route.fulfill({
+        json: [
+          {
+            id: 7,
+            owner: "example",
+            name: "private",
+            private: true,
+            default_branch: "main",
+            github_url: "https://github.com/example/private",
+          },
+        ],
+      });
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: {
+          id: pushed ? 2 : 1,
+          status: "READY",
+          total_chunks: 0,
+          commit_sha: pushed ? "def9876" : "abc1234",
+        },
+      });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "abc1234" })).toBeVisible();
+  pushed = true;
+  await page.clock.fastForward(61000);
+  await expect(page.getByRole("link", { name: "def9876" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "abc1234" })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
