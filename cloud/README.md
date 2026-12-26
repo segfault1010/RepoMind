@@ -102,3 +102,21 @@ interrupted job in 82.61 seconds and verified cleanup and retry.
 These checks used desktop browser engines and simulated screen sizes.
 Physical devices, real private imports, live GitHub pushes, quota exhaustion
 and sustained production indexing load were outside this run.
+
+## Live private push verification
+
+A later production check installed the GitHub App with read-only access
+to one temporary private repository containing synthetic Python code.
+After the initial import, a push to main changed one function. The webhook
+set the pending flag within eight seconds. The next scheduled run published
+the exact pushed commit in about 15 minutes. No one clicked Sync or invoked
+the sync API. The frontend was updated and reloaded while the event was
+still pending, and the tab showed the old commit before the scheduled run.
+It recovered from a transient status timeout automatically, displayed the
+new source and returned the new function in semantic search. The test
+snapshot, private GitHub repository and temporary installation were removed.
+
+The signed-in workspace checks status once per minute while visible and
+when returning to the tab. This read does not start a sync. The backend
+processes default-branch pushes on its 15-minute schedule while the owner
+has an active session. Multiple pushes can be combined into one snapshot.
