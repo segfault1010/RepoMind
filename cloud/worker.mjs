@@ -411,7 +411,16 @@ async function workspace(req, env, url, user) {
 }
 export async function route(req, env) {
   const url = new URL(req.url);
-  check(url.origin === env.ORIGIN, 403, "Incorrect workspace origin.");
+  // GitHub still delivers signed pushes to the original Worker endpoint.
+  if (url.origin !== env.ORIGIN) {
+    if (req.method === "GET" || req.method === "HEAD")
+      return Response.redirect(env.ORIGIN + "/", 302);
+    check(
+      req.method === "POST" && url.pathname === "/api/v1/github/webhook",
+      403,
+      "Incorrect workspace origin.",
+    );
+  }
   const ip = req.headers.get("CF-Connecting-IP") || "local";
   check(
     (await env.API.limit({ key: ip })).success,
@@ -432,16 +441,7 @@ export async function route(req, env) {
       429,
       "Rate limit reached. Retry in a minute.",
     );
-  if (url.pathname.startsWith("/api/v1/auth/")) {
-    const site = "https://getrepomind.pages.dev";
-    if (
-      req.method === "GET" &&
-      req.headers.get("X-RepoMind-Site") === site &&
-      env.ORIGIN === "https://repomind-app.repomind-labs.workers.dev"
-    )
-      return auth(req, { ...env, ORIGIN: site }, url);
-    return auth(req, env, url);
-  }
+  if (url.pathname.startsWith("/api/v1/auth/")) return auth(req, env, url);
   const user = await account(env, req);
   check(user, 401, "Sign in with GitHub.");
   return workspace(req, env, url, user);

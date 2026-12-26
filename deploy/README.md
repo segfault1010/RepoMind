@@ -2,8 +2,7 @@
 
 This deployment runs the Next.js workspace, FastAPI, an RQ worker,
 PostgreSQL with pgvector, Redis and Ollama behind Caddy. It serves one
-HTTPS origin. Only Caddy publishes ports. The [three-repository
-demo](https://repomind.repomind-labs.workers.dev/) is independent.
+HTTPS origin. Only Caddy publishes ports. The [cloud workspace](https://getrepomind.pages.dev/) runs independently.
 
 ## Before deployment
 

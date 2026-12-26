@@ -63,8 +63,9 @@ export: public-export
 worker-build: public-build
 	cd frontend && npx --no-install wrangler deploy --dry-run --config ../public-worker/wrangler.jsonc --outdir ../.local/preview
 
-deploy: preview
-	cd frontend && npx --no-install wrangler deploy --config ../public-worker/wrangler.jsonc
+deploy: cloud-test cloud-build
+	cd frontend && npx --no-install wrangler deploy --config ../cloud/wrangler.jsonc
+	cd cloud/pages && ../../frontend/node_modules/.bin/wrangler pages deploy --project-name getrepomind --branch main
 
 local-build:
 	cd frontend && npm run build
@@ -129,6 +130,7 @@ monitor:
 .PHONY: cloud-build cloud-test
 cloud-build:
 	cd frontend && NEXT_PUBLIC_APP_MODE=cloud npm run build
+	bash cloud/pages/build.sh
 	cd frontend && npx --no-install wrangler deploy --dry-run --config ../cloud/wrangler.jsonc --outdir ../.local/cloud/dry
 
 cloud-test:

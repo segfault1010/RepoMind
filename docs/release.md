@@ -1,6 +1,6 @@
 # RepoMind v1.0.0
 
-22 December 2026 · [Public explorer](https://repomind.repomind-labs.workers.dev/) ·
+22 December 2026 · [RepoMind](https://getrepomind.pages.dev/) ·
 [Captioned walkthrough, 2 min 13 sec](media/repomind.mp4) ·
 [Install locally](../README.md#local-installation)
 
@@ -29,8 +29,7 @@ in PostgreSQL. Earlier installations should follow the
 frontend-only build. `make build` now also exports the pinned packages
 using a temporary database and performs a Wrangler dry run.
 `make export` runs just the data export. `make deploy` rebuilds, tests
-and publishes the public site with Wrangler credentials. It requires the
-[public deployment prerequisites](guide.md#build-and-verify-the-public-site).
+and publishes the [cloud workspace](../cloud/README.md) with Wrangler credentials.
 
 ## Verification and limits
 
@@ -59,8 +58,7 @@ loopback and import only public code. Newer versions support [GitHub App sign-in
 
 ## 24 December 2026 follow-up after Phase 18
 
-The [public explorer](https://repomind.repomind-labs.workers.dev/) still
-serves only Flask, Requests and Click. Cloudflare returned error 5028 for
+The original explorer served only Flask, Requests and Click. Cloudflare returned error 5028 for
 the retired Llama 3.2 model. The Worker now uses Llama 3.3 70B. A Chromium
 run against the rebuilt preview exercised a real Workers AI response,
 opened a Flask citation after reload and verified search during simulated

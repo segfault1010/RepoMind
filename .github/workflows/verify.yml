@@ -44,7 +44,7 @@ jobs:
           (cd frontend && npm test)
           node --test public-worker/tests/*.test.mjs
       - name: Check cloud workspace APIs
-        run: make cloud-test
+        run: REPOMIND_STRESS=1 make cloud-test
       - name: Migration round trips, integration tests and coverage
         run: make coverage
       - name: Build local and static production apps
@@ -90,17 +90,3 @@ jobs:
           name: release-${{ github.sha }}
           path: repomind.tar.gz*
           if-no-files-found: error
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24.24.0"
-      - name: Deploy when Cloudflare credentials are configured
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" && -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo 'Release archive ready for manual deployment.'
-            exit 0
-          fi
-          : "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
-          npx --yes wrangler@4.176.1 deploy --config release/wrangler.jsonc

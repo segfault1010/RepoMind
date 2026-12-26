@@ -3,8 +3,7 @@ import { chromium } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
-const origin =
-  process.env.PUBLIC_URL || "https://repomind.repomind-labs.workers.dev";
+const origin = process.env.PUBLIC_URL || "http://127.0.0.1:3467";
 const questions = (await readFile("../evaluation/questions.jsonl", "utf8"))
   .trim()
   .split("\n")

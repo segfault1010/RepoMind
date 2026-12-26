@@ -11,9 +11,7 @@ in the workspace and get answers with commit-specific source links.
 
 ## Public demo
 
-[Explore Flask, Requests and Click](https://repomind.repomind-labs.workers.dev/)
-without signing in. The public site contains only the pinned Python package
-sources. To index other repositories, run the local workspace below.
+Use [RepoMind](https://getrepomind.pages.dev/) for GitHub imports. The following instructions cover the local sample explorer with Flask, Requests and Click.
 
 Search for a symbol or enter a question and choose **Search**. Select a
 result to jump to the source. **Ask AI** sends your question and up to six
@@ -52,21 +50,9 @@ and model binaries stay out of Git. Each exported data file is under
 Use `LIVE_BGE=1` to compare a browser embedding with Python and
 `LIVE_BROWSER_AI=1` to exercise the full optional Qwen download.
 The default browser checks simulate quota exhaustion, a hosted outage
-and failed model loading. Set `PUBLIC_URL=https://repomind.repomind-labs.workers.dev`
-to test a real hosted answer instead of the local fixture.
-Omit `CHROMIUM_PATH` when using Playwright’s bundled Chromium.
+and failed model loading. Omit `CHROMIUM_PATH` when using Playwright’s bundled Chromium.
 
-Review the generated site before deploying. Authenticate Wrangler on a
-Workers Free account with a registered workers.dev subdomain. From
-`frontend/`, run `npx --no-install wrangler deploy --config ../public-worker/wrangler.jsonc`.
-Only the static export and Worker are published. No GitHub token, database
-connection or model API key is needed. The rate limiter allows six requests
-per minute per client IP at each Cloudflare location. There is no paid
-fallback. The release check used a fresh Chromium session with local
-service requests blocked. A separate physical device with the development
-machine disconnected and hardware-specific WebGPU acceleration remain
-unverified. Citation checks validate the source ID and line navigation.
-Generated claims can still be inaccurate.
+Use `make preview` to test this sample locally. See the [cloud deployment guide](../cloud/README.md) for production.
 
 ## Supported languages
 

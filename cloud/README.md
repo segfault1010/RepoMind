@@ -1,15 +1,11 @@
 # RepoMind cloud workspace
 
 The [cloud workspace](https://getrepomind.pages.dev/)
-uses the same Next.js workspace as the Linux deployment. Workers serves the
-export and implements its API. D1 stores GitHub identities, encrypted
+uses the same Next.js workspace as the Linux deployment. Pages serves the export and uses a private service binding to call a Worker for API requests. D1 stores GitHub identities, encrypted
 short-lived tokens, snapshots, chunks, embeddings and conversations.
 Cloudflare Queues runs indexing jobs. Workers AI processes source text for
 embeddings and reranking and generates answers from retrieved excerpts.
 Only import repositories whose owners permit this processing.
-
-The [public explorer](https://repomind.repomind-labs.workers.dev/) remains a
-separate deployment with three pinned packages and no access to this database.
 
 ## Registration and deployment
 
@@ -23,11 +19,11 @@ statements. Run these commands from the checkout.
 ```sh
 make cloud-test cloud-build
 (cd frontend && npx --no-install wrangler d1 execute repomind-workspace --remote --config ../cloud/wrangler.jsonc --file ../cloud/schema.sql)
-(cd frontend && npx --no-install wrangler deploy --config ../cloud/wrangler.jsonc)
+make deploy
 ```
 
 The workspace refuses anonymous access while registration is pending. Run
-`python3 deploy/register.py repomind-app.repomind-labs.workers.dev` on the
+`python3 deploy/register.py getrepomind.pages.dev` on the
 administrator's computer. Review the GitHub App manifest in the browser.
 The helper writes a protected, ignored `deploy/.env` and refuses to replace
 an existing configuration. Run `python3 cloud/secrets.py` to install only the
@@ -77,10 +73,32 @@ Private repository access, cross-account isolation and signed webhooks were
 tested with simulated identities or events. Live private imports, delivery
 from GitHub on push and production quota exhaustion remain unverified.
 
-## Short address
+## Public address
 
-The production Pages project serves the workspace through a fixed upstream.
-Keep both exact GitHub callbacks registered, including
-`https://getrepomind.pages.dev/api/v1/auth/callback`. Cookies are host-only.
-After deploying the main Worker, publish the proxy from the checkout with
-`frontend/node_modules/.bin/wrangler pages deploy cloud/pages --project-name getrepomind --branch main`.
+Only https://getrepomind.pages.dev/ serves the application. Configure GitHub
+with the exact callback path `/api/v1/auth/callback` and webhook path
+`/api/v1/github/webhook` on this origin. Pages rejects preview hosts and uses
+the WORKSPACE service binding for API requests. The original Worker accepts signed GitHub webhooks for compatibility.
+Direct browser requests redirect to Pages and other writes are rejected. The retired sample site redirects to the workspace.
+Use `REPOMIND_STRESS=1 make cloud-test` for the isolated concurrency test.
+
+## Single-domain regression results
+
+The production sign-in screen passed reload, keyboard focus, horizontal
+overflow and JavaScript error checks in Chromium, Firefox and WebKit at
+360, 768 and 1440 CSS pixels. The link became usable in 282–1060 ms in
+these nine runs. A signed-in browser imported PyPA sampleproject, ranked
+`add_one` first in all five modes (765–1094 ms), opened the correct citation,
+reused all 25 vectors on sync, removed the sample and signed out.
+
+All 60 production reads of the landing page and anonymous session endpoint
+succeeded. At six concurrent requests the observed p95 was 63 ms. These
+measurements depend on network and cache conditions. The separate stress
+test used in-memory SQLite with simulated providers and checked 4,200 mixed
+requests through 64 concurrent clients. It does not measure Cloudflare
+capacity or AI saturation. The local worker benchmark reconciled an
+interrupted job in 82.61 seconds and verified cleanup and retry.
+
+These checks used desktop browser engines and simulated screen sizes.
+Physical devices, real private imports, live GitHub pushes, quota exhaustion
+and sustained production indexing load were outside this run.

@@ -285,9 +285,9 @@ test("authenticated private import, search, citations, history, sync and deletio
   assert.equal((await call("/repos", alice)).status, 401);
 });
 
-test("only the exact Pages site can select the alternate OAuth callback", async () => {
+test("request headers cannot override the canonical OAuth callback", async () => {
   const { env } = fixture();
-  env.ORIGIN = "https://repomind-app.repomind-labs.workers.dev";
+  env.ORIGIN = "https://getrepomind.pages.dev";
   const site = "https://getrepomind.pages.dev";
   for (const candidate of [site, site + ".example.org", ""]) {
     const req = new Request(env.ORIGIN + "/api/v1/auth/login", {
@@ -297,7 +297,113 @@ test("only the exact Pages site can select the alternate OAuth callback", async 
     const location = new URL(response.headers.get("Location"));
     assert.equal(
       location.searchParams.get("redirect_uri"),
-      (candidate === site ? site : env.ORIGIN) + "/api/v1/auth/callback",
+      site + "/api/v1/auth/callback",
     );
   }
+});
+
+test("Pages isolates previews and forwards only API requests to the private service", async () => {
+  const { default: pages } = await import("./pages/_worker.js");
+  const env = {
+    ASSETS: { fetch: () => new Response("asset") },
+    WORKSPACE: { fetch: (r) => new Response(r.url) },
+  };
+  const site = "https://getrepomind.pages.dev";
+  assert.equal(
+    (
+      await pages.fetch(
+        new Request("https://preview.getrepomind.pages.dev/"),
+        env,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    await (await pages.fetch(new Request(site), env)).text(),
+    "asset",
+  );
+  const url = site + "/api/v1/auth/callback?state=sample";
+  assert.equal(await (await pages.fetch(new Request(url), env)).text(), url);
+});
+
+if (process.env.REPOMIND_STRESS === "1")
+  test("mixed concurrent reads retain account isolation", async (t) => {
+    const { api, call, login, drain } = fixture();
+    t.mock.method(globalThis, "fetch", api);
+    const alice = await login("alice"),
+      bob = await login("bob");
+    assert.equal(
+      (
+        await call("/repos", alice, "POST", {
+          url: "https://github.com/test/private",
+        })
+      ).status,
+      202,
+    );
+    await drain();
+    for (const concurrency of [1, 8, 32, 64]) {
+      const times = [];
+      const start = performance.now();
+      await Promise.all(
+        Array.from({ length: concurrency }, async (_, i) => {
+          for (let j = 0; j < 40; j++) {
+            const k = (i + j) % 5,
+              before = performance.now();
+            const r =
+              k === 0
+                ? await call("/repos/1/search", alice, "POST", {
+                    query: "compute",
+                    mode: "hybrid",
+                  })
+                : await call(
+                    "/repos/1/" + ["", "status", "tree", "tree", "summary"][k],
+                    k === 3 ? bob : alice,
+                  );
+            assert.equal(r.status, k === 3 ? 404 : 200);
+            const data = await r.json();
+            if (k === 0) assert.equal(data[0].path, "abc.py");
+            if (k === 1) assert.equal(data.status, "READY");
+            if (k === 2) assert.equal(data.length, 3);
+            if (k === 4) assert.equal(data.readme, "# Test");
+            times.push(performance.now() - before);
+          }
+        }),
+      );
+      times.sort((a, b) => a - b);
+      console.log({
+        concurrency,
+        requests: times.length,
+        p95: Math.round(times[Math.floor(times.length * 0.95)]),
+        rps: Math.round((times.length * 1000) / (performance.now() - start)),
+      });
+    }
+  });
+
+test("legacy hosts cannot serve the workspace, redirect query data or accept app writes", async () => {
+  const { env } = fixture();
+  for (const path of [
+    "/",
+    "/api/v1/repos",
+    "/api/v1/auth/callback?code=sample",
+  ]) {
+    const url = "https://old.example.org" + path;
+    const r = await worker.fetch(new Request(url), env);
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), env.ORIGIN + "/");
+    assert.equal(
+      (await worker.fetch(new Request(url, { method: "POST" }), env)).status,
+      403,
+    );
+  }
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request("https://old.example.org/api/v1/github/webhook", {
+          method: "POST",
+        }),
+        env,
+      )
+    ).status,
+    403,
+  );
 });

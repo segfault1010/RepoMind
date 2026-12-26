@@ -6,7 +6,6 @@ repositories. Each result points to a specific commit, so you can revisit
 a citation after a sync.
 
 [**Open RepoMind**](https://getrepomind.pages.dev/) ·
-[Try the sample demo](https://repomind.repomind-labs.workers.dev/) ·
 [Watch the walkthrough (MP4)](https://raw.githubusercontent.com/segfault1010/RepoMind/v1.0.0/docs/media/repomind.mp4) ·
 [Local setup](#local-installation) · [API reference](docs/guide.md#backend) ·
 [Release notes](docs/release.md)
@@ -17,9 +16,6 @@ GitHub access** to grant access to selected repositories. Cloudflare stores
 imported code and chats, and Workers AI processes source excerpts and queries.
 See [cloud limits](cloud/README.md) or [set up GitHub sign-in locally](docs/github.md).
 
-**Explore without signing in.** In the sample demo, choose **Flask**, search
-for `dispatch_request`, open the first match and ask how Flask handles
-automatic OPTIONS requests. The demo also includes Requests and Click.
 Keep secrets out of prompts.
 
 ![RepoMind search opens the implementation of add_one](docs/media/search.png)
@@ -111,7 +107,7 @@ size and local Qwen model in code. Ollama must listen on 127.0.0.1 port
 | `make export` | Generate public indexes in a disposable database |
 | `make build` | Build both apps, including export, and bundle the Worker locally |
 | `make preview` | Rebuild and check the public site and Worker without publishing |
-| `make deploy` | Run preview checks and publish with authenticated Wrangler |
+| `make deploy` | Test and publish the cloud workspace with authenticated Wrangler |
 
 Integration, export and the database benchmarks require a role that can
 create databases. The embedding experiment runs offline after its first
@@ -180,10 +176,7 @@ The [cloud workspace](cloud/README.md) runs GitHub sign-in, imports, search and 
 
 For GitHub sign-in and user imports, see the [full server deployment](deploy/README.md).
 
-A static Next.js export serves pinned source and indexes. Browser workers
-run MiniSearch and optional BGE. A Cloudflare Worker resolves excerpt IDs
-and streams Workers AI responses. Search remains usable during AI outages.
-See [hosting limits and fallback options](docs/guide.md#public-demo).
+The sample explorer remains available as a [local preview](docs/guide.md#public-demo).
 
 ## Limitations and next steps
 
@@ -197,9 +190,6 @@ Dynamic imports, runtime calls and build-tool aliases can be missing.
 ## License and attribution
 
 This repository does not specify a license for RepoMind’s own code.
-The public demo preserves upstream notices for
-[Flask](https://repomind.repomind-labs.workers.dev/public-data/flask/license.txt),
-[Requests](https://repomind.repomind-labs.workers.dev/public-data/requests/license.txt)
-and [Click](https://repomind.repomind-labs.workers.dev/public-data/click/license.txt).
+The local demo export includes license notices for Flask, Requests and Click.
 The walkthrough uses [PyPA sampleproject](https://github.com/pypa/sampleproject).
 Third-party code and models remain subject to their respective terms.

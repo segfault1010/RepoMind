@@ -1,0 +1,6 @@
+{
+  "name": "getrepomind",
+  "pages_build_output_dir": "../../.local/pages-release",
+  "compatibility_date": "2026-01-01",
+  "services": [{ "binding": "WORKSPACE", "service": "repomind-app" }]
+}
