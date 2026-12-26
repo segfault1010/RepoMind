@@ -101,10 +101,18 @@ export function pack(vector) {
     ),
   );
 }
-export async function enqueue(env, repo) {
+// Claim only pending work. The partial unique index serializes imports and
+// syncs, including a webhook racing the previous job's completion.
+export async function enqueue(env, repo, pendingOnly = false) {
   const run = await sql(
     env,
-    "INSERT OR IGNORE INTO runs(repo) VALUES (?) RETURNING id",
+    pendingOnly
+      ? `INSERT OR IGNORE INTO runs(repo)
+       SELECT r.id FROM repos r JOIN sessions s ON s.uid=r.uid
+       WHERE r.id=? AND r.pending=1 AND s.expires>unixepoch()
+       AND (r.expires_at IS NULL OR r.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+       RETURNING id`
+      : "INSERT OR IGNORE INTO runs(repo) VALUES (?) RETURNING id",
     repo,
   ).first();
   if (!run) return false;
@@ -117,6 +125,8 @@ export async function enqueue(env, repo) {
   try {
     await env.JOBS.send({ id: run.id });
   } catch {
+    if (pendingOnly)
+      await sql(env, "UPDATE repos SET pending=1 WHERE id=?", repo).run();
     await failed(env, run.id, "Queue unavailable. Retry later.");
     throw new Problem(503, "Queue unavailable. Retry later.");
   }
@@ -346,7 +356,7 @@ export async function processJob(env, id) {
   check(user, 401, "Sign in and retry the import.");
   const info = await access(user.token, r);
   if (r.status === "QUEUED") {
-    if (!(await prepare(env, r, user, info))) return;
+    if (!(await prepare(env, r, user, info))) return enqueue(env, r.id, true);
   } else {
     const todo = await rows(
       env,
@@ -354,7 +364,10 @@ export async function processJob(env, id) {
       id,
     );
     for (const file of todo) await indexFile(env, r, user, file);
-    if (todo.length < 4) return publish(env, r);
+    if (todo.length < 4) {
+      await publish(env, r);
+      return enqueue(env, r.id, true);
+    }
     await sql(
       env,
       "UPDATE runs SET updated=unixepoch(),processed_files=(SELECT count(*) FROM files WHERE run=? AND content IS NOT NULL) WHERE id=?",
@@ -363,6 +376,20 @@ export async function processJob(env, id) {
     ).run();
   }
   await env.JOBS.send({ id });
+}
+export async function dispatchPending(env, githubId = null) {
+  const candidates = await rows(
+    env,
+    `SELECT r.id FROM repos r JOIN sessions s ON s.uid=r.uid
+ WHERE r.pending=1 AND s.expires>? AND (r.expires_at IS NULL OR r.expires_at>?)
+ AND NOT EXISTS (SELECT 1 FROM runs j WHERE j.repo=r.id AND j.status IN ('QUEUED','FETCHING'))
+ ${githubId === null ? "" : "AND r.github_id=?"} LIMIT 6`,
+    now(),
+    new Date().toISOString(),
+    ...(githubId === null ? [] : [githubId]),
+  );
+  for (const r of candidates.slice(0, 5)) await enqueue(env, r.id, true);
+  if (candidates.length > 5) await env.JOBS.send({ dispatch: true, githubId });
 }
 export async function scheduled(env) {
   await env.DB.batch(
@@ -381,10 +408,5 @@ export async function scheduled(env) {
         ),
       ]),
   );
-  for (const r of await rows(
-    env,
-    "SELECT r.id FROM repos r JOIN sessions s ON s.uid=r.uid WHERE pending=1 AND s.expires>? LIMIT 5",
-    now(),
-  ))
-    await enqueue(env, r.id);
+  await dispatchPending(env);
 }

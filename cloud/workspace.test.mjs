@@ -154,7 +154,7 @@ function fixture() {
       await processJob(env, queue.shift());
     assert.equal(queue.length, 0);
   };
-  return { db, env, api, call, login, drain, state };
+  return { db, env, api, call, login, drain, state, queue };
 }
 test("exclude environment files, keys, vendor code and generated source", () => {
   for (const f of [
@@ -268,8 +268,9 @@ test("authenticated private import, search, citations, history, sync and deletio
       "X-GitHub-Event": "push",
     });
   assert.equal((await push()).status, 202);
-  await scheduled(env);
+  assert.equal((await get("status")).status, "QUEUED");
   await drain();
+  assert.equal((await get("status")).commit_sha, "b".repeat(40));
   await push();
   assert.equal(db.prepare("select pending from repos").get().pending, 0);
   assert.equal((await get("status")).changes.reused, 3);
@@ -406,4 +407,68 @@ test("legacy hosts cannot serve the workspace, redirect query data or accept app
     ).status,
     403,
   );
+});
+
+test("signed pushes dispatch immediately, combine while busy and survive queue outages", async (t) => {
+  const { api, db, env, call, login, queue, drain, state } = fixture();
+  t.mock.method(globalThis, "fetch", api);
+  const alice = await login("alice");
+  await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await drain();
+  const push = async (after, branch = "main") => {
+    const data = {
+      repository: { id: 71, default_branch: "main" },
+      ref: "refs/heads/" + branch,
+      after,
+    };
+    const sig = createHmac("sha256", env.GITHUB_WEBHOOK_SECRET)
+      .update(JSON.stringify(data))
+      .digest("hex");
+    const result = await call("/github/webhook", "", "POST", data, {
+      "X-Hub-Signature-256": "sha256=" + sig,
+      "X-GitHub-Event": "push",
+    });
+    assert.equal(result.status, 202);
+  };
+  const repo = () =>
+    db
+      .prepare(
+        "SELECT pending,commit_sha,status FROM repos JOIN runs ON runs.id=repos.latest",
+      )
+      .get();
+  await push("branch", "feature");
+  assert.equal(queue.length, 0);
+  state.revision = "b";
+  await push("b");
+  assert.equal(queue.length, 1);
+  await processJob(env, queue.shift());
+  assert.equal(repo().status, "FETCHING");
+  state.revision = "c";
+  await push("c");
+  await push("c");
+  await push("d");
+  state.revision = "d";
+  assert.equal(repo().pending, 1);
+  await drain();
+  assert.equal(repo().commit_sha, "d".repeat(40));
+  assert.equal(db.prepare("SELECT count(*) n FROM runs").get().n, 3);
+  await push("d");
+  assert.equal(queue.length, 0);
+  const send = env.JOBS.send;
+  env.JOBS.send = async () => {
+    throw Error("offline");
+  };
+  await push("e");
+  assert.equal(repo().pending, 1);
+  env.JOBS.send = send;
+  state.revision = "e";
+  await scheduled(env);
+  await drain();
+  assert.equal(repo().commit_sha, "e".repeat(40));
+  await call("/auth/logout", alice, "POST");
+  await push("f");
+  assert.equal(queue.length, 0);
+  assert.equal(repo().pending, 1);
 });

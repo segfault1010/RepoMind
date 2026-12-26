@@ -13,7 +13,13 @@ import {
   now,
   hash,
 } from "./auth.mjs";
-import { enqueue, failed, processJob, scheduled } from "./indexing.mjs";
+import {
+  dispatchPending,
+  enqueue,
+  failed,
+  processJob,
+  scheduled,
+} from "./indexing.mjs";
 import { chat, graph, nodes, search } from "./search.mjs";
 
 async function input(req, max = 8192) {
@@ -78,12 +84,17 @@ async function webhook(req, env) {
         await hash(sig),
         now() + 86400,
       ).run();
-      if (d.meta.changes)
+      if (d.meta.changes) {
         await sql(
           env,
           "UPDATE repos SET pending=1 WHERE github_id=?",
           data.repository.id,
         ).run();
+        // Keep pending flags for the recovery cron if the queue is unavailable.
+        await dispatchPending(env, data.repository.id).catch(() =>
+          console.warn("Push dispatch deferred"),
+        );
+      }
     }
   }
   return json({ status: "accepted" }, 202);
@@ -464,12 +475,14 @@ export default {
   async queue(batch, env) {
     for (const msg of batch.messages) {
       try {
-        await processJob(env, msg.body.id);
+        if (msg.body.dispatch) await dispatchPending(env, msg.body.githubId);
+        else await processJob(env, msg.body.id);
       } catch (e) {
         if (msg.attempts < 3 && (!(e instanceof Problem) || e.status >= 429)) {
           msg.retry({ delaySeconds: 30 });
           continue;
         }
+        if (msg.body.dispatch) continue;
         await failed(
           env,
           msg.body.id,

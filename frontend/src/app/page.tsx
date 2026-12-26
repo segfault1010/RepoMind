@@ -880,7 +880,7 @@ function Snapshot({
     function scheduleWatch() {
       if (!watch) return;
       watching = true;
-      timer = setTimeout(resume, 60000);
+      timer = setTimeout(resume, cloud ? 10000 : 60000);
     }
     function resume() {
       if (!active || !watching || inFlight || document.hidden) return;

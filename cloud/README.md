@@ -34,8 +34,12 @@ Check `/api/v1/auth/session` for configured sign-in. Sign in, open
 **Manage GitHub access**, install for selected repositories and paste a
 canonical GitHub URL. Validate a fresh import, source navigation, a cited
 answer and a second user's access denial. Test push sync on a branch that
-matches the repository default. Signed deliveries are coalesced on a
-15-minute schedule while the owner has an active session.
+matches the repository default. A verified default-branch push immediately
+queues indexing for each eligible owner with an active session. If an import
+is running, changes are combined into a follow-up job when it finishes.
+Duplicate deliveries do not start extra jobs. The 15-minute maintenance
+task recovers pending work after sign-in or a queue outage. Free quotas
+still apply, and indexing time depends on the changes and queue depth.
 
 ## Free tier and differences
 
@@ -116,7 +120,16 @@ It recovered from a transient status timeout automatically, displayed the
 new source and returned the new function in semantic search. The test
 snapshot, private GitHub repository and temporary installation were removed.
 
-The signed-in workspace checks status once per minute while visible and
-when returning to the tab. This read does not start a sync. The backend
-processes default-branch pushes on its 15-minute schedule while the owner
-has an active session. Multiple pushes can be combined into one snapshot.
+## Immediate dispatch
+
+The cloud workspace checks status every ten seconds while visible and
+on return to the tab. This read does not trigger synchronization. Immediate
+dispatch requires the GitHub App to be installed for the repository, even
+for a public project. No paid services or fallback plans are configured.
+
+A subsequent private test pushed a one-file Python change between scheduler
+runs. GitHub completed the push at 14:31:34 UTC. The queue entry was created
+at 14:31:35 and a read at 14:31:58 confirmed the exact new commit was active
+and ready. The open tab displayed the changed function and semantic search
+returned it without a reload or manual sync. These are observations from a
+small fixture. Large imports, service limits and bursts can take longer.
