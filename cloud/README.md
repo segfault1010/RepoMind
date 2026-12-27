@@ -166,3 +166,44 @@ commit `23e3413`, still with zero sessions. Anonymous access returned 401.
 After sign-in, semantic search found the new function and source without
 manual sync. The test snapshot and repository were removed. Organization
 collaborator checks were tested with simulated GitHub responses only.
+
+## Live workspace checks on December 27, 2026
+
+The signed-in run used [RepoMind](https://getrepomind.pages.dev/) with
+PagePilot for read-only navigation and a disposable PyPA sampleproject
+snapshot for changes. The following observations apply to these repositories
+and this run.
+
+| Area | Live checks |
+| --- | --- |
+| Account and navigation | GitHub sign-in, Manage GitHub access, repository picker, dashboard, workspace, reload |
+| Import and sync | Public import, invalid URL, manual sync with all 25 vectors reused, cancellation of removal |
+| Source | Summary links, file selection, collapse and expand, chunk selection, plain text and read-only editor |
+| Graph | Find file, cycle filter with no matches, all three directions, zoom, fit, pagination, follow a dependent, open source, close and Escape |
+| Search | All five modes ranked `add_one` first. Language and file filters narrowed keyword search to one result. Opening it selected the matching file. |
+| Chat | Both suggestions, three retrieval modes, Enter and Send, stop and retry, citations in the editor and on GitHub, both ratings, history and new conversations |
+| Repository tools | PR 248 showed the expected README change. Scheduling deletion for seven days persisted across reload. Clearing it restored indefinite retention. |
+| Responsive layout | Files, Source and Ask AI panels, narrow graph and viewport checks at 320, 375 and 768 CSS pixels |
+
+Two UI problems surfaced. The retention selector defaulted to 30 days
+even with an existing schedule. Invalid URL warnings remained visible
+outside the import form. Browser regression tests cover both fixes.
+
+After deployment, the live selector showed the saved date after reload
+and disabled saving an unchanged selection. The import warning stayed
+inside the form and cleared on edit. A missing PR returned an access
+message, and retrying with PR 248 succeeded. Open workspace, nested folders,
+the commit link, an empty keyword result, sample removal and sign-out
+followed by reload all worked. PagePilot remained ready at the same commit.
+The signed-out page passed load, reload, keyboard focus, overflow and
+JavaScript error checks in Chromium, Firefox and WebKit at 360, 768 and
+1440 CSS pixels.
+
+The automated run passed 162 backend tests with database integration
+and 95% coverage, two frontend unit tests, nine cloud tests including
+concurrency, and 34 desktop and mobile browser tests. Smoke checks,
+cross-account isolation and production builds passed. Failure recovery
+for provider outages, interrupted streams and stale snapshots was tested
+with simulated responses. The live session used one account. Physical
+devices, other users' installations, real quota exhaustion and waiting
+for scheduled deletion were outside this run.

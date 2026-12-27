@@ -94,9 +94,20 @@ test("signed-in private workspace, PR summary, retention and logout", async ({
   await page.getByLabel("Pull request number").fill("5");
   await page.getByRole("button", { name: "Summarize PR" }).click();
   await expect(page.getByText(/src\/parser.py/)).toBeVisible();
-  await page.getByLabel("Automatic deletion").selectOption("7");
+  const retention = page.getByLabel("Automatic deletion");
+  const save = page.getByRole("button", { name: "Save retention" });
+  await expect(retention).toHaveValue("");
+  await expect(save).toBeDisabled();
+  await retention.selectOption("7");
   await page.getByRole("button", { name: "Save retention" }).click();
   await expect(page.getByText(/Scheduled deletion/)).toBeVisible();
+  await expect(retention).toHaveValue("current");
+  await page.reload();
+  await page.getByText(/Pull requests & retention/).click();
+  await expect(retention).toHaveValue("current");
+  await expect(save).toBeDisabled();
+  await retention.selectOption("");
+  await expect(save).toBeEnabled();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

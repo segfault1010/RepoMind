@@ -1079,6 +1079,7 @@ function Workspace({
   const [repos, setRepos] = useState<Repo[]>([]);
   const [id, choose] = useState<number>();
   const [url, setUrl] = useState("");
+  const [importError, setImportError] = useState("");
   const [pending, setPending] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -1106,7 +1107,8 @@ function Workspace({
     return () => clearTimeout(timer);
   }, [refresh]);
   const repo = repos.find((r) => r.id === id) ?? repos[0];
-  async function submit(value: string) {
+  async function submit(value: string, fromForm = false) {
+    setImportError("");
     setPending(true);
     setError("");
     try {
@@ -1120,7 +1122,8 @@ function Workspace({
       setUrl("");
       bump((v) => v + 1);
     } catch (e) {
-      setError(problem(e));
+      if (fromForm) setImportError(problem(e));
+      else setError(problem(e));
     } finally {
       await refresh();
       setPending(false);
@@ -1182,7 +1185,7 @@ function Workspace({
           <form
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
-              void submit(url);
+              void submit(url, true);
             }}
           >
             <GitBranch />
@@ -1191,7 +1194,12 @@ function Workspace({
               required
               maxLength={256}
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setImportError("");
+              }}
+              aria-invalid={!!importError}
+              aria-describedby={importError ? "import-error" : undefined}
               placeholder="https://github.com/owner/repository"
               aria-label="GitHub repository URL"
             />
@@ -1200,6 +1208,11 @@ function Workspace({
               Import repository
             </button>
           </form>
+          {importError && (
+            <div id="import-error" role="alert">
+              {importError}
+            </div>
+          )}
           <div className="cards">
             {repos.map((r) => (
               <Snapshot

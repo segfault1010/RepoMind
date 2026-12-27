@@ -27,6 +27,11 @@ test("import, inspect escaped source, reopen on reload and remove", async ({
     const req = route.request(),
       path = new URL(req.url()).pathname;
     if (req.method() === "POST") {
+      if (req.postDataJSON().url === "https://example.org/invalid")
+        return route.fulfill({
+          status: 422,
+          json: { detail: "Expected GitHub URL" },
+        });
       expect(req.postDataJSON()).toEqual({ url: repo.github_url });
       present = true;
       return route.fulfill({ status: 202, json: { repository_id: 42 } });
@@ -58,7 +63,11 @@ test("import, inspect escaped source, reopen on reload and remove", async ({
   });
   await page.goto("/");
   await expect(page.getByText("No repositories yet")).toBeVisible();
+  await page.getByRole("textbox").fill("https://example.org/invalid");
+  await page.getByRole("button", { name: "Import repository" }).click();
+  await expect(page.getByText("Expected GitHub URL")).toBeVisible();
   await page.getByRole("textbox").fill(repo.github_url);
+  await expect(page.getByText("Expected GitHub URL")).toHaveCount(0);
   await page.getByRole("button", { name: "Import repository" }).click();
   await expect(page.getByRole("progressbar")).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");

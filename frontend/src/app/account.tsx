@@ -162,13 +162,16 @@ export function RepositoryTools({
   expires?: string | null;
   refresh: () => void;
 }) {
-  const [days, setDays] = useState("30");
+  const [selection, setDays] = useState<string>();
+  const current = expires ? "current" : "";
+  const days = selection ?? current;
   const [number, choose] = useState("");
   const [pull, show] = useState<Pull>();
   const [error, fail] = useState("");
   const [pending, busy] = useState(false);
   const [saved, confirm] = useState(false);
   async function run(retention: boolean) {
+    if (retention && days === current) return;
     busy(true);
     fail("");
     confirm(false);
@@ -187,6 +190,7 @@ export function RepositoryTools({
         window.dispatchEvent(new Event("repomind-session"));
       if (!response.ok) throw Error(data.detail ?? "Request failed.");
       if (retention) {
+        setDays(undefined);
         refresh();
         confirm(true);
       } else show(data);
@@ -258,12 +262,18 @@ export function RepositoryTools({
       >
         <select
           aria-label="Automatic deletion"
+          disabled={pending}
           value={days}
           onChange={(e) => {
             setDays(e.target.value);
             confirm(false);
           }}
         >
+          {expires && (
+            <option value="current">
+              Scheduled for {new Date(expires).toLocaleDateString()}
+            </option>
+          )}
           <option value="">Keep indefinitely</option>
           {[1, 7, 30, 90, 365].map((n) => (
             <option key={n} value={n}>
@@ -271,7 +281,7 @@ export function RepositoryTools({
             </option>
           ))}
         </select>
-        <button disabled={pending}>Save retention</button>
+        <button disabled={pending || days === current}>Save retention</button>
       </form>
       {saved && <p role="status">Retention saved.</p>}
       {error && <div role="alert">{error}</div>}
