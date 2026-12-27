@@ -228,3 +228,65 @@ test("quota pause keeps the previous commit usable and recovers without a click"
   await expect(page.getByRole("link", { name: "def9876" })).toBeVisible();
   await expect(page.getByText(/Sync paused/)).toHaveCount(0);
 });
+
+test("free tier shows shared balances and personal capacity and refreshes after reset", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2030-01-01T23:59:00Z") });
+  let day = 1;
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({
+        json: {
+          enabled: true,
+          login: "alice",
+          usage: true,
+          install_url: "https://github.com/apps/test/installations/new",
+        },
+      });
+    if (path.endsWith("/usage"))
+      return route.fulfill({
+        json: {
+          measured:
+            day === 1 ? Date.parse("2030-01-01T23:55:00Z") / 1000 : null,
+          reset:
+            Date.parse(
+              day === 1 ? "2030-01-02T00:00:00Z" : "2030-01-03T00:00:00Z",
+            ) / 1000,
+          daily: [
+            { name: "AI neurons", limit: 10000, left: day === 1 ? 1000 : null },
+            {
+              name: "Queue operations",
+              limit: 10000,
+              left: day === 1 ? 0 : null,
+            },
+          ],
+          storage: { name: "Workspace storage (MB)", limit: 500, left: 450 },
+          repositories: { name: "Your repositories", limit: 5, left: 4 },
+        },
+      });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: /Free tier/ });
+  await expect(button).toContainText("AI neurons");
+  await button.click();
+  const panel = page.getByRole("region", { name: "Free tier usage" });
+  await expect(panel.getByText(/Resets .*midnight UTC/)).toBeVisible();
+  await expect(panel.getByText("4 of 5 left")).toBeVisible();
+  await expect(panel.getByLabel("Queue operations remaining")).toHaveAttribute(
+    "value",
+    "0",
+  );
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).resolves.toBe(true);
+  day = 2;
+  await page.clock.fastForward(65000);
+  await expect(panel.getByText(/first Cloudflare reading/)).toBeVisible();
+  await expect(panel.getByText("Unavailable")).toHaveCount(2);
+  await panel.getByRole("button", { name: "Refresh usage" }).click();
+  await button.click();
+  await expect(panel).toBeHidden();
+});

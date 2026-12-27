@@ -58,6 +58,28 @@ requests still require a valid user session. Removing the snapshot stops
 sync for that workspace. Removing GitHub App access stops new deliveries.
 Without the Worker secret, pending pushes wait for an active session.
 
+## Usage indicator
+
+The **Free tier** button opens a breakdown of available AI neurons,
+Worker requests, queue operations and database row reads and writes.
+The signed-in API exposes aggregate balances, a measurement time and the
+next midnight UTC reset. Estimates include other activity on the same
+Cloudflare account. Analytics can lag behind enforcement. RepoMind rounds
+consumption up and never shows a negative balance. The per-user repository
+count and the size of this D1 database are read separately. These capacities
+do not reset each day.
+
+For a new deployment, apply the schema first. Set the Worker secrets
+`CF_ANALYTICS_ACCOUNT` to the Cloudflare account ID and
+`CF_ANALYTICS_TOKEN` to a dedicated [Account Analytics Read token](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
+scoped to that account. Keep deployment credentials out of the Worker.
+The existing 15-minute task requests only sums from Cloudflare GraphQL.
+D1 keeps a single reading. Refresh reads that saved sample and current
+capacity without calling the provider from the browser. The UI flags
+readings older than 30 minutes and discards daily totals at UTC rollover.
+Absent analytics are shown as unavailable. A failed refresh does not
+interrupt sync or change limits.
+
 ## Quota recovery
 
 Keep GitHub App access enabled for each imported repository that needs

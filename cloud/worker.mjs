@@ -1,3 +1,4 @@
+import { usage, refreshUsage } from "./usage.mjs";
 import {
   Pause,
   limitFor,
@@ -257,6 +258,7 @@ async function workspace(req, env, url, user) {
     feedback = path.match(/^\/messages\/(\d+)\/feedback$/);
   if (conv && read) return history(env, user, +conv[1], false, req);
   if (feedback && write) return history(env, user, +feedback[1], true, req);
+  if (read && path === "/usage") return json(await usage(env, user.uid));
   if (path === "/repos") {
     if (read)
       return json(
@@ -549,5 +551,8 @@ export default {
   },
   async scheduled(event, env) {
     await scheduled(env);
+    await refreshUsage(env).catch(() =>
+      console.warn("Usage refresh unavailable"),
+    );
   },
 };

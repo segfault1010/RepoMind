@@ -861,3 +861,70 @@ test("manual sync waits for GitHub, while a denied repository stays denied", asy
     "READY",
   );
 });
+
+test("usage isolates personal slots, shares aggregate counts and discards yesterday's data", async (t) => {
+  const { api, env, login, call, db } = fixture();
+  let bad = false;
+  const account = "a".repeat(32);
+  env.CF_ANALYTICS_ACCOUNT = account;
+  env.CF_ANALYTICS_TOKEN = randomBytes(16).toString("hex");
+  const clock = t.mock.method(Date, "now", () =>
+    Date.parse("2030-01-01T23:58:00Z"),
+  );
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (url !== "https://api.cloudflare.com/client/v4/graphql")
+      return api(url, opts);
+    assert.equal(
+      opts.headers.Authorization,
+      "Bearer " + env.CF_ANALYTICS_TOKEN,
+    );
+    assert.match(JSON.parse(opts.body).query, /2030-01-01T00:00:00Z/);
+    if (bad) return Response.json({ errors: [{ message: "provider error" }] });
+    return Response.json({
+      data: {
+        viewer: {
+          accounts: [
+            {
+              aiInferenceAdaptiveGroups: [{ sum: { totalNeurons: 100.1 } }],
+              workersInvocationsAdaptive: [{ sum: { requests: 100001 } }],
+              queueMessageOperationsAdaptiveGroups: [],
+              d1AnalyticsAdaptiveGroups: [
+                { sum: { rowsRead: 301, rowsWritten: 53 } },
+              ],
+            },
+          ],
+        },
+      },
+    });
+  });
+  assert.equal((await call("/usage")).status, 401);
+  const alice = await login("alice"),
+    bob = await login("bob");
+  await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  const get = async (cookie) => {
+    const response = await call("/usage", cookie);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    return response.json();
+  };
+  assert.equal((await get(alice)).daily[0].left, null);
+  await worker.scheduled({}, env);
+  const data = await get(alice);
+  assert.deepEqual(
+    data.daily.map((x) => x.left),
+    [9899, 0, 10000, 4999699, 99947],
+  );
+  assert.equal(data.repositories.left, 4);
+  assert.equal((await get(bob)).repositories.left, 5);
+  assert.ok(!JSON.stringify(data).includes(env.CF_ANALYTICS_TOKEN));
+  assert.equal(data.reset, Date.parse("2030-01-02T00:00:00Z") / 1000);
+  bad = true;
+  await worker.scheduled({}, env);
+  assert.deepEqual((await get(bob)).daily, data.daily);
+  clock.mock.mockImplementation(() => Date.parse("2030-01-02T00:01:00Z"));
+  assert.equal((await get(alice)).measured, null);
+  assert.ok((await get(alice)).daily.every((x) => x.left === null));
+  assert.equal(db.prepare("SELECT count(*) n FROM usage_snapshot").get().n, 1);
+});

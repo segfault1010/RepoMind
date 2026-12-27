@@ -24,6 +24,11 @@ usage limits and queue depth can delay updates. If a temporary quota pauses
 sync, RepoMind shows when it can retry and checks every 15 minutes.
 [See recovery behavior and exceptions](cloud/README.md#quota-recovery).
 
+**Free tier.** Sign in and open **Free tier** beside your username to see
+estimated daily balances and your local reset time. The panel separates
+your repository slots from shared storage and daily allowances.
+[How usage is measured](cloud/README.md#usage-indicator)
+
 Keep secrets out of prompts.
 
 ![RepoMind search opens the implementation of add_one](docs/media/search.png)

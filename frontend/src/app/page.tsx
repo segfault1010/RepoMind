@@ -1084,6 +1084,7 @@ export default function Home() {
           key={session.login || "local"}
           login={session.login}
           install={session.install_url}
+          usage={session.usage}
         />
       )}
     </SessionGate>
@@ -1093,7 +1094,9 @@ export default function Home() {
 function Workspace({
   login,
   install,
+  usage,
 }: {
+  usage?: boolean;
   login: string | null;
   install: string | null;
 }) {
@@ -1191,7 +1194,13 @@ function Workspace({
           <i /> {login ? "GitHub workspace" : "Local workspace"}
         </small>
       </header>
-      {login && install && <AccountBar login={login} install={install} />}
+      {login && install && (
+        <AccountBar
+          login={login}
+          install={install}
+          usageCount={usage && loaded ? repos.length : undefined}
+        />
+      )}
       {(dashboard || !repo) && loaded && (
         <div className="dashboard">
           <h1>Repositories</h1>

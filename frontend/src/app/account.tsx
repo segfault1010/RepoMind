@@ -1,3 +1,4 @@
+import UsageIndicator from "./usage";
 import { responseDetail } from "./stream";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -12,6 +13,7 @@ type Session = {
   configured?: boolean;
   login: string | null;
   install_url: string | null;
+  usage?: boolean;
 };
 type Pull = {
   title: string;
@@ -130,7 +132,9 @@ export function SessionGate({
 export function AccountBar({
   login,
   install,
+  usageCount,
 }: {
+  usageCount?: number;
   login: string;
   install: string;
 }) {
@@ -150,6 +154,7 @@ export function AccountBar({
   return (
     <div className="account-row">
       <strong>@{login}</strong>
+      {usageCount !== undefined && <UsageIndicator count={usageCount} />}
       <a href={install} target="_blank" rel="noreferrer">
         Manage GitHub access <ArrowUpRight />
       </a>

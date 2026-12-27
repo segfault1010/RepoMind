@@ -146,6 +146,7 @@ export async function auth(req, env, url) {
       enabled: true,
       configured: ready,
       login: user?.login ?? null,
+      usage: !!user,
       install_url: user
         ? "https://github.com/apps/" +
           env.GITHUB_APP_SLUG +
