@@ -16,6 +16,12 @@ GitHub access** to grant access to selected repositories. Cloudflare stores
 imported code and chats, and Workers AI processes source excerpts and queries.
 See [cloud limits](cloud/README.md) or [set up GitHub sign-in locally](docs/github.md).
 
+**Automatic sync.** Use **Manage GitHub access** to install RepoMind on
+each repository you want to sync, including public ones. Once imported,
+pushes to the default branch update the cloud snapshot even after you
+sign out or close the app. Remove the snapshot to stop syncing it. Free
+usage limits and queue depth can delay updates.
+
 Keep secrets out of prompts.
 
 ![RepoMind search opens the implementation of add_one](docs/media/search.png)

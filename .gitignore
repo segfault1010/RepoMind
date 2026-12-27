@@ -22,3 +22,7 @@ frontend/demo/.wrangler/
 .dev.vars*
 
 backend/.coverage*
+
+# GitHub App signing keys
+*.pem
+*.p8

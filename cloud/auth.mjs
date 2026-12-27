@@ -107,16 +107,18 @@ export async function gh(token, path, raw = false) {
 }
 export const pathFor = (r) =>
   "/repos/" + encodeURIComponent(r.owner) + "/" + encodeURIComponent(r.name);
-export async function access(token, r) {
+export async function access(token, r, { installation = false } = {}) {
   const info = await gh(token, pathFor(r));
   check(
     info.id === r.github_id &&
-      info.permissions?.pull !== false &&
+      (installation || info.permissions?.pull !== false) &&
       info.full_name.toLowerCase() === (r.owner + "/" + r.name).toLowerCase(),
     404,
     "Repository unavailable.",
   );
-  if (info.private !== false || info.visibility !== "public")
+  // Installation tokens can report pull=false even with contents:read.
+  // Always verify them against the commits endpoint, including public repos.
+  if (installation || info.private !== false || info.visibility !== "public")
     await gh(token, pathFor(r) + "/commits?per_page=1");
   return info;
 }

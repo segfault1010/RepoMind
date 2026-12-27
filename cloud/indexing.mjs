@@ -1,3 +1,4 @@
+import { backgroundEnabled, backgroundAccess } from "./installation.mjs";
 import {
   sql,
   rows,
@@ -108,12 +109,13 @@ export async function enqueue(env, repo, pendingOnly = false) {
     env,
     pendingOnly
       ? `INSERT OR IGNORE INTO runs(repo)
-       SELECT r.id FROM repos r JOIN sessions s ON s.uid=r.uid
-       WHERE r.id=? AND r.pending=1 AND s.expires>unixepoch()
+       SELECT r.id FROM repos r LEFT JOIN sessions s ON s.uid=r.uid
+       WHERE r.id=? AND r.pending=1 AND (?=1 OR s.expires>unixepoch())
        AND (r.expires_at IS NULL OR r.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
        RETURNING id`
       : "INSERT OR IGNORE INTO runs(repo) VALUES (?) RETURNING id",
     repo,
+    ...(pendingOnly ? [+backgroundEnabled(env)] : []),
   ).first();
   if (!run) return false;
   await sql(
@@ -352,9 +354,9 @@ export async function processJob(env, id) {
     new Date().toISOString(),
   ).first();
   if (!r) return;
-  const user = await account(env, null, r.uid);
-  check(user, 401, "Sign in and retry the import.");
-  const info = await access(user.token, r);
+  const session = await account(env, null, r.uid);
+  const user = session ?? (await backgroundAccess(env, r));
+  const info = session ? await access(session.token, r) : user.info;
   if (r.status === "QUEUED") {
     if (!(await prepare(env, r, user, info))) return enqueue(env, r.id, true);
   } else {
@@ -380,10 +382,11 @@ export async function processJob(env, id) {
 export async function dispatchPending(env, githubId = null) {
   const candidates = await rows(
     env,
-    `SELECT r.id FROM repos r JOIN sessions s ON s.uid=r.uid
- WHERE r.pending=1 AND s.expires>? AND (r.expires_at IS NULL OR r.expires_at>?)
+    `SELECT r.id FROM repos r LEFT JOIN sessions s ON s.uid=r.uid
+ WHERE r.pending=1 AND (?=1 OR s.expires>?) AND (r.expires_at IS NULL OR r.expires_at>?)
  AND NOT EXISTS (SELECT 1 FROM runs j WHERE j.repo=r.id AND j.status IN ('QUEUED','FETCHING'))
  ${githubId === null ? "" : "AND r.github_id=?"} LIMIT 6`,
+    +backgroundEnabled(env),
     now(),
     new Date().toISOString(),
     ...(githubId === null ? [] : [githubId]),

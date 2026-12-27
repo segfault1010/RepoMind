@@ -1177,7 +1177,7 @@ function Workspace({
               : "public GitHub repository"}{" "}
             to search Python, JavaScript, TypeScript, TSX and Markdown files.
             {cloud &&
-              " Up to five repositories per account. Cloudflare stores the imported files and processes them with Workers AI."}
+              " Up to five repositories per account. Cloudflare stores the imported files and processes them with Workers AI. Installed repositories keep syncing after sign-out. Remove a snapshot to stop syncing it."}
           </p>
           <form
             onSubmit={(e: FormEvent) => {

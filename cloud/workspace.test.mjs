@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { randomBytes, createHmac } from "node:crypto";
+import { access } from "./auth.mjs";
 import worker from "./worker.mjs";
+import { backgroundAccess } from "./installation.mjs";
 import { processJob, scheduled, language, split } from "./indexing.mjs";
 const origin = "https://workspace.example.org";
 const vector = (text) =>
@@ -471,4 +473,165 @@ test("signed pushes dispatch immediately, combine while busy and survive queue o
   await push("f");
   assert.equal(queue.length, 0);
   assert.equal(repo().pending, 1);
+});
+
+test("private push after logout uses scoped installation access and leaves the browser signed out", async (t) => {
+  const { env, api, call, db, state, login, queue, drain } = fixture();
+  const kp = await enableBackground(env);
+  let offline = false,
+    issued = 0,
+    allowed = true;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (!offline) return api(url, opts);
+    const path = new URL(url).pathname;
+    if (path.endsWith("/installation") || path.endsWith("/access_tokens")) {
+      const [header, payload, sig] =
+        opts.headers.Authorization.slice(7).split(".");
+      assert.equal(
+        await crypto.subtle.verify(
+          "RSASSA-PKCS1-v1_5",
+          kp.publicKey,
+          Buffer.from(sig, "base64url"),
+          Buffer.from(header + "." + payload),
+        ),
+        true,
+      );
+      assert.equal(
+        JSON.parse(Buffer.from(payload, "base64url")).iss,
+        env.GITHUB_APP_CLIENT_ID,
+      );
+      if (path.endsWith("/installation"))
+        return Response.json({ id: 234, target_type: "Organization" });
+      assert.equal(path, "/app/installations/234/access_tokens");
+      assert.deepEqual(JSON.parse(opts.body), {
+        repository_ids: [71],
+        permissions: { contents: "read" },
+      });
+      issued++;
+      return Response.json({
+        token: "scoped",
+        permissions: { contents: "read" },
+        repositories: [{ id: 71 }],
+      });
+    }
+    assert.equal(opts.headers.Authorization, "Bearer scoped");
+    if (path === "/user/1") return Response.json({ id: 1, login: "alice" });
+    if (path.endsWith("/collaborators/alice/permission"))
+      return Response.json({
+        user: { id: 1 },
+        permission: allowed ? "read" : "none",
+      });
+    return api(url, opts);
+  });
+  const alice = await login("alice");
+  await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await drain();
+  await call("/auth/logout", alice, "POST");
+  assert.equal(db.prepare("SELECT count(*) n FROM sessions").get().n, 0);
+  offline = true;
+  const push = async (after) => {
+    const data = {
+      repository: { id: 71, default_branch: "main" },
+      ref: "refs/heads/main",
+      after,
+    };
+    const sig = createHmac("sha256", env.GITHUB_WEBHOOK_SECRET)
+      .update(JSON.stringify(data))
+      .digest("hex");
+    assert.equal(
+      (
+        await call("/github/webhook", "", "POST", data, {
+          "X-Hub-Signature-256": "sha256=" + sig,
+          "X-GitHub-Event": "push",
+        })
+      ).status,
+      202,
+    );
+  };
+  state.revision = "b";
+  await push("b");
+  assert.equal(queue.length, 1);
+  await drain();
+  const active = () =>
+    db
+      .prepare("SELECT commit_sha FROM runs JOIN repos ON runs.id=repos.active")
+      .get().commit_sha;
+  assert.equal(active(), "b".repeat(40));
+  assert.equal(issued, 1);
+  assert.equal((await call("/repos/1/tree", alice)).status, 401);
+  assert.equal((await call("/repos/1/tree")).status, 401);
+  allowed = false;
+  state.revision = "c";
+  await push("c");
+  await assert.rejects(drain(), /Repository access unavailable/);
+  assert.equal(active(), "b".repeat(40));
+});
+
+async function enableBackground(env) {
+  const kp = await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  env.GITHUB_APP_PKCS8 = Buffer.from(
+    await crypto.subtle.exportKey("pkcs8", kp.privateKey),
+  ).toString("base64");
+  return kp;
+}
+
+test("personal installation rejects extra repositories, suspension and revoked source access", async (t) => {
+  const { env } = fixture();
+  await enableBackground(env);
+  const repo = { github_id: 82, owner: "alice", name: "demo", uid: 1 };
+  let suspended = true,
+    extra = true,
+    revoked = false,
+    issued = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("/installation"))
+      return Response.json({
+        id: 235,
+        target_type: "User",
+        suspended_at: suspended ? "2026-01-01" : null,
+      });
+    if (path.endsWith("/access_tokens")) {
+      issued++;
+      return Response.json({
+        token: "personal",
+        permissions: { contents: "read" },
+        repositories: extra ? [{ id: 82 }, { id: 83 }] : [{ id: 82 }],
+      });
+    }
+    if (path === "/repos/alice/demo")
+      return Response.json({
+        id: 82,
+        full_name: "alice/demo",
+        permissions: { pull: false },
+        private: true,
+        owner: { id: 1 },
+      });
+    assert.equal(path, "/repos/alice/demo/commits");
+    return Response.json([], { status: revoked ? 404 : 200 });
+  });
+  await assert.rejects(access("user", repo), /Repository unavailable/);
+  const authorize = () => backgroundAccess(env, repo);
+  await assert.rejects(authorize(), /installation unavailable/);
+  assert.equal(issued, 0);
+  suspended = false;
+  await assert.rejects(authorize(), /one repository/);
+  extra = false;
+  assert.equal((await authorize()).token, "personal");
+  revoked = true;
+  await assert.rejects(authorize());
+  assert.equal(issued, 2);
+  suspended = true;
+  await assert.rejects(authorize(), /installation unavailable/);
 });

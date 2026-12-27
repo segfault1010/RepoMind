@@ -35,11 +35,28 @@ Check `/api/v1/auth/session` for configured sign-in. Sign in, open
 canonical GitHub URL. Validate a fresh import, source navigation, a cited
 answer and a second user's access denial. Test push sync on a branch that
 matches the repository default. A verified default-branch push immediately
-queues indexing for each eligible owner with an active session. If an import
+queues indexing for eligible owners, including signed-out owners when
+installation authentication is configured. If an import
 is running, changes are combined into a follow-up job when it finishes.
 Duplicate deliveries do not start extra jobs. The 15-minute maintenance
 task recovers pending work after sign-in or a queue outage. Free quotas
 still apply, and indexing time depends on the changes and queue depth.
+
+## Background sync after logout
+
+Generate a private key in the existing GitHub App settings. Keep the PEM
+outside the checkout with owner-only permissions (chmod 600). With
+deploy/.env configured and Wrangler signed in to the deployment account,
+run `backend/.venv/bin/python cloud/install_key.py /path/to/app.pem` from the project root.
+The script verifies the App identity and uploads GITHUB_APP_PKCS8 as a
+Worker secret. Secure the original key and revoke unused keys in GitHub.
+
+When the owner has no active session, the queue worker requests a temporary
+read-only contents token for the single installed repository. It checks the
+repository identity and the importing user's access before indexing. Browser
+requests still require a valid user session. Removing the snapshot stops
+sync for that workspace. Removing GitHub App access stops new deliveries.
+Without the Worker secret, pending pushes wait for an active session.
 
 ## Free tier and differences
 
@@ -74,8 +91,8 @@ removal and logout were exercised. Anonymous repository requests returned
 HTTP 401.
 
 Private repository access, cross-account isolation and signed webhooks were
-tested with simulated identities or events. Live private imports, delivery
-from GitHub on push and production quota exhaustion remain unverified.
+initially tested with simulated identities or events. See the live checks
+below for private imports and pushes. Quota exhaustion remains untested.
 
 ## Public address
 
@@ -133,3 +150,19 @@ at 14:31:35 and a read at 14:31:58 confirmed the exact new commit was active
 and ready. The open tab displayed the changed function and semantic search
 returned it without a reload or manual sync. These are observations from a
 small fixture. Large imports, service limits and bursts can take longer.
+
+## Signed-out push verification
+
+On December 27, 2026, a temporary personal private repository was imported
+at commit `68b2690`. After logout, the test browser had no workspace tabs
+open and D1 showed zero sessions for the owner. The first push exposed a
+GitHub installation response with `permissions.pull=false` despite a successful
+commits read. The worker now verifies installation access by reading commits
+and retains the separate pull permission check for user tokens.
+
+After the fix, a fresh push finished at 10:01:04 UTC. The job was queued
+by 10:01:06. At 10:01:27 the active snapshot was ready at the exact pushed
+commit `23e3413`, still with zero sessions. Anonymous access returned 401.
+After sign-in, semantic search found the new function and source without
+manual sync. The test snapshot and repository were removed. Organization
+collaborator checks were tested with simulated GitHub responses only.
