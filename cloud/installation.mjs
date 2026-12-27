@@ -1,3 +1,4 @@
+import { githubLimit } from "./limits.mjs";
 // Only background jobs use installation credentials. Browser requests must
 // continue to use GitHub user authorization, including after a later login.
 import { access, check, enc, gh, now, pathFor } from "./auth.mjs";
@@ -71,6 +72,7 @@ async function mint(env, r) {
       }),
     },
   );
+  githubLimit(response);
   check(
     response.ok,
     response.status >= 500 ? 503 : 403,

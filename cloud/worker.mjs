@@ -1,4 +1,11 @@
 import {
+  Pause,
+  limitFor,
+  limitDetail,
+  storageFull,
+  storageMessage,
+} from "./limits.mjs";
+import {
   sql,
   rows,
   check,
@@ -17,6 +24,7 @@ import {
   dispatchPending,
   enqueue,
   failed,
+  pauseRun,
   processJob,
   scheduled,
 } from "./indexing.mjs";
@@ -188,9 +196,21 @@ async function status(env, r) {
   );
   const latest = runs.find((j) => j.id === r.latest);
   check(latest, 409, "Import is starting. Try again.");
+  const pause = await sql(
+    env,
+    "SELECT reason,retry_at FROM sync_pauses WHERE run=?",
+    r.latest,
+  ).first();
   const active = runs.find((j) => j.id === r.active);
   return json({
     ...latest,
+    ...(pause
+      ? {
+          status: "PAUSED",
+          retry_at: pause.retry_at,
+          error_message: pause.reason,
+        }
+      : {}),
     changes: JSON.parse(latest.changes),
     active: active ?? null,
   });
@@ -287,12 +307,21 @@ async function workspace(req, env, url, user) {
     return json(view(r));
   }
   if (action === "status" && read) return status(env, r);
-  await access(user.token, r);
-  if (!action && read) return json(view(r));
   if (action === "sync" && write) {
-    check(await enqueue(env, r.id), 409, "Already indexing.");
+    // Ownership is checked above. Defer the GitHub read without exposing
+    // source and repeat full authorization in the queue consumer.
+    let pause;
+    try {
+      await access(user.token, r);
+    } catch (error) {
+      if (!(error instanceof Pause)) throw error;
+      pause = error;
+    }
+    check(await enqueue(env, r.id, false, pause), 409, "Already indexing.");
     return json({ repository_id: r.id }, 202);
   }
+  await access(user.token, r);
+  if (!action && read) return json(view(r));
   const pull = action.match(/^pulls\/(\d+)$/);
   if (read && pull) {
     const base = pathFor(r) + "/pulls/" + pull[1];
@@ -436,7 +465,7 @@ export async function route(req, env) {
   check(
     (await env.API.limit({ key: ip })).success,
     429,
-    "Slow down and retry.",
+    "Request limit reached. Please retry in a minute.",
   );
   if (url.pathname === "/api/v1/github/webhook" && req.method === "POST")
     return webhook(req, env);
@@ -462,6 +491,19 @@ export default {
     try {
       return await route(req, env);
     } catch (e) {
+      const limit = limitFor(e);
+      if (limit) {
+        const response = json(
+          { detail: limitDetail(limit), retry_at: limit.retryAt },
+          429,
+        );
+        response.headers.set(
+          "Retry-After",
+          String(Math.max(1, limit.retryAt - now())),
+        );
+        return response;
+      }
+      if (storageFull(e)) return json({ detail: storageMessage }, 507);
       if (e instanceof Problem) return json({ detail: e.message }, e.status);
       return json(
         {
@@ -478,6 +520,16 @@ export default {
         if (msg.body.dispatch) await dispatchPending(env, msg.body.githubId);
         else await processJob(env, msg.body.id);
       } catch (e) {
+        const limit = limitFor(e);
+        if (limit && !msg.body.dispatch) {
+          try {
+            await pauseRun(env, msg.body.id, limit);
+          } catch {
+            /* D1 itself may be exhausted. The cron recovers stale runs. */
+            console.warn("Pause unavailable, waiting for scheduled recovery");
+          }
+          continue;
+        }
         if (msg.attempts < 3 && (!(e instanceof Problem) || e.status >= 429)) {
           msg.retry({ delaySeconds: 30 });
           continue;
@@ -486,9 +538,11 @@ export default {
         await failed(
           env,
           msg.body.id,
-          e instanceof Problem
-            ? e.message
-            : "Cloud indexing unavailable. Check free quotas and retry.",
+          storageFull(e)
+            ? storageMessage
+            : e instanceof Problem
+              ? e.message
+              : "Cloud indexing unavailable. Check free quotas and retry.",
         );
       }
     }

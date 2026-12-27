@@ -463,7 +463,13 @@ test("signed pushes dispatch immediately, combine while busy and survive queue o
     throw Error("offline");
   };
   await push("e");
-  assert.equal(repo().pending, 1);
+  assert.equal(repo().status, "QUEUED");
+  const paused = await (await call("/repos/1/status", alice)).json();
+  assert.equal(paused.status, "PAUSED");
+  assert.match(paused.error_message, /queue/);
+  await scheduled(env);
+  assert.equal(queue.length, 0);
+  db.exec("UPDATE sync_pauses SET retry_at=0");
   env.JOBS.send = send;
   state.revision = "e";
   await scheduled(env);
@@ -562,11 +568,33 @@ test("private push after logout uses scoped installation access and leaves the b
   assert.equal(issued, 1);
   assert.equal((await call("/repos/1/tree", alice)).status, 401);
   assert.equal((await call("/repos/1/tree")).status, 401);
+  // A push missed while D1 was unavailable is found on the next head check.
+  state.revision = "d";
+  await scheduled(env);
+  assert.equal(queue.length, 1);
+  await processJob(env, queue.shift());
+  const run = env.AI.run;
+  env.AI.run = async () => {
+    throw Error("3036: daily free allocation exhausted");
+  };
+  await consume(env, queue);
+  assert.equal(db.prepare("SELECT count(*) n FROM sync_pauses").get().n, 1);
+  assert.equal(active(), "b".repeat(40));
+  state.revision = "e";
+  await push("e");
+  await scheduled(env);
+  assert.equal(queue.length, 0);
+  db.exec("UPDATE sync_pauses SET retry_at=0");
+  env.AI.run = run;
+  await scheduled(env);
+  await drain();
+  assert.equal(active(), "e".repeat(40));
+  assert.equal(db.prepare("SELECT count(*) n FROM sessions").get().n, 0);
   allowed = false;
   state.revision = "c";
   await push("c");
   await assert.rejects(drain(), /Repository access unavailable/);
-  assert.equal(active(), "b".repeat(40));
+  assert.equal(active(), "e".repeat(40));
 });
 
 async function enableBackground(env) {
@@ -634,4 +662,202 @@ test("personal installation rejects extra repositories, suspension and revoked s
   assert.equal(issued, 2);
   suspended = true;
   await assert.rejects(authorize(), /installation unavailable/);
+});
+
+async function consume(env, queue) {
+  assert.ok(queue.length);
+  await worker.queue(
+    {
+      messages: [
+        {
+          body: { id: queue.shift() },
+          attempts: 1,
+          retry: () => assert.fail("unexpected hot retry"),
+        },
+      ],
+    },
+    env,
+  );
+}
+
+test("AI reset preserves partial work and resumes once, with keyword fallback and chat errors", async (t) => {
+  const { api, env, queue, login, call, db, drain } = fixture();
+  t.mock.method(globalThis, "fetch", api);
+  const alice = await login("alice");
+  const post = (path, body) => call("/repos/1/" + path, alice, "POST", body);
+  await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await consume(env, queue);
+  const normal = env.AI.run;
+  let count = 0;
+  env.AI.run = async (...args) => {
+    if (++count >= 2)
+      throw Error("AiError: 3036: used up daily free allocation");
+    return normal(...args);
+  };
+  const id = queue[0];
+  await consume(env, queue);
+  const status = async () => (await call("/repos/1/status", alice)).json();
+  const paused = await status();
+  assert.equal(paused.status, "PAUSED");
+  assert.equal(paused.retry_at % 86400, 0);
+  assert.match(paused.error_message, /00:00 UTC/);
+  assert.equal(
+    db.prepare("SELECT count(*) n FROM files WHERE content IS NOT NULL").get()
+      .n,
+    1,
+  );
+  await processJob(env, id);
+  await scheduled(env);
+  assert.equal(count, 2);
+  assert.equal(queue.length, 0);
+  const clock = t.mock.method(Date, "now", () => paused.retry_at * 1000);
+  // The mocked session would expire before midnight. Extend the fixture only.
+  db.exec("UPDATE sessions SET expires=expires+86400");
+  env.AI.run = normal;
+  await scheduled(env);
+  await scheduled(env);
+  assert.deepEqual(queue, [id]);
+  await drain();
+  clock.mock.restore();
+  assert.equal((await status()).status, "READY");
+  assert.equal((await status()).id, id);
+  assert.equal((await status()).total_chunks, 4);
+  env.AI.run = async () => {
+    throw Error("3036: quota");
+  };
+  const exhausted = await post("search", {
+    mode: "semantic",
+    query: "compute",
+  });
+  assert.equal(exhausted.status, 429);
+  assert.ok(+exhausted.headers.get("retry-after") > 0);
+  assert.match((await exhausted.json()).detail, /Keyword search/);
+  assert.equal(
+    (await post("search", { mode: "keyword", query: "compute" })).status,
+    200,
+  );
+  env.AI.run = async (model, input) => {
+    if (input.stream) throw Error("3036: quota");
+    return normal(model, input);
+  };
+  assert.match(
+    await (await post("chat/stream", { question: "compute" })).text(),
+    /event: error.*\n.*00:00 UTC/,
+  );
+  assert.equal(db.prepare("SELECT count(*) n FROM messages").get().n, 0);
+});
+
+test("GitHub reset, queue exhaustion, stale runs and deletion survive scheduled recovery", async (t) => {
+  const { api, env, queue, login, call, db, drain } = fixture();
+  let throttled = false;
+  const reset = Math.floor(Date.now() / 1000) + 1200;
+  t.mock.method(globalThis, "fetch", (url, opts) =>
+    throttled
+      ? new Response("", {
+          status: 403,
+          headers: {
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": String(reset),
+          },
+        })
+      : api(url, opts),
+  );
+  const alice = await login("alice");
+  const send = env.JOBS.send;
+  env.JOBS.send = async () => {
+    throw Error("Free daily queue operations limit reached");
+  };
+  assert.equal(
+    (
+      await call("/repos", alice, "POST", {
+        url: "https://github.com/test/private",
+      })
+    ).status,
+    202,
+  );
+  const status = async () => (await call("/repos/1/status", alice)).json();
+  assert.match((await status()).error_message, /daily queue/);
+  env.JOBS.send = send;
+  db.exec("UPDATE sync_pauses SET retry_at=0");
+  await scheduled(env);
+  throttled = true;
+  await consume(env, queue);
+  assert.equal((await status()).retry_at, reset);
+  throttled = false;
+  db.exec("UPDATE sync_pauses SET retry_at=0");
+  await scheduled(env);
+  queue.shift();
+  db.exec("UPDATE runs SET updated=0");
+  await scheduled(env);
+  await drain();
+  assert.equal((await status()).status, "READY");
+  env.JOBS.send = async () => {
+    throw Error("queue unavailable");
+  };
+  await call("/repos/1/sync", alice, "POST", {});
+  assert.equal((await status()).active.status, "READY");
+  await call("/repos/1", alice, "DELETE");
+  assert.equal(db.prepare("SELECT count(*) n FROM sync_pauses").get().n, 0);
+  await scheduled(env);
+  assert.equal(queue.length, 0);
+});
+
+test("database daily limits are distinct from storage exhaustion", async (t) => {
+  const { env, api, login, call } = fixture();
+  t.mock.method(globalThis, "fetch", api);
+  const cookie = await login("alice");
+  env.DB.prepare = () => {
+    throw Error("D1_ERROR: daily read limit exceeded");
+  };
+  const response = await call("/repos", cookie);
+  assert.equal(response.status, 429);
+  assert.match((await response.json()).detail, /database.*00:00 UTC/);
+  env.DB.prepare = () => {
+    throw Error("D1_ERROR: database or disk is full");
+  };
+  assert.equal((await call("/repos", cookie)).status, 507);
+});
+
+test("manual sync waits for GitHub, while a denied repository stays denied", async (t) => {
+  const { api, env, queue, login, call, db, drain, state } = fixture();
+  let blocked = false;
+  t.mock.method(globalThis, "fetch", (url, opts) =>
+    blocked
+      ? new Response("", { status: 429, headers: { "retry-after": "600" } })
+      : api(url, opts),
+  );
+  const alice = await login("alice");
+  await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await drain();
+  state.revoked = true;
+  assert.equal((await call("/repos/1/sync", alice, "POST", {})).status, 404);
+  state.revoked = false;
+  blocked = true;
+  const before = Math.floor(Date.now() / 1000);
+  assert.equal((await call("/repos/1/sync", alice, "POST", {})).status, 202);
+  const paused = await (await call("/repos/1/status", alice)).json();
+  assert.equal(paused.status, "PAUSED");
+  assert.ok(paused.retry_at >= before + 600);
+  assert.equal(queue.length, 0);
+  db.exec("UPDATE sync_pauses SET retry_at=0");
+  blocked = false;
+  state.revision = "b";
+  await scheduled(env);
+  await drain();
+  assert.equal(
+    (await (await call("/repos/1/status", alice)).json()).commit_sha,
+    "b".repeat(40),
+  );
+  // Simulate loss of D1 writes immediately after creating the next job.
+  db.exec("INSERT INTO runs(repo,updated) VALUES(1,0)");
+  await scheduled(env);
+  await drain();
+  assert.equal(
+    db.prepare("SELECT status FROM runs ORDER BY id DESC").get().status,
+    "READY",
+  );
 });

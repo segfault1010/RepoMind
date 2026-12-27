@@ -168,3 +168,63 @@ test("an open private workspace follows a pushed commit without requesting sync"
   await expect(page.getByRole("link", { name: "abc1234" })).toHaveCount(0);
   expect(writes).toEqual([]);
 });
+
+test("quota pause keeps the previous commit usable and recovers without a click", async ({
+  page,
+}) => {
+  await page.clock.install();
+  let paused = true,
+    reads = 0;
+  const active = {
+    id: 1,
+    status: "READY",
+    commit_sha: "abc1234",
+    total_chunks: 0,
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({ json: { enabled: true, login: "alice" } });
+    if (path.endsWith("/repos"))
+      return route.fulfill({
+        json: [
+          {
+            id: 7,
+            owner: "test",
+            name: "fixture",
+            default_branch: "main",
+            github_url: "https://github.com/test/fixture",
+          },
+        ],
+      });
+    if (path.endsWith("/status")) {
+      reads++;
+      return route.fulfill({
+        json: paused
+          ? {
+              id: 2,
+              status: "PAUSED",
+              active,
+              error_message: "Daily AI allowance used up.",
+              retry_at: Math.floor(Date.now() / 1000) + 3600,
+            }
+          : { ...active, id: 2, commit_sha: "def9876" },
+      });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByText(/Sync paused.*retry automatically/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sync", exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByRole("link", { name: "abc1234" })).toBeVisible();
+  await page.clock.fastForward(30000);
+  expect(reads).toBe(1);
+  paused = false;
+  await page.clock.fastForward(901000);
+  await expect(page.getByRole("link", { name: "def9876" })).toBeVisible();
+  await expect(page.getByText(/Sync paused/)).toHaveCount(0);
+});

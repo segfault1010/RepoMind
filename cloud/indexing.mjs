@@ -1,3 +1,4 @@
+import { ai, limitFor, midnight, Pause } from "./limits.mjs";
 import { backgroundEnabled, backgroundAccess } from "./installation.mjs";
 import {
   sql,
@@ -104,7 +105,7 @@ export function pack(vector) {
 }
 // Claim only pending work. The partial unique index serializes imports and
 // syncs, including a webhook racing the previous job's completion.
-export async function enqueue(env, repo, pendingOnly = false) {
+export async function enqueue(env, repo, pendingOnly = false, pause = null) {
   const run = await sql(
     env,
     pendingOnly
@@ -124,14 +125,8 @@ export async function enqueue(env, repo, pendingOnly = false) {
     run.id,
     repo,
   ).run();
-  try {
-    await env.JOBS.send({ id: run.id });
-  } catch {
-    if (pendingOnly)
-      await sql(env, "UPDATE repos SET pending=1 WHERE id=?", repo).run();
-    await failed(env, run.id, "Queue unavailable. Retry later.");
-    throw new Problem(503, "Queue unavailable. Retry later.");
-  }
+  if (pause) await pauseRun(env, run.id, pause);
+  else await sendRun(env, run.id);
   return true;
 }
 export async function failed(env, id, message) {
@@ -277,7 +272,7 @@ async function indexFile(env, r, user, f) {
   const writes = [];
   for (let i = 0; i < chunks.length; i += 16) {
     const batch = chunks.slice(i, i + 16);
-    const result = await env.AI.run(embedding, {
+    const result = await ai(env, embedding, {
       text: batch.map((c) => c.content),
     });
     batch.forEach((c, j) => {
@@ -349,7 +344,7 @@ async function publish(env, r) {
 export async function processJob(env, id) {
   const r = await sql(
     env,
-    `SELECT r.*,j.status,a.total_chunks previous_chunks FROM repos r JOIN runs j ON j.id=r.latest LEFT JOIN runs a ON a.id=r.active WHERE r.latest=? AND j.status IN ('QUEUED','FETCHING') AND (expires_at IS NULL OR expires_at>?)`,
+    `SELECT r.*,j.status,a.total_chunks previous_chunks FROM repos r JOIN runs j ON j.id=r.latest LEFT JOIN runs a ON a.id=r.active WHERE r.latest=? AND NOT EXISTS(SELECT 1 FROM sync_pauses WHERE run=j.id) AND j.status IN ('QUEUED','FETCHING') AND (expires_at IS NULL OR expires_at>?)`,
     id,
     new Date().toISOString(),
   ).first();
@@ -377,7 +372,7 @@ export async function processJob(env, id) {
       id,
     ).run();
   }
-  await env.JOBS.send({ id });
+  await sendRun(env, id);
 }
 export async function dispatchPending(env, githubId = null) {
   const candidates = await rows(
@@ -404,12 +399,121 @@ export async function scheduled(env) {
           "DELETE FROM repos WHERE expires_at<=?",
           new Date().toISOString(),
         ),
-        sql(
-          env,
-          "UPDATE runs SET status='FAILED',error_message='Import interrupted. Retry.' WHERE status IN ('QUEUED','FETCHING') AND updated<?",
-          now() - 1800,
-        ),
       ]),
   );
+  // D1 can hit a write limit between creating a run and linking it.
+  // Repair only abandoned, unfinished runs. Keep any later push pending.
+  await sql(
+    env,
+    `UPDATE repos SET latest=j.id FROM runs j WHERE j.repo=repos.id
+    AND j.status='QUEUED' AND j.updated<? AND (repos.latest IS NULL OR repos.latest<j.id)`,
+    now() - 1800,
+  ).run();
+  await resumeRuns(env);
+  await reconcile(env);
   await dispatchPending(env);
+}
+
+// A run keeps its original status and unique job slot while paused. Completed
+// files, the last published snapshot and any later pending push stay intact.
+export async function pauseRun(env, id, limit) {
+  await sql(
+    env,
+    `INSERT INTO sync_pauses(run,retry_at,reason)
+    SELECT id,?,? FROM runs WHERE id=? AND status IN ('QUEUED','FETCHING')
+    ON CONFLICT(run) DO UPDATE SET retry_at=excluded.retry_at, reason=excluded.reason
+    WHERE excluded.retry_at>=sync_pauses.retry_at`,
+    limit.retryAt,
+    limit.message,
+    id,
+  ).run();
+}
+async function sendRun(env, id) {
+  try {
+    await env.JOBS.send({ id });
+  } catch (error) {
+    await pauseRun(env, id, limitFor(error, "queue"));
+  }
+}
+async function resumeRuns(env) {
+  // If D1 or Workers was unavailable even the pause may not have been
+  // recorded. Recover stale jobs instead of failing them after 30 minutes.
+  const due = await rows(
+    env,
+    `SELECT j.id FROM runs j JOIN repos r ON r.latest=j.id
+    LEFT JOIN sync_pauses p ON p.run=j.id
+    LEFT JOIN sessions s ON s.uid=r.uid
+    WHERE j.status IN ('QUEUED','FETCHING') AND (?=1 OR s.expires>?)
+    AND ((p.run IS NULL AND j.updated<?) OR p.retry_at<=?)
+    ORDER BY coalesce(p.retry_at,j.updated),j.id LIMIT 5`,
+    +backgroundEnabled(env),
+    now(),
+    now() - 1800,
+    now(),
+  );
+  for (const { id } of due) {
+    const [claim] = await env.DB.batch([
+      sql(
+        env,
+        `UPDATE runs SET updated=? WHERE id=? AND status IN ('QUEUED','FETCHING')
+        AND coalesce((SELECT retry_at FROM sync_pauses WHERE run=?),updated+1800)<=?`,
+        now(),
+        id,
+        id,
+        now(),
+      ),
+      sql(
+        env,
+        "DELETE FROM sync_pauses WHERE run=? AND retry_at<=?",
+        id,
+        now(),
+      ),
+    ]);
+    if (claim.meta.changes) await sendRun(env, id);
+  }
+}
+
+// A webhook can be lost before the Worker or D1 accepts it. Compare heads
+// after the daily reset, with a bounded number of installations per tick.
+async function reconcile(env) {
+  if (!backgroundEnabled(env)) return;
+  const repos = await rows(
+    env,
+    `SELECT r.*,a.commit_sha FROM repos r
+    JOIN runs a ON a.id=r.active JOIN runs j ON j.id=r.latest
+    LEFT JOIN sync_checks c ON c.repo=r.id
+    WHERE j.status='READY' AND r.pending=0 AND (c.next_check IS NULL OR c.next_check<=?)
+    ORDER BY coalesce(c.next_check,0),r.id LIMIT 3`,
+    now(),
+  );
+  for (const repo of repos) {
+    let next = midnight();
+    try {
+      const { token, info } = await backgroundAccess(env, repo);
+      const head = await gh(
+        token,
+        pathFor(repo) + "/commits/" + encodeURIComponent(info.default_branch),
+      );
+      if (head.sha !== repo.commit_sha && /^[a-f0-9]{40}$/.test(head.sha)) {
+        await sql(
+          env,
+          "UPDATE repos SET pending=1 WHERE id=? AND active=? AND latest=?",
+          repo.id,
+          repo.active,
+          repo.latest,
+        ).run();
+      }
+    } catch (error) {
+      // An installation may be absent or revoked. Never fetch without it.
+      if (error instanceof Pause) next = error.retryAt;
+      else if (!(error instanceof Problem) || error.status >= 500)
+        next = now() + 900;
+    }
+    await sql(
+      env,
+      "INSERT OR REPLACE INTO sync_checks(repo,next_check) SELECT id,? FROM repos WHERE id=?",
+      next,
+      repo.id,
+    ).run();
+  }
 }

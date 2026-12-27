@@ -20,7 +20,9 @@ See [cloud limits](cloud/README.md) or [set up GitHub sign-in locally](docs/gith
 each repository you want to sync, including public ones. Once imported,
 pushes to the default branch update the cloud snapshot even after you
 sign out or close the app. Remove the snapshot to stop syncing it. Free
-usage limits and queue depth can delay updates.
+usage limits and queue depth can delay updates. If a temporary quota pauses
+sync, RepoMind shows when it can retry and checks every 15 minutes.
+[See recovery behavior and exceptions](cloud/README.md#quota-recovery).
 
 Keep secrets out of prompts.
 

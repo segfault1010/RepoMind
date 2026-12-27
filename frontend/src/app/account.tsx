@@ -1,3 +1,4 @@
+import { responseDetail } from "./stream";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -33,7 +34,7 @@ export function SessionGate({
   children: (session: Session) => ReactNode;
 }) {
   const [session, set] = useState<Session>();
-  const [error, fail] = useState(false);
+  const [error, fail] = useState("");
   useEffect(() => {
     let active = true;
     let revision = 0;
@@ -44,16 +45,23 @@ export function SessionGate({
           cache: "no-store",
           signal: AbortSignal.timeout(10000),
         });
-        if (!r.ok) throw Error();
+        if (!r.ok)
+          throw Error(
+            await responseDetail(r, "Could not verify your workspace."),
+          );
         const data: Session = await r.json();
         if (active && current === revision) {
           set(data);
-          fail(false);
+          fail("");
         }
-      } catch {
+      } catch (e) {
         if (active && current === revision) {
           set(undefined);
-          fail(true);
+          fail(
+            e instanceof Error && e.name === "Error"
+              ? e.message
+              : "Could not verify your workspace.",
+          );
         }
       }
     }
@@ -74,7 +82,7 @@ export function SessionGate({
     return (
       <main>
         <div role="alert">
-          Could not verify your workspace.
+          {error}
           <button onClick={() => location.reload()}>Retry</button>
         </div>
       </main>
@@ -126,14 +134,17 @@ export function AccountBar({
   login: string;
   install: string;
 }) {
-  const [error, fail] = useState(false);
+  const [error, fail] = useState("");
   async function logout() {
     try {
       const response = await fetch("/api/v1/auth/logout", { method: "POST" });
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        fail(await responseDetail(response, "Sign out failed. Try again."));
+        return;
+      }
       location.replace("/");
     } catch {
-      fail(true);
+      fail("Sign out failed. Try again.");
     }
   }
   return (
@@ -146,7 +157,7 @@ export function AccountBar({
         <LogOut />
         Sign out
       </button>
-      {error && <span role="alert">Sign out failed. Try again.</span>}
+      {error && <span role="alert">{error}</span>}
     </div>
   );
 }
@@ -185,10 +196,11 @@ export function RepositoryTools({
             body: JSON.stringify({ days: days ? Number(days) : null }),
           })
         : await fetch(base + "/pulls/" + number, { cache: "no-store" });
-      const data = await response.json();
       if (response.status === 401)
         window.dispatchEvent(new Event("repomind-session"));
-      if (!response.ok) throw Error(data.detail ?? "Request failed.");
+      if (!response.ok)
+        throw Error(await responseDetail(response, "Request failed."));
+      const data = await response.json();
       if (retention) {
         setDays(undefined);
         refresh();

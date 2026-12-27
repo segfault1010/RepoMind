@@ -58,6 +58,41 @@ requests still require a valid user session. Removing the snapshot stops
 sync for that workspace. Removing GitHub App access stops new deliveries.
 Without the Worker secret, pending pushes wait for an active session.
 
+## Quota recovery
+
+Keep GitHub App access enabled for each imported repository that needs
+signed-out sync. A paused run keeps its place, completed files and the
+previous published snapshot. The workspace shows the reason and earliest
+retry time in local time. A push during a pause marks the repository for
+another check after the run finishes. Removing the snapshot or reaching its
+retention date cancels the work.
+
+- Daily [Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+  and [D1 read/write](https://developers.cloudflare.com/d1/platform/pricing/)
+  allowances reset at 00:00 UTC. If only AI is exhausted, use Keyword
+  search on indexed files. Re-submit questions and searches yourself.
+- GitHub throttling follows [GitHub's retry and reset headers](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+  Temporary capacity issues and queue errors are checked again by the scheduler.
+- Every 15 minutes, the scheduler claims up to five eligible paused or
+  interrupted runs. The reset time is the earliest retry time. Queue
+  backlog and continued limits can delay completion. If D1 cannot record a
+  pause, unfinished runs become eligible after 30 minutes without progress.
+- A [Workers request cap](https://developers.cloudflare.com/workers/platform/limits/)
+  can block the app before custom messages or webhook handlers run. To
+  catch missed pushes, the scheduler also compares default-branch heads
+  for ready installed repositories after the daily reset, three per tick.
+- Storage capacity, repository count, file size, revoked permissions and
+  expired retention require user or operator action. An import rejected
+  before it was saved must be submitted again. No paid fallback is enabled.
+
+Apply the additive schema before deploying the Worker. The December 27
+release verified paused imports, subsequent pushes while signed out,
+manual sync, queue outages, GitHub throttling, partial progress and recovery
+using simulated limits. Chromium, Firefox and WebKit loaded the deployed
+frontend with isolated test responses for pause and resume. Production
+scheduler metadata and an authenticated workspace were checked separately.
+Real production quota exhaustion was intentionally left untested.
+
 ## Free tier and differences
 
 - The free deployment supports five repositories per user. Imports accept

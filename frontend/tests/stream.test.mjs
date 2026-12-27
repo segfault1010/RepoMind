@@ -41,3 +41,14 @@ test("rejects truncated answers and surfaces API errors", async () => {
     /Index unavailable/,
   );
 });
+
+test("a platform error page is replaced by free-tier guidance", async () => {
+  await assert.rejects(
+    readAnswer(new Response("<html>Error 1027</html>", { status: 429 })).next(),
+    /00:00 UTC/,
+  );
+  await assert.rejects(
+    readAnswer(new Response("slow down", { status: 429 })).next(),
+    /wait a minute/,
+  );
+});

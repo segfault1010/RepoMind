@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { SessionGate, AccountBar, RepositoryTools } from "./account";
 import Chat from "./chat";
-import type { Citation } from "./stream";
+import { responseDetail, type Citation } from "./stream";
 import {
   useCallback,
   useEffect,
@@ -58,6 +58,7 @@ type SnapshotInfo = {
   total_files: number;
   total_chunks: number;
   error_message: string | null;
+  retry_at?: number;
 };
 type Progress = SnapshotInfo & {
   active?: SnapshotInfo | null;
@@ -102,8 +103,9 @@ async function request(path: string, options?: RequestInit) {
   if (response.status === 401)
     window.dispatchEvent(new Event("repomind-session"));
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.detail ?? "Could not reach the API. Try again.");
+    throw new Error(
+      await responseDetail(response, "Could not reach the API. Try again."),
+    );
   }
   return response;
 }
@@ -898,6 +900,10 @@ function Snapshot({
           if (refreshAfterImport) refresh();
           refreshAfterImport = false;
           scheduleWatch();
+        } else if (data.status === "PAUSED") {
+          // Avoid the one-second import poll while waiting for quota.
+          const delay = (data.retry_at ?? 0) * 1000 - Date.now();
+          timer = setTimeout(poll, Math.max(60000, Math.min(900000, delay)));
         } else if (data.status === "FAILED") {
           scheduleWatch();
         } else {
@@ -923,8 +929,9 @@ function Snapshot({
   }, [repo.id, repo.default_branch, refresh, attempt, authenticated, overview]);
   const done = state && ["FETCHED", "PARSED", "READY"].includes(state.status);
   const failed = state?.status === "FAILED";
+  const paused = state?.status === "PAUSED";
   const visible = state?.active ?? (done ? state : undefined);
-  const syncing = starting || (!!visible && !done && !failed);
+  const syncing = starting || (!!visible && !done && !failed && !paused);
   const changes = state?.status === "READY" ? state.changes : null;
   return (
     <section>
@@ -947,12 +954,16 @@ function Snapshot({
           </span>
         )}
         {visible?.status === "READY" && (
-          <button className="sync" onClick={sync} disabled={pending || syncing}>
+          <button
+            className="sync"
+            onClick={sync}
+            disabled={pending || syncing || paused}
+          >
             <RefreshCw className={syncing ? "spin" : undefined} />
             {syncing ? "Syncing…" : failed ? "Retry sync" : "Sync"}
           </button>
         )}
-        {(done || failed || error) && (
+        {(done || failed || paused || error) && (
           <button
             disabled={pending || syncing}
             className="delete"
@@ -987,6 +998,17 @@ function Snapshot({
           refresh={refresh}
         />
       )}
+      {paused && (
+        <p className="sync-note" role="status">
+          {visible ? "Sync paused. " : "Import paused. "}
+          {state.error_message} RepoMind will retry automatically
+          {state.retry_at
+            ? " after " + new Date(state.retry_at * 1000).toLocaleString()
+            : ""}
+          . Checks run every 15 minutes.
+          {visible && " You can keep using the last snapshot."}
+        </p>
+      )}
       {visible && failed && (
         <div role="alert">
           Sync failed. {state.error_message} The previous snapshot is still
@@ -1018,7 +1040,7 @@ function Snapshot({
         ) : (
           <Browser key={visible.id} repo={repo} progress={visible} />
         )
-      ) : error ? null : failed ? (
+      ) : error || paused ? null : failed ? (
         <div role="alert">
           {state.error_message}
           <button disabled={pending} onClick={() => submit(repo.github_url)}>

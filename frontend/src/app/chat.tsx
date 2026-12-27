@@ -11,7 +11,7 @@ import {
   ThumbsDown,
   FileCode2,
 } from "lucide-react";
-import { readAnswer, type Citation } from "./stream";
+import { responseDetail, readAnswer, type Citation } from "./stream";
 
 const Answer = dynamic(() => import("./answer"), {
   loading: () => <div className="skeleton">Formatting answer…</div>,
@@ -37,7 +37,10 @@ function Rating({ id }: { id: number }) {
         body: JSON.stringify({ rating }),
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        set((await responseDetail(response, "Could not save.")) + " Retry?");
+        return;
+      }
       set("Feedback saved");
     } catch {
       set("Could not save. Retry?");
@@ -139,7 +142,15 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
         cache: "no-store",
         signal: AbortSignal.timeout(12000),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        warn(
+          await responseDetail(
+            res,
+            "Could not open conversation history. Try again.",
+          ),
+        );
+        return;
+      }
       const data = await res.json();
       if (chatId) {
         choose(chatId);

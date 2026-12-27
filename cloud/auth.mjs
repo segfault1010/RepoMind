@@ -1,3 +1,4 @@
+import { githubLimit, limitFor } from "./limits.mjs";
 export const enc = new TextEncoder();
 export const now = () => Math.floor(Date.now() / 1000);
 export const sql = (env, q, ...args) =>
@@ -92,12 +93,7 @@ export async function gh(token, path, raw = false) {
     },
   });
   check(res.status !== 401, 401, "GitHub session expired. Sign in again.");
-  check(
-    res.status !== 429 &&
-      !(res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0"),
-    429,
-    "GitHub rate limit reached. Retry later.",
-  );
+  githubLimit(res);
   check(
     res.ok,
     res.status >= 500 ? 503 : 404,
@@ -216,6 +212,7 @@ export async function auth(req, env, url) {
     }).catch(() => {
       throw new Problem(502, "Could not reach GitHub for sign-in.");
     });
+    githubLimit(res);
     check(res.ok, 502, "GitHub token exchange unavailable.");
     const data = await res.json().catch(() => {
         throw new Problem(502, "Unexpected GitHub token response.");
@@ -227,7 +224,7 @@ export async function auth(req, env, url) {
       "GitHub sign-in failed.",
     );
     const user = await gh(data.access_token, "/user").catch((e) => {
-        if (e instanceof Problem) throw e;
+        if (e instanceof Problem || limitFor(e)) throw e;
         throw new Problem(502, "GitHub profile unavailable.");
       }),
       sid = random();
@@ -251,8 +248,10 @@ export async function auth(req, env, url) {
       now() + ttl,
     )
       .run()
-      .catch(() => {
-        throw new Problem(503, "Session storage unavailable.");
+      .catch((error) => {
+        throw (
+          limitFor(error) ?? new Problem(503, "Session storage unavailable.")
+        );
       });
     return redirect(env.ORIGIN + "/", "__Host-repomind", sid, ttl);
   }

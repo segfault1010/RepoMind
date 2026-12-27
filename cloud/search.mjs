@@ -1,3 +1,4 @@
+import { ai, limitFor, limitDetail } from "./limits.mjs";
 import { rows, sql, check } from "./auth.mjs";
 import { embedding } from "./indexing.mjs";
 import { prompt, references } from "../frontend/demo/runtime/grounding.mjs";
@@ -129,7 +130,7 @@ export async function search(
   if (mode !== "keyword") {
     const {
       data: [q],
-    } = await env.AI.run(embedding, {
+    } = await ai(env, embedding, {
       text: [
         "Represent this sentence for searching relevant passages: " + query,
       ],
@@ -184,7 +185,7 @@ export async function search(
   matches.forEach((m) => (m.score = scores.get(m.chunk_id)));
   matches.sort((a, b) => b.score - a.score);
   if (mode === "hybrid_reranked") {
-    const result = await env.AI.run("@cf/baai/bge-reranker-base", {
+    const result = await ai(env, "@cf/baai/bge-reranker-base", {
       query,
       contexts: matches.map((m) => ({ text: m.content })),
       top_k: matches.length,
@@ -280,7 +281,8 @@ export async function chat(env, r, body) {
           let raw = "",
             pending = "";
           if (sources.length) {
-            const stream = await env.AI.run(
+            const stream = await ai(
+              env,
               "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
               {
                 messages: prompt(query, sources),
@@ -350,9 +352,12 @@ export async function chat(env, r, body) {
             conversation_id: cid,
             message_id: saved[1].meta.last_row_id,
           });
-        } catch {
+        } catch (error) {
+          const limit = limitFor(error, "AI");
           send("error", {
-            detail: "Hosted generation unavailable. Retry later or use search.",
+            detail: limit
+              ? limitDetail(limit)
+              : "Hosted generation unavailable. Retry later or use search.",
           });
         } finally {
           controller.close();

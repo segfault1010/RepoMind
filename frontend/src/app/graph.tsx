@@ -11,6 +11,7 @@ import {
   type Node,
 } from "@xyflow/react";
 import { ArrowUpRight, Folder, Search, X } from "lucide-react";
+import { responseDetail } from "./stream";
 import "@xyflow/react/style.css";
 import "./graph.css";
 
@@ -290,7 +291,7 @@ export default function DependencyGraph({
         throw new Error(
           response.status === 404
             ? "This file is no longer in the active snapshot. Reload the workspace."
-            : "Could not load dependencies.",
+            : await responseDetail(response, "Could not load dependencies."),
         );
       const data: Graph = await response.json();
       if (data.commit_sha !== commit || !data.nodes.some((n) => n.id === focus))
