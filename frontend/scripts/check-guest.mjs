@@ -40,11 +40,18 @@ for (const [engine, width, executablePath] of [
         "src/" + slug + "/" + file,
       );
       await expect(page.getByLabel("Browse source chunks")).toBeVisible();
+      await expect(
+        page.locator("article .monaco-editor .view-line").first(),
+      ).toBeVisible({ timeout: 15000 });
       await button("Repository summary").click();
       await expect(page.locator(".repo-summary button").first()).toBeVisible();
       await button("Repository summary").click();
       await button("Dependency graph").click();
       await expect(page.getByLabel("Find graph file")).toBeVisible();
+      await expect(
+        page.locator(".react-flow__edge-path").first(),
+      ).toBeAttached();
+      await expect(page.locator(".dep-focus").first()).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
