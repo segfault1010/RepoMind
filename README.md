@@ -5,16 +5,15 @@ Search Python, JavaScript, TypeScript, TSX and Markdown across GitHub
 repositories. Each result points to a specific commit, so you can revisit
 a citation after a sync.
 
-[**Try Live Demo**](https://getrepomind.pages.dev/demo) ·
-[**Open RepoMind**](https://getrepomind.pages.dev/) ·
+[**Try Live Demo**](https://getrepomind.pages.dev/demo) — No GitHub account required.
+
 [Watch the walkthrough (MP4)](https://raw.githubusercontent.com/segfault1010/RepoMind/v1.0.0/docs/media/repomind.mp4) ·
 [Local setup](#local-installation) · [API reference](docs/guide.md#backend) ·
 [Release notes](docs/release.md)
 
-**Explore without signing in.** Choose Requests, Flask or Click in the
-[read-only demo](https://getrepomind.pages.dev/demo). Run the sample search,
+**Explore the demo.** Choose Requests, Flask or Click. Run the sample search,
 open the dependency graph or ask AI a question and follow a citation back
-to the code. These are pinned public snapshots. RepoMind does not save
+to the code. The public snapshots are read-only. RepoMind does not save
 guest conversations. Cloudflare processes queries and free AI limits apply.
 
 **Import your own repository.** Sign in with GitHub, paste a repository URL
