@@ -495,7 +495,7 @@ export async function route(req, env) {
       "Expected JSON.",
     );
     return guest(
-      { AI: env.AI, ORIGIN: env.ORIGIN },
+      { AI: env.AI, EXAMPLES: env.EXAMPLES },
       demo[1],
       demo[2],
       await body(req),

@@ -968,31 +968,33 @@ test("Python graph resolves src packages without redirecting relative imports or
   );
 });
 
-test("guest requests use only pinned public assets, with no account or database", async (t) => {
+test("guest requests use only pinned public assets, with no account or database", async () => {
   const { env } = fixture();
   delete env.DB;
-  t.mock.method(globalThis, "fetch", async (url, opts) => {
-    assert.deepEqual(opts, { redirect: "manual" });
-    assert.ok(url.startsWith(origin + "/examples/requests/"));
-    if (url.endsWith("/vectors.bin"))
-      return new Response(Float32Array.from(vector("compute")));
-    assert.ok(url.endsWith("/index.json"));
-    return Response.json({
-      repo: "psf/requests",
-      sha: "a".repeat(40),
-      rows: [
-        {
-          path: "api.py",
-          chunk_id: 1,
-          file_id: 1,
-          symbol_name: "compute",
-          content: "def compute(): return 1",
-          start_line: 1,
-          end_line: 1,
-        },
-      ],
-    });
-  });
+  env.EXAMPLES = {
+    async fetch(url, opts) {
+      assert.equal(opts, undefined);
+      assert.ok(url.startsWith("https://examples.invalid/requests/"));
+      if (url.endsWith("/vectors.bin"))
+        return new Response(Float32Array.from(vector("compute")));
+      assert.ok(url.endsWith("/index.json"));
+      return Response.json({
+        repo: "psf/requests",
+        sha: "a".repeat(40),
+        rows: [
+          {
+            path: "api.py",
+            chunk_id: 1,
+            file_id: 1,
+            symbol_name: "compute",
+            content: "def compute(): return 1",
+            start_line: 1,
+            end_line: 1,
+          },
+        ],
+      });
+    },
+  };
   const post = (path, data, from = origin) =>
     worker.fetch(
       new Request(origin + "/api/" + path, {

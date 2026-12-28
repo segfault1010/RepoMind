@@ -1,11 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Layers3 } from "lucide-react";
 import { Browser } from "../workspace";
 import examples from "./examples.json";
 
+const subscribe = () => () => {};
 export default function Demo() {
+  // Keep the static select inert until React can handle changes.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [slug, select] = useState("requests");
   if (process.env.NEXT_PUBLIC_APP_MODE !== "cloud")
     return (
@@ -30,6 +37,7 @@ export default function Demo() {
         <h1>Live demo</h1>
         <select
           aria-label="Example repository"
+          disabled={!ready}
           value={slug}
           onChange={(e) => select(e.target.value)}
         >

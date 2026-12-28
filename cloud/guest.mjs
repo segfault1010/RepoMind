@@ -45,9 +45,8 @@ export async function guest(env, slug, action, body) {
   if (chat && typeof body.previous === "string" && body.previous)
     query = body.previous.slice(0, 400) + "\nFollow-up: " + query;
   async function asset(file) {
-    const response = await fetch(
-      env.ORIGIN + "/examples/" + slug + "/" + file,
-      { redirect: "manual" },
+    const response = await env.EXAMPLES.fetch(
+      "https://examples.invalid/" + slug + "/" + file,
     );
     check(response.ok, 503, "Example unavailable. Please retry.");
     return response;
