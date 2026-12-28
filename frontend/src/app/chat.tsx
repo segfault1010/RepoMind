@@ -1,3 +1,4 @@
+import { repoUrl } from "./stream";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -103,7 +104,13 @@ function Reply({ message, open }: { message: Message; open: Open }) {
   );
 }
 
-export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
+export default function Chat({
+  repoId,
+  open,
+}: {
+  repoId: number | string;
+  open: Open;
+}) {
   const [id, choose] = useState<number>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [history, setHistory] = useState<Summary[]>();
@@ -179,12 +186,14 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
     warn("");
     setDraft("");
     try {
-      const response = await fetch(`/api/v1/repos/${repoId}/chat/stream`, {
+      const response = await fetch(repoUrl(repoId, "chat/stream"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          conversation_id: id,
+          conversation_id: typeof repoId === "number" ? id : undefined,
+          previous:
+            typeof repoId === "string" ? messages.at(-2)?.content : undefined,
           mode: mode === "semantic" ? undefined : mode,
         }),
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(200000)]),
@@ -241,16 +250,18 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
       <div className="bar">
         <Sparkles />
         Ask AI
-        <button
-          className="push"
-          title="Conversation history"
-          aria-label="Conversation history"
-          aria-pressed={!!history}
-          disabled={busy}
-          onClick={() => (history ? setHistory(undefined) : load())}
-        >
-          <History />
-        </button>
+        {typeof repoId === "number" && (
+          <button
+            className="push"
+            title="Conversation history"
+            aria-label="Conversation history"
+            aria-pressed={!!history}
+            disabled={busy}
+            onClick={() => (history ? setHistory(undefined) : load())}
+          >
+            <History />
+          </button>
+        )}
         <button
           title="New conversation"
           aria-label="New conversation"
@@ -297,7 +308,13 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
                 <strong>Ask about this repository</strong>
                 <p>Answers use indexed files and link back to the source.</p>
                 {[
-                  "What does this project do?",
+                  repoId === "requests"
+                    ? "How does Session.request send a request?"
+                    : repoId === "flask"
+                      ? "How does Flask.dispatch_request route a request?"
+                      : repoId === "click"
+                        ? "How does Command.invoke call the callback?"
+                        : "What does this project do?",
                   "Where should I start reading?",
                 ].map((q) => (
                   <button
@@ -352,7 +369,9 @@ export default function Chat({ repoId, open }: { repoId: number; open: Open }) {
             >
               <option value="semantic">Semantic</option>
               <option value="hybrid">Hybrid</option>
-              <option value="graph">Graph-assisted</option>
+              {typeof repoId === "number" && (
+                <option value="graph">Graph-assisted</option>
+              )}
             </select>
           </label>
           <textarea

@@ -7,6 +7,27 @@ Cloudflare Queues runs indexing jobs. Workers AI processes source text for
 embeddings and reranking and generates answers from retrieved excerpts.
 Only import repositories whose owners permit this processing.
 
+## Guest demo
+
+The [live demo](https://getrepomind.pages.dev/demo) uses three pinned public
+Python snapshots. The cloud build reuses the public export or runs
+`make public-export` if absent. Set up PostgreSQL and the encoder as in
+the local installation before the first export. Regenerate the export
+and update `frontend/src/app/demo/examples.json` together when changing pins.
+The build checks the repository, commit and chunk count and includes each license.
+
+Guest search and chat accept same-origin JSON requests to the allowlisted
+`/api/demo/{slug}/search` and `/api/demo/{slug}/chat/stream` routes under the
+existing IP limits. They share Workers AI capacity with the workspace. Source,
+graphs, summaries and keyword search require no AI. Guest handlers receive
+no database binding or GitHub credentials. The browser keeps the current
+conversation in memory until reset, reload or a change of repository.
+
+With Playwright browsers installed, run
+`node frontend/scripts/check-guest.mjs https://getrepomind.pages.dev`
+to test the signed-out production path in Chromium, Firefox and WebKit.
+This uses live AI for two searches and one cited answer.
+
 ## Registration and deployment
 
 Use the project Node version, installed frontend dependencies and Wrangler

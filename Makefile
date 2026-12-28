@@ -129,6 +129,7 @@ monitor:
 
 .PHONY: cloud-build cloud-test
 cloud-build:
+	@test -f frontend/demo/public/public-data/repositories.json || $(MAKE) public-export
 	cd frontend && NEXT_PUBLIC_APP_MODE=cloud npm run build
 	bash cloud/pages/build.sh
 	cd frontend && npx --no-install wrangler deploy --dry-run --config ../cloud/wrangler.jsonc --outdir ../.local/cloud/dry

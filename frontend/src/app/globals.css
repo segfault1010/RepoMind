@@ -1200,3 +1200,58 @@ aside,
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
+.signin .try-demo a {
+  margin-top: 16px;
+}
+.signin h2 {
+  margin: 32px 0 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  font-size: 18px;
+}
+.signin .try-demo + h2 ~ a {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+}
+.try-demo p,
+.demo-note {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.demo-home {
+  margin-left: auto;
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.demo-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.demo-picker h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.demo-picker a {
+  font-size: 13px;
+}
+.demo-picker select {
+  appearance: auto;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.demo-note {
+  margin-bottom: 16px;
+}
+.demo-note + section {
+  padding-top: 14px;
+}
+.signin a:hover {
+  filter: brightness(1.12);
+}

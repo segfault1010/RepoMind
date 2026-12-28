@@ -1,4 +1,5 @@
 "use client";
+import { repoUrl } from "./stream";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -25,7 +26,7 @@ type Graph = {
   impact: number[];
 };
 type Props = {
-  repoId: number;
+  repoId: number | string;
   commit: string | null;
   selected: number;
   close: () => void;
@@ -278,7 +279,9 @@ export default function DependencyGraph({
     const controller = new AbortController();
     async function load() {
       const response = await fetch(
-        `/api/v1/repos/${repoId}/graph?file_id=${focus}`,
+        typeof repoId === "string"
+          ? repoUrl(repoId, "graph/" + focus)
+          : `/api/v1/repos/${repoId}/graph?file_id=${focus}`,
         {
           cache: "no-store",
           signal: AbortSignal.any([

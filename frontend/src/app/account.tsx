@@ -5,8 +5,24 @@ import {
   ArrowUpRight,
   GitPullRequest,
   LockKeyhole,
+  Layers3,
   LogOut,
 } from "lucide-react";
+
+function DemoLink() {
+  if (process.env.NEXT_PUBLIC_APP_MODE !== "cloud") return null;
+  return (
+    <div className="try-demo">
+      <p>
+        Search code, explore dependencies and ask AI about Requests, Flask or
+        Click. No GitHub account needed.
+      </p>
+      <a href="/demo">
+        Try Live Demo <ArrowUpRight />
+      </a>
+    </div>
+  );
+}
 
 type Session = {
   enabled: boolean;
@@ -82,11 +98,12 @@ export function SessionGate({
   }, []);
   if (error)
     return (
-      <main>
+      <main className="signin">
         <div role="alert">
           {error}
           <button onClick={() => location.reload()}>Retry</button>
         </div>
+        <DemoLink />
       </main>
     );
   if (!session)
@@ -103,13 +120,26 @@ export function SessionGate({
         <p role="status">
           GitHub sign-in is awaiting app registration. Please check back soon.
         </p>
+        <DemoLink />
       </main>
     );
   if (session.enabled && !session.login)
     return (
       <main className="signin">
-        <LockKeyhole />
-        <h1>Sign in to RepoMind</h1>
+        {process.env.NEXT_PUBLIC_APP_MODE === "cloud" ? (
+          <Layers3 />
+        ) : (
+          <LockKeyhole />
+        )}
+        <h1>
+          {process.env.NEXT_PUBLIC_APP_MODE === "cloud"
+            ? "Explore RepoMind"
+            : "Sign in to RepoMind"}
+        </h1>
+        <DemoLink />
+        {process.env.NEXT_PUBLIC_APP_MODE === "cloud" && (
+          <h2>Import your own repository</h2>
+        )}
         <p>
           {process.env.NEXT_PUBLIC_APP_MODE === "cloud" ? (
             "Cloudflare stores imported source and chats until you delete them or set an expiry. Workers AI processes code, searches and questions. Only import code you have permission to share."

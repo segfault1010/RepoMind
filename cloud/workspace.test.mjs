@@ -967,3 +967,78 @@ test("Python graph resolves src packages without redirecting relative imports or
     [7],
   );
 });
+
+test("guest requests use only pinned public assets, with no account or database", async (t) => {
+  const { env } = fixture();
+  delete env.DB;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.deepEqual(opts, { redirect: "manual" });
+    assert.ok(url.startsWith(origin + "/examples/requests/"));
+    if (url.endsWith("/vectors.bin"))
+      return new Response(Float32Array.from(vector("compute")));
+    assert.ok(url.endsWith("/index.json"));
+    return Response.json({
+      repo: "psf/requests",
+      sha: "a".repeat(40),
+      rows: [
+        {
+          path: "api.py",
+          chunk_id: 1,
+          file_id: 1,
+          symbol_name: "compute",
+          content: "def compute(): return 1",
+          start_line: 1,
+          end_line: 1,
+        },
+      ],
+    });
+  });
+  const post = (path, data, from = origin) =>
+    worker.fetch(
+      new Request(origin + "/api/" + path, {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers: {
+          Origin: from,
+          "Content-Type": "application/json",
+          Cookie: "demo=unused",
+        },
+      }),
+      env,
+    );
+  const search = "demo/requests/search";
+  for (const mode of ["keyword", "semantic", "hybrid"]) {
+    const res = await post(search, { mode, query: "compute" });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json())[0].symbol_name, "compute");
+  }
+  assert.deepEqual(
+    await (await post(search, { query: "compute", file_id: 10 })).json(),
+    [],
+  );
+  const result = await (
+    await post("demo/requests/chat/stream", {
+      question: "compute",
+      conversation_id: 42,
+    })
+  ).text();
+  assert.match(result, /event: done/);
+  assert.match(result, /psf\/requests\/blob/);
+  assert.doesNotMatch(
+    result,
+    /archived_file_id|message_id|conversation_id":42/,
+  );
+  assert.equal(
+    (await post(search, { query: "x" }, "https://invalid.example")).status,
+    403,
+  );
+  assert.equal((await post(search, { query: "x".repeat(513) })).status, 422);
+  for (const path of [
+    "demo/private/search",
+    "demo/requests/sync",
+    "v1/repos/1/search",
+  ])
+    assert.equal((await post(path, { query: "x" })).status, 401);
+  env.LIMIT.limit = async () => ({ success: false });
+  assert.equal((await post(search, { query: "x" })).status, 429);
+});

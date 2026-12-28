@@ -258,13 +258,6 @@ export async function chat(env, r, body) {
     ? prev.content.slice(0, 400) + "\nFollow-up: " + question
     : question;
   const matches = await search(env, r, { query, mode: body.mode });
-  const sources = matches.slice(0, 6).map((m, i) => ({
-    ...m,
-    id: m.chunk_id,
-    number: i + 1,
-    symbol: m.symbol_name,
-    text: m.content,
-  }));
   const { commit_sha } = await sql(
     env,
     "SELECT commit_sha FROM runs WHERE id=?",
@@ -280,6 +273,25 @@ export async function chat(env, r, body) {
         question.slice(0, 96),
       ).first()
     ).id;
+  return streamAnswer(env, r, matches, query, commit_sha, cid, question);
+}
+
+export function streamAnswer(
+  env,
+  r,
+  matches,
+  query,
+  commit_sha,
+  cid = 0,
+  question,
+) {
+  const sources = matches.slice(0, 6).map((m, i) => ({
+    ...m,
+    id: m.chunk_id,
+    number: i + 1,
+    symbol: m.symbol_name,
+    text: m.content,
+  }));
   return new Response(
     new ReadableStream({
       async start(controller) {
@@ -325,7 +337,7 @@ export async function chat(env, r, body) {
               source_id: number,
               chunk_id: id,
               file_path: m.path,
-              archived_file_id: m.file_id,
+              archived_file_id: cid ? m.file_id : undefined,
               start_line: m.start_line,
               end_line: m.end_line,
               commit_sha,
@@ -344,26 +356,28 @@ export async function chat(env, r, body) {
                 m.end_line,
             };
           });
-          const saved = await env.DB.batch([
-            sql(
-              env,
-              "INSERT INTO messages(chat,role,content) VALUES(?,'user',?)",
-              cid,
-              question,
-            ),
-            sql(
-              env,
-              "INSERT INTO messages(chat,role,content,citations) VALUES(?,'assistant',?,?)",
-              cid,
-              answer,
-              JSON.stringify(citations),
-            ),
-          ]);
+          const saved = cid
+            ? await env.DB.batch([
+                sql(
+                  env,
+                  "INSERT INTO messages(chat,role,content) VALUES(?,'user',?)",
+                  cid,
+                  question,
+                ),
+                sql(
+                  env,
+                  "INSERT INTO messages(chat,role,content,citations) VALUES(?,'assistant',?,?)",
+                  cid,
+                  answer,
+                  JSON.stringify(citations),
+                ),
+              ])
+            : null;
           send("done", {
             answer,
             citations,
             conversation_id: cid,
-            message_id: saved[1].meta.last_row_id,
+            message_id: saved?.[1].meta.last_row_id,
           });
         } catch (error) {
           const limit = limitFor(error, "AI");

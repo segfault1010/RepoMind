@@ -1,0 +1,69 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Layers3 } from "lucide-react";
+import { Browser } from "../workspace";
+import examples from "./examples.json";
+
+export default function Demo() {
+  const [slug, select] = useState("requests");
+  if (process.env.NEXT_PUBLIC_APP_MODE !== "cloud")
+    return (
+      <main>
+        <a href="https://getrepomind.pages.dev/demo">Open the live demo</a>
+      </main>
+    );
+  const { repo, sha, count } = examples.find((e) => e.slug === slug)!;
+  const [owner, name] = repo.split("/");
+  return (
+    <main>
+      <header>
+        <span className="logo">
+          <Layers3 />
+        </span>
+        RepoMind{" "}
+        <Link className="demo-home" href="/" prefetch={false}>
+          Sign in to import
+        </Link>
+      </header>
+      <div className="demo-picker">
+        <h1>Live demo</h1>
+        <select
+          aria-label="Example repository"
+          value={slug}
+          onChange={(e) => select(e.target.value)}
+        >
+          {examples.map((e) => (
+            <option key={e.slug} value={e.slug}>
+              {e.repo}
+            </option>
+          ))}
+        </select>
+        <a
+          href={`/examples/${slug}/license.txt`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          License
+        </a>
+      </div>
+      <p className="demo-note">
+        Read-only public code. Run the sample search or ask AI a question.
+        Cloudflare processes queries. RepoMind doesn’t save demo chats.
+      </p>
+      <section>
+        <Browser
+          key={slug}
+          repo={{
+            id: slug,
+            owner,
+            name,
+            github_url: "https://github.com/" + repo,
+            default_branch: "Pinned snapshot",
+          }}
+          progress={{ status: "READY", commit_sha: sha, total_chunks: count }}
+        />
+      </section>
+    </main>
+  );
+}

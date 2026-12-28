@@ -1,3 +1,4 @@
+import { guest } from "./guest.mjs";
 import { usage, refreshUsage } from "./usage.mjs";
 import {
   Pause,
@@ -483,6 +484,23 @@ export async function route(req, env) {
       429,
       "Rate limit reached. Retry in a minute.",
     );
+  const demo =
+    /^\/api\/demo\/(requests|flask|click)\/(search|chat\/stream)$/.exec(
+      url.pathname,
+    );
+  if (demo && req.method === "POST") {
+    check(
+      req.headers.get("Content-Type")?.split(";")[0] === "application/json",
+      415,
+      "Expected JSON.",
+    );
+    return guest(
+      { AI: env.AI, ORIGIN: env.ORIGIN },
+      demo[1],
+      demo[2],
+      await body(req),
+    );
+  }
   if (url.pathname.startsWith("/api/v1/auth/")) return auth(req, env, url);
   const user = await account(env, req);
   check(user, 401, "Sign in with GitHub.");

@@ -67,3 +67,10 @@ export async function* readAnswer(response: Response): AsyncGenerator<Frame> {
     await reader.cancel().catch(() => {});
   }
 }
+
+export function repoUrl(id: number | string, action: string) {
+  if (typeof id === "number") return `/api/v1/repos/${id}/${action}`;
+  if (action === "search" || action === "chat/stream")
+    return `/api/demo/${id}/${action}`;
+  return `/examples/${id}/${action}.json`;
+}

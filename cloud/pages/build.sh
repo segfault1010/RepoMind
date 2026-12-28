@@ -9,3 +9,4 @@ if [[ -e "$target/index.html" ]]; then
 fi
 cp -R frontend/out/. "$target/"
 cp cloud/pages/_worker.js cloud/pages/_headers "$target/"
+node cloud/guest-build.mjs "$target/examples"
