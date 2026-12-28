@@ -398,7 +398,8 @@ function RepositorySearch({
       {matches && (
         <div aria-live="polite" className="matches">
           <div className="results-head">
-            {matches.length} results · {elapsed} ms{" "}
+            {matches.length} {matches.length === 1 ? "result" : "results"} ·{" "}
+            {elapsed} ms{" "}
             {mode === "hybrid_reranked" &&
               !cloud &&
               ` · Reranking ${rerankMs.toFixed(1)} ms`}
@@ -1026,7 +1027,8 @@ function Snapshot({
             ? "Already up to date"
             : `${changes.added} added · ${changes.modified} modified · ${changes.renamed} renamed · ${changes.deleted} deleted`}
           {" · "}
-          {changes.reused} vectors reused · {changes.embedded} generated
+          {changes.reused} {changes.reused === 1 ? "vector" : "vectors"} reused
+          · {changes.embedded} generated
         </p>
       )}
       {visible ? (

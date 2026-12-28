@@ -290,3 +290,70 @@ test("free tier shows shared balances and personal capacity and refreshes after 
   await button.click();
   await expect(panel).toBeHidden();
 });
+
+test("session retry, repository switching, removal cancellation and sign-out retry", async ({
+  page,
+}) => {
+  let offline = true,
+    logoutAttempts = 0;
+  const repos = ["first", "second"].map((name, id) => ({
+    id: id + 1,
+    name,
+    owner: "alice",
+    default_branch: "main",
+    github_url: "https://github.com/alice/" + name,
+  }));
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (path.endsWith("/auth/session")) {
+      if (offline) return route.fulfill({ status: 503 });
+      return route.fulfill({
+        json: {
+          enabled: true,
+          login: logoutAttempts === 2 ? null : "alice",
+          install_url: "https://github.com/apps/test/installations/new",
+        },
+      });
+    }
+    if (path.endsWith("/auth/logout"))
+      return route.fulfill({ status: ++logoutAttempts === 1 ? 503 : 204 });
+    expect(req.method()).toBe("GET");
+    if (path.endsWith("/repos")) return route.fulfill({ json: repos });
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: {
+          id: 1,
+          status: "READY",
+          total_chunks: 0,
+          commit_sha: "abc1234",
+        },
+      });
+    return route.fulfill({ json: [] });
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  offline = false;
+  await click("Retry");
+  await page.getByLabel("Select repository").selectOption("2");
+  const selected = page.getByRole("heading", { name: "alice / second" });
+  await expect(selected).toBeVisible();
+  page.once("dialog", async (d) => {
+    expect(d.message()).toContain("alice/second");
+    await d.dismiss();
+  });
+  await page
+    .getByRole("button", { name: /Remove (local|cloud) snapshot/ })
+    .click();
+  await expect(selected).toBeVisible();
+  await click("Import");
+  await expect(page.getByLabel("GitHub repository URL")).toBeVisible();
+  await click("Workspace");
+  await expect(selected).toBeVisible();
+  await click("Sign out");
+  await expect(page.getByText(/Sign out failed/)).toBeVisible();
+  await click("Sign out");
+  await expect(page.getByText("Continue with GitHub")).toBeVisible();
+});

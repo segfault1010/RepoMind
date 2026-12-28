@@ -142,9 +142,9 @@ test("dashboard, keyboard navigation, filters and read-only source", async ({
   await expect(page.locator(".results-head")).toContainText(/\d+ ms/);
   await page.locator(".matches>button").press("Enter");
   await expect(page.locator(".range-highlight").first()).toBeVisible();
-  await expect(page.locator(".monaco-editor .line-numbers").first()).toHaveText(
-    "2",
-  );
+  await expect(
+    page.locator(".monaco-editor .line-numbers:visible").first(),
+  ).toHaveText("2");
   const lines = page.locator(".monaco-editor .view-lines");
   const original = await lines.textContent();
   await lines.click();
@@ -513,6 +513,7 @@ test("repository summary links, graph search and chat", async ({ page }) => {
   await page.getByLabel("Retrieval mode").selectOption("graph");
   await page.getByLabel("Search repository").fill("demo");
   await page.getByLabel("Search repository").press("Enter");
+  await expect(page.locator(".results-head")).toContainText("1 result ·");
   await expect(page.locator(".matches")).toContainText("Reciprocal rank 1.000");
   await button(page, "Close results").click();
   await page.route("**/chat/stream", (route) => {
@@ -532,4 +533,92 @@ test("repository summary links, graph search and chat", async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("chat suggestions, history dismissal and negative feedback recovery", async ({
+  page,
+}) => {
+  const tab = button(page, "Ask AI");
+  if (await tab.isVisible()) await tab.click();
+  for (const prompt of [
+    "What does this project do?",
+    "Where should I start reading?",
+  ]) {
+    await button(page, prompt).click();
+    await expect(page.getByLabel("Ask a question")).toHaveValue(prompt);
+  }
+  await page.route("**/conversations", (r) => r.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await button(page, "Conversation history").click();
+  await button(page, "Dismiss").click();
+  await expect(page.locator(".chat [role=alert]")).toHaveCount(0);
+  await button(page, "Conversation history").click();
+  await button(page, "Back to chat").click();
+  await page.route("**/chat/stream", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body: start + event("done", done),
+    }),
+  );
+  await ask(page);
+  let ratings = 0;
+  await page.route("**/messages/21/feedback", (r) => {
+    expect(r.request().postDataJSON()).toEqual({ rating: -1 });
+    return r.fulfill({ status: ++ratings === 1 ? 503 : 201 });
+  });
+  await button(page, "Unhelpful answer").click();
+  await expect(page.locator(".rating")).toContainText("Retry?");
+  await button(page, "Unhelpful answer").click();
+  await expect(page.getByText("Feedback saved")).toBeVisible();
+});
+
+test("retry loading the repository list, snapshot, tree, source and summary", async ({
+  page,
+}) => {
+  // Finish the initial source request before injecting failures on reload.
+  await expect(button(page, "Plain text")).toBeVisible();
+  const paths = ["repos", "status", "tree", "files/1", "summary"];
+  const failed = new Set<string>();
+  await page.route("**/api/v1/**", (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    const target = paths.find((path) => pathname.endsWith("/" + path));
+    if (!target || failed.has(target)) return route.fallback();
+    failed.add(target);
+    return route.fulfill({ status: 503, json: { detail: "Failed " + target } });
+  });
+  await page.reload();
+  const retry = async (path: string, name = "Retry") => {
+    const error = page.getByRole("alert").filter({ hasText: "Failed " + path });
+    await error.getByRole("button", { name }).click();
+    await expect(error).toHaveCount(0);
+  };
+  await retry("repos", "Refresh");
+  await retry("status");
+  await retry("tree");
+  await retry("files/1");
+  await button(page, "Plain text").click();
+  await expect(page.locator("article pre")).toHaveText("Read me");
+  await button(page, "Editor").click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText(
+    "Read",
+  );
+  await button(page, "Repository summary").click();
+  await expect(
+    page.getByText("Failed summary", { exact: false }).first(),
+  ).toBeVisible();
+  await page.route("**/summary", (r) =>
+    r.fulfill({
+      json: {
+        commit_sha: "abc1234",
+        languages: { python: 1 },
+        modules: [],
+        readme: "Recovered",
+      },
+    }),
+  );
+  await retry("summary");
+  await expect(
+    page.getByRole("region", { name: "Repository summary" }),
+  ).toContainText("Recovered");
 });

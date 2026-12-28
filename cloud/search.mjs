@@ -12,7 +12,9 @@ export function graph(files, focus) {
     const links = new Set();
     for (let name of JSON.parse(f.imports || "[]")) {
       let parts = f.path.split("/").slice(0, -1);
-      if (f.language === "python") {
+      const python = f.language === "python";
+      const absolute = python && !name.startsWith(".");
+      if (python) {
         const dots = name.match(/^[.]+/)?.[0].length || 0;
         if (!dots) parts = [];
         else parts = parts.slice(0, Math.max(0, parts.length - dots + 1));
@@ -23,10 +25,21 @@ export function graph(files, focus) {
         else if (p && p !== ".") parts.push(p);
       }
       const base = parts.join("/");
+      if (python) {
+        // Resolve absolute imports from the root first, then the Python
+        // src layout. Relative imports stay in the importing package.
+        for (const path of absolute ? [base, "src/" + base] : [base]) {
+          const id =
+            paths.get(path + ".py") ?? paths.get(path + "/__init__.py");
+          if (id) {
+            if (id !== f.id) links.add(id);
+            break;
+          }
+        }
+        continue;
+      }
       for (const suffix of [
         "",
-        ".py",
-        "/__init__.py",
         ".js",
         ".jsx",
         ".mjs",

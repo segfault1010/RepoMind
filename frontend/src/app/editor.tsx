@@ -1,6 +1,39 @@
-import Editor, { loader } from "@monaco-editor/react";
+import Editor, { loader, type Monaco } from "@monaco-editor/react";
+import { useEffect, useState } from "react";
 
-loader.config({ paths: { vs: "/monaco/vs" } });
+type Require = {
+  config(options: { paths: { vs: string } }): void;
+  (
+    modules: string[],
+    loaded: (monaco: Monaco) => void,
+    failed: () => void,
+  ): void;
+};
+
+// Share the download across file switches. Handle failed or cancelled AMD
+// requests before mounting the editor so plain text remains available.
+let loading: Promise<boolean> | undefined;
+function loadEditor() {
+  return (loading ??= new Promise<boolean>((resolve) => {
+    const script = document.createElement("script");
+    script.src = "/monaco/vs/loader.js";
+    script.onerror = () => resolve(false);
+    script.onload = () => {
+      const amd = window.require as unknown as Require | undefined;
+      if (!amd?.config) return resolve(false);
+      amd.config({ paths: { vs: "/monaco/vs" } });
+      amd(
+        ["vs/editor/editor.main"],
+        (monaco) => {
+          loader.config({ monaco });
+          resolve(true);
+        },
+        () => resolve(false),
+      );
+    };
+    document.body.appendChild(script);
+  }));
+}
 
 export default function SourceEditor({
   text,
@@ -15,6 +48,27 @@ export default function SourceEditor({
   end?: number;
   path: string;
 }) {
+  const [ready, setReady] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    void loadEditor().then((ok) => {
+      if (active) setReady(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (ready === undefined)
+    return <div className="skeleton">Loading editor…</div>;
+  if (!ready)
+    return (
+      <>
+        <div role="status">
+          Editor unavailable. Showing plain text. Reload to retry.
+        </div>
+        <pre tabIndex={0}>{text}</pre>
+      </>
+    );
   return (
     <Editor
       value={text}

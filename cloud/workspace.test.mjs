@@ -6,7 +6,14 @@ import { randomBytes, createHmac } from "node:crypto";
 import { access } from "./auth.mjs";
 import worker from "./worker.mjs";
 import { backgroundAccess } from "./installation.mjs";
-import { processJob, scheduled, language, split } from "./indexing.mjs";
+import { graph } from "./search.mjs";
+import {
+  processJob,
+  scheduled,
+  language,
+  split,
+  imports,
+} from "./indexing.mjs";
 const origin = "https://workspace.example.org";
 const vector = (text) =>
   Array.from({ length: 384 }, (_, i) =>
@@ -123,7 +130,10 @@ function fixture() {
         base: { repo: { id: 71 }, ref: "main" },
         head: { ref: "fix" },
         number: 1,
-        changed_files: 0,
+        commits: 1,
+        changed_files: 1,
+        additions: 9,
+        deletions: 0,
       });
     if (path.endsWith("/pulls/1/files")) return Response.json([]);
     throw Error(path);
@@ -212,7 +222,9 @@ test("authenticated private import, search, citations, history, sync and deletio
   assert.deepEqual((await get("graph?file_id=" + files[0].id)).dependents, [
     files[1].id,
   ]);
-  assert.equal((await get("pulls/1")).number, 1);
+  const pull = await get("pulls/1");
+  assert.equal(pull.number, 1);
+  assert.equal(pull.summary, "fix → main · 1 commit · 1 file · +9 −0");
   for (const mode of [
     "semantic",
     "hybrid",
@@ -928,4 +940,30 @@ test("usage isolates personal slots, shares aggregate counts and discards yester
   assert.equal((await get(alice)).measured, null);
   assert.ok((await get(alice)).daily.every((x) => x.left === null));
   assert.equal(db.prepare("SELECT count(*) n FROM usage_snapshot").get().n, 1);
+});
+
+test("Python graph resolves src packages without redirecting relative imports or shadowing root modules", () => {
+  const file = (id, path, text = "") => ({
+    id,
+    path,
+    language: "python",
+    imports: imports(text),
+  });
+  const files = [
+    file(1, "tests/test_simple.py", "from sample.simple import add_one"),
+    file(2, "src/sample/simple.py", "from .helper import run"),
+    file(3, "src/sample/helper.py"),
+    file(4, "src/sample/__init__.py"),
+    file(5, "tests/demo.py", "import sample"),
+    file(6, "demo.py", "from .sample.simple import add_one"),
+  ];
+  const g = graph(files, 2);
+  assert.deepEqual(g.dependencies, [3]);
+  assert.deepEqual(g.dependents, [1]);
+  assert.deepEqual(graph(files, 3).impact, [2, 1]);
+  assert.deepEqual(graph(files, 5).dependencies, [4]);
+  assert.deepEqual(
+    graph([...files, file(7, "sample/simple.py")], 1).dependencies,
+    [7],
+  );
 });

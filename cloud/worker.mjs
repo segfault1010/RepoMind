@@ -341,9 +341,9 @@ async function workspace(req, env, url, user) {
         p.base.ref +
         " · " +
         p.commits +
-        " commits · " +
+        (p.commits === 1 ? " commit · " : " commits · ") +
         p.changed_files +
-        " files · +" +
+        (p.changed_files === 1 ? " file · +" : " files · +") +
         p.additions +
         " −" +
         p.deletions,

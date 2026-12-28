@@ -613,6 +613,8 @@ aside,
   font-size: 11px;
 }
 .editor {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow: hidden;

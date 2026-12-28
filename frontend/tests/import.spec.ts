@@ -298,3 +298,50 @@ test("search recovers from errors and opens the matched file and symbol", async 
   await input.clear();
   await expect(page.locator(".matches button")).toHaveCount(0);
 });
+
+test("editor download failure leaves readable source and reload recovers", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const file = {
+    id: 1,
+    path: "README.md",
+    language: "markdown",
+    line_count: 1,
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/session"))
+      return route.fulfill({ json: { enabled: false } });
+    if (path.endsWith("/repos"))
+      return route.fulfill({
+        json: [
+          {
+            id: 7,
+            owner: "demo",
+            name: "test",
+            github_url: "https://github.com/demo/test",
+            default_branch: "main",
+          },
+        ],
+      });
+    if (path.endsWith("/status"))
+      return route.fulfill({
+        json: { status: "FETCHED", commit_sha: "abc1234" },
+      });
+    if (path.endsWith("/tree")) return route.fulfill({ json: [file] });
+    return route.fulfill({ json: { ...file, content: "Offline source" } });
+  });
+  await page.route("**/monaco/vs/loader.js", (route) => route.abort(), {
+    times: 1,
+  });
+  await page.goto("/");
+  await expect(page.getByText(/Editor unavailable/)).toBeVisible();
+  await expect(page.locator("article pre")).toHaveText("Offline source");
+  await page.reload();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText(
+    "Offline",
+  );
+  expect(errors).toEqual([]);
+});
