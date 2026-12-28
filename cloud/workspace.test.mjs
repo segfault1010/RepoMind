@@ -874,6 +874,7 @@ test("usage isolates personal slots, shares aggregate counts and discards yester
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     if (url !== "https://api.cloudflare.com/client/v4/graphql")
       return api(url, opts);
+    assert.equal(opts.redirect, "manual");
     assert.equal(
       opts.headers.Authorization,
       "Bearer " + env.CF_ANALYTICS_TOKEN,

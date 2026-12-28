@@ -49,7 +49,9 @@ export async function sampleUsage(account, token, at = now()) {
     "}}}";
   const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
     method: "POST",
-    redirect: "error",
+    // Workers supports manual redirects at our compatibility date. The
+    // response.ok check below rejects 3xx without forwarding the token.
+    redirect: "manual",
     signal: AbortSignal.timeout(8000),
     headers: {
       "Content-Type": "application/json",
