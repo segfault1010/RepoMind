@@ -76,7 +76,7 @@ p,
 }
 form,
 main > section,
-.cards section,
+.repositories section,
 .empty {
   border: 1px solid var(--line);
   background: #17181e;
@@ -485,13 +485,119 @@ main > .empty {
   max-width: 1070px;
   margin: auto;
 }
-.cards {
+
+.dashboard h1 {
+  font-size: 30px;
+  margin: 38px 0 24px;
+}
+.url-label,
+.saved {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.dashboard > p {
+  font-size: 14px;
+  max-width: 78ch;
+  margin: 5px 0 12px;
+}
+.dashboard form {
+  margin: 0 0 32px;
+  padding: 5px 5px 5px 14px;
+}
+.dashboard form:focus-within {
+  border-color: var(--accent);
+}
+.saved span {
+  font: 13px monospace;
+  color: var(--muted);
+}
+.saved {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.repositories section {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 15px 0;
+  gap: 6px 18px;
+}
+.repositories section > * {
+  grid-column: 1;
+}
+.repositories .heading {
+  padding: 0;
+}
+.repositories .heading h2 {
+  min-width: 0;
+  font-size: 15px;
+}
+.repositories .heading h2 svg {
+  flex: none;
+  color: var(--muted);
+}
+.repositories .stats,
+.repositories section p {
+  margin: 0 0 0 27px;
+}
+.repositories .enter {
+  grid-column: 2;
+  grid-row: 1/3;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.repositories .enter:hover {
+  border-color: var(--accent);
+}
+.repositories .enter svg {
+  width: 16px;
+}
+.badge {
+  background: #24283a;
+}
+.welcome pre span + span b {
+  margin-right: 3ch;
+}
+main > .empty {
+  padding: 28px 12px;
+  background: none;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.account-row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.signin h1 {
+  font-size: 32px;
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .repositories section {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .repositories .stats {
+    margin: 0;
+  }
+  .repositories .delete {
+    margin-left: auto;
+  }
+  .dashboard form {
+    padding: 8px;
+  }
 }
 .stats,
-.cards p,
+.repositories p,
 .enter {
   margin: 12px 20px 18px;
   font-size: 13px;

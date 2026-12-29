@@ -1034,7 +1034,7 @@ function Snapshot({
     <section>
       <div className="heading">
         <h2>
-          <Box />
+          <Box size={17} />
           <span>
             {repo.owner} / <strong>{repo.name}</strong>
             {repo.private && " · Private"}
@@ -1159,6 +1159,7 @@ function Snapshot({
                   ? `Checking files · ${state.processed_files} / ${state.total_files}`
                   : "Reading repository…"}
           <progress
+            aria-label="Repository import"
             value={
               state?.status !== "PARSING" &&
               state?.status !== "EMBEDDING" &&
@@ -1302,12 +1303,15 @@ function Workspace({
       {(dashboard || !repo) && loaded && (
         <div className="dashboard">
           <h1>Repositories</h1>
+          <label className="url-label" htmlFor="repository-url">
+            GitHub repository URL
+          </label>
           <p>
-            Import a{" "}
+            Use a{" "}
             {login
               ? "GitHub repository available to your app"
               : "public GitHub repository"}{" "}
-            to search Python, JavaScript, TypeScript, TSX and Markdown files.
+            with Python, JavaScript, TypeScript, TSX or Markdown files.
             {cloud &&
               " Up to five repositories per account. Cloudflare stores the imported files and processes them with Workers AI. Installed repositories keep syncing after sign-out. Remove a snapshot to stop syncing it."}
           </p>
@@ -1320,6 +1324,7 @@ function Workspace({
             <GitBranch />
             <input
               type="url"
+              id="repository-url"
               required
               maxLength={256}
               value={url}
@@ -1342,7 +1347,12 @@ function Workspace({
               {importError}
             </div>
           )}
-          <div className="cards">
+          {repos.length > 0 && (
+            <h2 className="saved">
+              Saved repositories <span>{repos.length}</span>
+            </h2>
+          )}
+          <div className="repositories">
             {repos.map((r) => (
               <Snapshot
                 authenticated={!!login}
@@ -1414,8 +1424,8 @@ function Workspace({
       ) : loaded ? (
         <div className="empty">
           <Folder />
-          <strong>No repositories yet</strong>Paste a GitHub URL above to import
-          your first snapshot.
+          <strong>No repositories yet</strong>Paste a GitHub URL above to start
+          exploring the code.
         </div>
       ) : (
         !error && <div className="skeleton">Loading repositories…</div>
