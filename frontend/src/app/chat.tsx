@@ -6,7 +6,8 @@ import {
   ArrowUpRight,
   History,
   Plus,
-  Sparkles,
+  MessageSquare,
+  X,
   Square,
   ThumbsUp,
   ThumbsDown,
@@ -107,7 +108,9 @@ function Reply({ message, open }: { message: Message; open: Open }) {
 export default function Chat({
   repoId,
   open,
+  close,
 }: {
+  close: () => void;
   repoId: number | string;
   open: Open;
 }) {
@@ -246,9 +249,14 @@ export default function Chat({
     }
   }
   return (
-    <div className="chat">
+    <div
+      className="chat"
+      id="repo-chat"
+      role="region"
+      aria-label="Repository chat"
+    >
       <div className="bar">
-        <Sparkles />
+        <MessageSquare size={16} />
         Ask AI
         {typeof repoId === "number" && (
           <button
@@ -263,12 +271,16 @@ export default function Chat({
           </button>
         )}
         <button
+          className={typeof repoId === "string" ? "push" : undefined}
           title="New conversation"
           aria-label="New conversation"
           disabled={busy}
           onClick={start}
         >
           <Plus />
+        </button>
+        <button onClick={close} aria-label="Close chat">
+          <X size={17} />
         </button>
       </div>
       <div
@@ -304,7 +316,6 @@ export default function Chat({
           <>
             {!messages.length && !asking && (
               <div className="intro">
-                <Sparkles />
                 <strong>Ask about this repository</strong>
                 <p>Answers use indexed files and link back to the source.</p>
                 {[

@@ -761,14 +761,6 @@ aside,
   gap: 10px;
   margin: clamp(6px, 5vh, 86px) 4px 18px;
 }
-.intro > svg {
-  width: 36px;
-  height: 36px;
-  background: #15332f;
-  color: var(--accent);
-  border-radius: 12px;
-  padding: 8px;
-}
 .intro strong {
   font-size: 17px;
   letter-spacing: -0.025em;
@@ -818,8 +810,8 @@ aside,
   padding: 6px;
 }
 .user {
-  background: #18332f;
-  color: #d7fff5;
+  background: #252b46;
+  color: #eef0ff;
   margin: 10px 0 16px auto;
   width: fit-content;
   max-width: 94%;
@@ -866,7 +858,7 @@ aside,
 .citation {
   padding: 4px 6px;
   margin-top: 8px;
-  background: #141e29;
+  background: #1b1d26;
 }
 .citation button {
   min-width: 0;
@@ -1066,7 +1058,7 @@ aside,
   margin-bottom: 8px;
 }
 .chat-mode select {
-  background: #13242b;
+  background: #232637;
   padding: 3px 6px;
   border-radius: 6px;
   min-width: 0;
@@ -1567,4 +1559,47 @@ header > .logo {
   #filters select {
     min-width: 40%;
   }
+}
+
+.ask-toggle {
+  margin-left: auto;
+  color: var(--accent);
+  font: 550 14px system-ui;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ask-toggle:hover,
+.ask-toggle[aria-expanded="true"] {
+  background: #24283a;
+}
+@media (min-width: 961px) {
+  .browser:not(.ready) .chat {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .ask-toggle {
+    display: none;
+  }
+}
+.chat .bar {
+  font-size: 14px;
+}
+.chat .intro {
+  align-items: stretch;
+  text-align: left;
+}
+.intro button {
+  justify-content: space-between;
+  text-align: left;
+  font-size: 13px;
+}
+.intro button svg {
+  flex: none;
+}
+.citation:hover,
+.intro button:hover {
+  background: #24283a;
+  border-color: var(--accent);
 }

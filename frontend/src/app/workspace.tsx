@@ -32,6 +32,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  MessageSquare,
   Trash2,
 } from "lucide-react";
 
@@ -628,6 +629,16 @@ export function Browser({
   progress: Pick<SnapshotInfo, "status" | "commit_sha" | "total_chunks">;
 }) {
   const [tab, show] = useState("Source");
+  const [chatOpen, setChatOpen] = useState(false);
+  const chatToggle = useRef<HTMLButtonElement>(null);
+  const mobileChat = useRef<HTMLButtonElement>(null);
+  function closeChat() {
+    setChatOpen(false);
+    show("Source");
+    const toggle = chatToggle.current;
+    if (toggle?.offsetWidth) toggle.focus();
+    else mobileChat.current?.focus();
+  }
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [graphOpen, setGraphOpen] = useState(false);
   const [collapsed, collapse] = useState(false);
@@ -779,6 +790,17 @@ export function Browser({
             </span>
           </details>
         )}
+        {progress.status === "READY" && (
+          <button
+            className="ask-toggle"
+            ref={chatToggle}
+            aria-controls="repo-chat"
+            aria-expanded={chatOpen}
+            onClick={() => (chatOpen ? closeChat() : setChatOpen(true))}
+          >
+            <MessageSquare size={16} /> {chatOpen ? "Hide AI" : "Ask AI"}
+          </button>
+        )}
       </div>
       {summaryOpen && (
         <RepositorySummary
@@ -837,14 +859,22 @@ export function Browser({
               "Source",
               ...(progress.status === "READY" ? ["Ask AI"] : []),
             ].map((t) => (
-              <button key={t} aria-pressed={tab === t} onClick={() => show(t)}>
+              <button
+                key={t}
+                ref={t === "Ask AI" ? mobileChat : undefined}
+                aria-pressed={tab === t}
+                onClick={() => {
+                  show(t);
+                  setChatOpen(t === "Ask AI");
+                }}
+              >
                 {t}
               </button>
             ))}
           </nav>
           <div
             data-panel={tab}
-            className={`browser ${collapsed ? "collapsed" : ""} ${progress.status === "READY" ? "ready" : ""}`}
+            className={`browser ${collapsed ? "collapsed" : ""} ${progress.status === "READY" && chatOpen ? "ready" : ""}`}
           >
             <aside>
               <div className="bar">
@@ -911,7 +941,7 @@ export function Browser({
               )}
             </article>
             {progress.status === "READY" && (
-              <Chat repoId={repo.id} open={cite} />
+              <Chat repoId={repo.id} open={cite} close={closeChat} />
             )}
           </div>
         </>

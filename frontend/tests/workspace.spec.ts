@@ -645,3 +645,36 @@ test("filters can be hidden and reset without losing the query", async ({
   await expect(page.getByLabel("Retrieval mode")).toHaveValue("semantic");
   await expect(page.getByLabel("Filter by language")).toHaveValue("");
 });
+
+test("closing chat preserves a draft and a pending answer", async ({
+  page,
+}) => {
+  const field = page.getByLabel("Ask a question");
+  await expect(field).toBeHidden();
+  await button(page, "Ask AI").click();
+  await field.fill(question);
+  await button(page, "Close chat").click();
+  await expect(button(page, "Ask AI")).toBeFocused();
+  await expect(field).toBeHidden();
+  await button(page, "Ask AI").click();
+  await expect(field).toHaveValue(question);
+  const request = page.waitForRequest("**/chat/stream");
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route("**/chat/stream", async (route) => {
+    await pending;
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: start + event("done", done),
+    });
+  });
+  await field.press("Enter");
+  await request;
+  await button(page, "Close chat").click();
+  finish();
+  await expect(page.locator(".citation")).toHaveCount(1);
+  await button(page, "Ask AI").click();
+  await expect(page.locator(".citation")).toBeVisible();
+});
