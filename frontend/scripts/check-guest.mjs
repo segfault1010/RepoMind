@@ -68,6 +68,14 @@ for (const [engine, width, executablePath] of [
       await page.screenshot({
         path: process.env.SHOTS + "/demo" + width + ".png",
       });
+    await expect(page.getByLabel("Retrieval mode")).toBeHidden();
+    await expect(page.getByLabel("Search repository")).toHaveValue(
+      "Session.request",
+    );
+    await button("Search").click();
+    await page.locator(".matches > button").first().click({ timeout: 60000 });
+    await expect(page.locator(".range-highlight").first()).toBeVisible();
+    await button("Filters").click();
     await page
       .getByLabel("Retrieval mode")
       .selectOption(

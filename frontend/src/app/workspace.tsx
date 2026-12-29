@@ -292,6 +292,7 @@ function RepositorySearch({
   open: (match: Match) => void;
 }) {
   const [mode, setMode] = useState<keyof typeof scores>("semantic");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [guided, guide] = useState(typeof repoId === "string");
   const [rerankMs, setRerankMs] = useState(0);
   const [language, filter] = useState("");
@@ -309,6 +310,10 @@ function RepositorySearch({
   const [matches, setMatches] = useState<Match[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const activeFilters =
+    Number(Boolean(language)) +
+    Number(Boolean(fileId)) +
+    Number(mode !== "semantic");
   async function search(event: FormEvent) {
     event.preventDefault();
     if (!query.trim() || pending) return;
@@ -390,65 +395,91 @@ function RepositorySearch({
             setError("");
           }}
         />
-        <select
-          aria-label="Filter by language"
-          disabled={pending}
-          value={language}
-          onChange={(e) => {
-            filter(e.target.value);
-            pick("");
-            setMatches(undefined);
-          }}
+        <button
+          type="button"
+          className="filters-button"
+          aria-expanded={filtersOpen}
+          aria-controls="filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}
         >
-          <option value="">All languages</option>
-          {Object.entries(languages)
-            .filter(([lang]) => typeof repoId === "number" || lang === "python")
-            .map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-        </select>
-        <select
-          aria-label="Filter by file"
-          disabled={pending}
-          value={fileId}
-          onChange={(e) => {
-            pick(e.target.value);
-            setMatches(undefined);
-          }}
-        >
-          <option value="">All files</option>
-          {files
-            .filter((f) => !language || f.language === language)
-            .map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.path}
-              </option>
-            ))}
-        </select>
-        <select
-          className="mode"
-          aria-label="Retrieval mode"
-          value={mode}
-          disabled={pending}
-          onChange={(e) => {
-            setMode(e.target.value as keyof typeof scores);
-            setMatches(undefined);
-            setError("");
-          }}
-        >
-          {typeof repoId === "number" && (
-            <option value="graph">Graph-assisted</option>
-          )}
-          <option value="hybrid">Hybrid</option>
-          <option value="semantic">Semantic</option>
-          <option value="keyword">Keyword</option>
-          {typeof repoId === "number" && (
-            <option value="hybrid_reranked">Hybrid + reranking</option>
-          )}
-        </select>
-        <button disabled={!query.trim() || pending}>
+          Filters{activeFilters ? " (" + activeFilters + ")" : ""}
+        </button>
+        <div id="filters" hidden={!filtersOpen}>
+          <select
+            aria-label="Filter by language"
+            disabled={pending}
+            value={language}
+            onChange={(e) => {
+              filter(e.target.value);
+              pick("");
+              setMatches(undefined);
+            }}
+          >
+            <option value="">All languages</option>
+            {Object.entries(languages)
+              .filter(
+                ([lang]) => typeof repoId === "number" || lang === "python",
+              )
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+          </select>
+          <select
+            aria-label="Filter by file"
+            disabled={pending}
+            value={fileId}
+            onChange={(e) => {
+              pick(e.target.value);
+              setMatches(undefined);
+            }}
+          >
+            <option value="">All files</option>
+            {files
+              .filter((f) => !language || f.language === language)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.path}
+                </option>
+              ))}
+          </select>
+          <select
+            className="mode"
+            aria-label="Retrieval mode"
+            value={mode}
+            disabled={pending}
+            onChange={(e) => {
+              setMode(e.target.value as keyof typeof scores);
+              setMatches(undefined);
+              setError("");
+            }}
+          >
+            {typeof repoId === "number" && (
+              <option value="graph">Graph-assisted</option>
+            )}
+            <option value="hybrid">Hybrid</option>
+            <option value="semantic">Semantic</option>
+            <option value="keyword">Keyword</option>
+            {typeof repoId === "number" && (
+              <option value="hybrid_reranked">Hybrid + reranking</option>
+            )}
+          </select>
+          <button
+            type="button"
+            disabled={pending || !activeFilters}
+            onClick={() => {
+              filter("");
+              pick("");
+              setMode("semantic");
+              setMatches(undefined);
+              setError("");
+            }}
+          >
+            Reset
+          </button>
+        </div>
+        <button className="run-search" disabled={!query.trim() || pending}>
           {pending ? "Searching…" : "Search"}
         </button>
       </form>
@@ -467,7 +498,7 @@ function RepositorySearch({
           {matches.length === 0 && (
             <p>No matches. Try a different name or clear your filters.</p>
           )}
-          {matches.map((m, index) => (
+          {matches.map((m) => (
             <button
               key={m.chunk_id}
               onClick={() => {
@@ -476,14 +507,12 @@ function RepositorySearch({
               }}
             >
               <strong>
-                {index + 1}. {m.symbol_name || m.symbol_type}
+                {m.path} · L{m.start_line}–{m.end_line}
               </strong>
-              <small>
+              <small hidden={!filtersOpen}>
                 {scores[mode]} {m.score.toFixed(mode === "hybrid" ? 6 : 3)}
               </small>
-              <span>
-                {m.path} · L{m.start_line}–{m.end_line}
-              </span>
+              <span>{m.symbol_name || m.symbol_type}</span>
               <code>{m.content.slice(0, 180)}</code>
             </button>
           ))}
@@ -742,10 +771,13 @@ export function Browser({
           </button>
         )}
         {progress.total_chunks > 0 && (
-          <span>
-            {progress.total_chunks}{" "}
-            {progress.total_chunks === 1 ? "chunk" : "chunks"}
-          </span>
+          <details className="index-info">
+            <summary>Index details</summary>
+            <span>
+              {progress.total_chunks}{" "}
+              {progress.total_chunks === 1 ? "chunk" : "chunks"}
+            </span>
+          </details>
         )}
       </div>
       {summaryOpen && (
@@ -785,7 +817,9 @@ export function Browser({
                 show("Files");
                 requestAnimationFrame(() =>
                   viewer.current?.parentElement
-                    ?.querySelector<HTMLElement>("aside button")
+                    ?.querySelector<HTMLElement>(
+                      "aside .tree :is(summary,button)",
+                    )
                     ?.focus(),
                 );
               }}

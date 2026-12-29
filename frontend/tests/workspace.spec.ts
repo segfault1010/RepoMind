@@ -129,6 +129,9 @@ test("dashboard, keyboard navigation, filters and read-only source", async ({
   await button(page, "Open workspace").press("Enter");
   await page.getByLabel("Search repository").focus();
   await page.keyboard.press("Tab");
+  await expect(button(page, "Filters")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
   await expect(page.getByLabel("Filter by language")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Filter by file")).toBeFocused();
@@ -272,6 +275,7 @@ test("reranking displays independent model timing and clears stale scores", asyn
       ],
     });
   });
+  await button(page, "Filters").click();
   const picker = page.getByLabel("Retrieval mode");
   await expect(picker).toHaveValue("semantic");
   await picker.selectOption("hybrid_reranked");
@@ -454,6 +458,7 @@ test("web language counts, filters and TSX source selection", async ({
     ),
   ).toBe(true);
   await button(page, "Open workspace").click();
+  await button(page, "Filters").click();
   const picker = page.getByLabel("Filter by file");
   for (const file of web) {
     await page.getByLabel("Filter by language").selectOption(file.language);
@@ -510,6 +515,7 @@ test("repository summary links, graph search and chat", async ({ page }) => {
       ],
     });
   });
+  await button(page, "Filters").click();
   await page.getByLabel("Retrieval mode").selectOption("graph");
   await page.getByLabel("Search repository").fill("demo");
   await page.getByLabel("Search repository").press("Enter");
@@ -621,4 +627,21 @@ test("retry loading the repository list, snapshot, tree, source and summary", as
   await expect(
     page.getByRole("region", { name: "Repository summary" }),
   ).toContainText("Recovered");
+});
+
+test("filters can be hidden and reset without losing the query", async ({
+  page,
+}) => {
+  const query = page.getByLabel("Search repository");
+  await query.fill("demo");
+  await button(page, "Filters").click();
+  await page.getByLabel("Filter by language").selectOption("python");
+  await page.getByLabel("Retrieval mode").selectOption("keyword");
+  await button(page, "Filters (2)").click();
+  await expect(page.getByLabel("Filter by language")).toBeHidden();
+  await button(page, "Filters (2)").click();
+  await button(page, "Reset").click();
+  await expect(query).toHaveValue("demo");
+  await expect(page.getByLabel("Retrieval mode")).toHaveValue("semantic");
+  await expect(page.getByLabel("Filter by language")).toHaveValue("");
 });

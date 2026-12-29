@@ -264,6 +264,7 @@ test("search recovers from errors and opens the matched file and symbol", async 
   const input = page.getByLabel("Search repository");
   const search = page.getByRole("button", { name: "Search", exact: true });
   await expect(search).toBeDisabled();
+  await page.getByRole("button", { name: "Filters" }).click();
   await page.getByLabel("Retrieval mode").selectOption("semantic");
   await input.fill(" connect to database ");
   await search.click();
