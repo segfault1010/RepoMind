@@ -56,8 +56,8 @@ export default function Demo() {
         </a>
       </div>
       <p className="demo-note">
-        Read-only public code. Run the sample search or ask AI a question.
-        Cloudflare processes queries. RepoMind doesn’t save demo chats.
+        Read-only sample. Cloudflare processes queries. RepoMind doesn’t save
+        demo chats.
       </p>
       <section>
         <Browser

@@ -283,13 +283,16 @@ const scores = {
 function RepositorySearch({
   repoId,
   files,
+  browse,
   open,
 }: {
   repoId: number | string;
   files: Entry[];
+  browse: () => void;
   open: (match: Match) => void;
 }) {
   const [mode, setMode] = useState<keyof typeof scores>("semantic");
+  const [guided, guide] = useState(typeof repoId === "string");
   const [rerankMs, setRerankMs] = useState(0);
   const [language, filter] = useState("");
   const [fileId, pick] = useState("");
@@ -346,6 +349,33 @@ function RepositorySearch({
   }
   return (
     <div className="semantic">
+      {guided && (
+        <div className="guide">
+          <div>
+            <strong>
+              {repoId === "requests"
+                ? "How does Requests send an HTTP request?"
+                : repoId === "flask"
+                  ? "How does Flask route a request?"
+                  : "How does Click run a command?"}
+            </strong>
+            <p>
+              {matches?.length
+                ? "Choose a result to see the matching lines in the file."
+                : "Run the suggested search, or type your own."}
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              guide(false);
+              setMatches(undefined);
+              browse();
+            }}
+          >
+            Browse files
+          </button>
+        </div>
+      )}
       <form role="search" onSubmit={search}>
         <Search />
         <input
@@ -434,9 +464,17 @@ function RepositorySearch({
               ` · Reranking ${rerankMs.toFixed(1)} ms`}
             <button onClick={() => setMatches(undefined)}>Close results</button>
           </div>
-          {matches.length === 0 && <p>No matching chunks found.</p>}
+          {matches.length === 0 && (
+            <p>No matches. Try a different name or clear your filters.</p>
+          )}
           {matches.map((m, index) => (
-            <button key={m.chunk_id} onClick={() => open(m)}>
+            <button
+              key={m.chunk_id}
+              onClick={() => {
+                guide(false);
+                open(m);
+              }}
+            >
               <strong>
                 {index + 1}. {m.symbol_name || m.symbol_type}
               </strong>
@@ -742,6 +780,15 @@ export function Browser({
         <>
           {progress.status === "READY" && files.length > 0 && (
             <RepositorySearch
+              browse={() => {
+                collapse(false);
+                show("Files");
+                requestAnimationFrame(() =>
+                  viewer.current?.parentElement
+                    ?.querySelector<HTMLElement>("aside button")
+                    ?.focus(),
+                );
+              }}
               files={files}
               repoId={repo.id}
               open={(m) => {

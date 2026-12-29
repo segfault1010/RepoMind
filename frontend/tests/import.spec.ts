@@ -271,7 +271,9 @@ test("search recovers from errors and opens the matched file and symbol", async 
     "Search model unavailable",
   );
   await search.click();
-  await expect(page.getByText("No matching chunks found.")).toBeVisible();
+  await expect(
+    page.getByText("No matches. Try a different name or clear your filters."),
+  ).toBeVisible();
   await search.click();
   await page.getByRole("button", { name: /Cosine 0.789/ }).click();
   await expect(page.locator(".range-highlight").first()).toBeVisible();

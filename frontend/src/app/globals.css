@@ -1,13 +1,13 @@
 @import "tailwindcss";
 :root {
   color-scheme: dark;
-  --line: #27313a;
-  --accent: #6de5c0;
-  --muted: #9aaab8;
+  --line: #303138;
+  --accent: #9daeff;
+  --muted: #a4a7b4;
 }
 body {
-  background: #0a0e13;
-  color: #edf3fa;
+  background: #101115;
+  color: #f0f1f5;
   font:
     15px/1.5 system-ui,
     sans-serif;
@@ -47,7 +47,7 @@ header {
   background: var(--accent);
   padding: 6px;
   border-radius: 8px;
-  color: #0b261e;
+  color: #101327;
 }
 .logo svg {
   width: 20px;
@@ -79,8 +79,8 @@ main > section,
 .cards section,
 .empty {
   border: 1px solid var(--line);
-  background: #10161d;
-  border-radius: 14px;
+  background: #17181e;
+  border-radius: 8px;
 }
 form {
   margin: 24px 0 38px;
@@ -106,7 +106,7 @@ button {
 }
 form button {
   background: var(--accent);
-  color: #09281f;
+  color: #111528;
   border-radius: 8px;
   font-weight: 650;
   padding: 12px 18px;
@@ -143,7 +143,7 @@ label svg:last-child {
   pointer-events: none;
 }
 option {
-  background: #10161d;
+  background: #17181e;
 }
 .heading {
   padding: 14px 20px 6px;
@@ -155,7 +155,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 strong {
-  color: #edf3fa;
+  color: #f0f1f5;
 }
 .badge {
   border-radius: 20px;
@@ -360,7 +360,7 @@ progress {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 18px;
-  background: #10161d;
+  background: #17181e;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font:
@@ -389,7 +389,7 @@ progress {
 }
 .semantic form {
   margin: 0;
-  background: #0a0e13;
+  background: #101115;
   flex-direction: row;
   padding: 6px 6px 6px 12px;
 }
@@ -431,9 +431,9 @@ progress {
   text-overflow: ellipsis;
 }
 :root {
-  --panel: #10161d;
-  --ink: #edf3fa;
-  --deep: #0c1119;
+  --panel: #17181e;
+  --ink: #f0f1f5;
+  --deep: #121318;
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -478,7 +478,7 @@ header i,
   height: 7px;
   background: var(--accent);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #6de5c01a;
+  box-shadow: 0 0 0 4px #9daeff1a;
 }
 .dashboard,
 main > .empty {
@@ -1025,7 +1025,7 @@ aside,
 }
 .signin a {
   background: var(--accent);
-  color: #09281f;
+  color: #111528;
   padding: 12px 18px;
   border-radius: 8px;
   width: fit-content;
@@ -1149,7 +1149,7 @@ aside,
   gap: 6px;
 }
 .usage-title b {
-  color: #edf3fa;
+  color: #f0f1f5;
   font-size: 15px;
 }
 .usage-panel p {
@@ -1163,7 +1163,7 @@ aside,
   margin: 16px 0 10px;
 }
 .usage-item b {
-  color: #edf3fa;
+  color: #f0f1f5;
   font-size: 12px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
@@ -1176,7 +1176,7 @@ aside,
   border: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #27313a;
+  background: #303138;
 }
 .usage-item progress::-webkit-progress-bar {
   background: transparent;
@@ -1254,4 +1254,158 @@ aside,
 }
 .signin a:hover {
   filter: brightness(1.12);
+}
+.welcome {
+  max-width: 1140px;
+}
+.welcome header a,
+.guide button {
+  margin-left: auto;
+  font-size: 14px;
+  letter-spacing: normal;
+  color: var(--accent);
+  font-weight: 500;
+}
+.welcome header svg,
+header > .logo {
+  color: var(--accent);
+  background: none;
+  padding: 0;
+}
+.opening,
+#import,
+.guide,
+.welcome figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+.opening {
+  padding: clamp(52px, 11vh, 130px) 0;
+}
+.opening > div {
+  max-width: 515px;
+}
+.opening h1 {
+  font-size: clamp(40px, 5vw, 68px);
+  line-height: 1.04;
+  margin: 0 0 22px;
+  text-wrap: balance;
+}
+.opening p {
+  font-size: 18px;
+  max-width: 415px;
+  line-height: 1.6;
+}
+.welcome .caption {
+  font-size: 13px;
+}
+.welcome .primary,
+#import a {
+  width: fit-content;
+  padding: 11px 18px;
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.welcome .primary {
+  background: var(--accent);
+  color: #101327;
+  margin: 30px 0 12px;
+}
+.welcome a:hover,
+.guide button:hover {
+  text-decoration: underline;
+}
+.welcome figure {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  width: 45%;
+}
+.welcome figcaption {
+  font-size: 14px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.welcome figcaption span,
+.welcome pre b {
+  color: var(--muted);
+  font-weight: 400;
+}
+.welcome pre {
+  font:
+    clamp(12px, 1.2vw, 16px)/2 ui-monospace,
+    monospace;
+  padding: 28px 0;
+  overflow: auto;
+}
+.welcome pre span {
+  display: block;
+  padding: 0 20px;
+}
+.welcome pre span:first-child {
+  background: #242a42;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.welcome pre em {
+  font-style: normal;
+  color: #dbaff9;
+}
+.welcome pre strong {
+  color: var(--accent);
+}
+#import {
+  border-top: 1px solid var(--line);
+  padding: 30px 0;
+}
+#import a {
+  border: 1px solid #484951;
+  font-size: 14px;
+}
+#import p {
+  font-size: 14px;
+  max-width: 610px;
+  margin-top: 8px;
+}
+.guide {
+  margin: 4px 0 16px;
+  gap: 12px;
+}
+.guide p {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.guide button {
+  flex-shrink: 0;
+}
+@media (max-width: 850px) {
+  .opening,
+  #import {
+    flex-direction: column;
+    align-items: start;
+  }
+  .welcome figure {
+    width: 100%;
+  }
+  .opening {
+    padding: 42px 0;
+  }
+  .welcome pre {
+    padding: 14px 0;
+    font-size: clamp(10px, 2.6vw, 14px);
+  }
+  .welcome pre span {
+    padding: 0 9px;
+  }
+  .guide {
+    align-items: start;
+    flex-direction: column;
+  }
+  .guide button {
+    margin: 0;
+  }
 }
