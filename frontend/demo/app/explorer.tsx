@@ -26,7 +26,13 @@ type Turn = Answer & { question: string; mode: string; chunks: Chunk[] };
 export default function Explorer({ slug }: { slug: string }) {
   const base = "/public-data/" + slug + "/";
   const [info, setInfo] = useState<Info>();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(
+    slug === "requests"
+      ? "Session.request"
+      : slug === "flask"
+        ? "dispatch_request"
+        : "Command.invoke",
+  );
   const [question, setQuestion] = useState("");
   const [semantic, setSemantic] = useState(false);
   const [mode, setMode] = useState("");
@@ -224,6 +230,12 @@ export default function Explorer({ slug }: { slug: string }) {
             ))}
           </select>
         </nav>
+      )}
+      {!question && (
+        <p>
+          Run the suggested search or enter a symbol. Choose a result to see its
+          definition.
+        </p>
       )}
       <form
         onSubmit={(e) => {

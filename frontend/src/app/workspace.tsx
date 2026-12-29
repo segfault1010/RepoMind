@@ -219,7 +219,7 @@ function SourcePane({
             >
               <option value="">
                 Full file · {chunks.length}{" "}
-                {chunks.length === 1 ? "chunk" : "chunks"}
+                {chunks.length === 1 ? "section" : "sections"}
               </option>
               {chunks.map((item, index) => (
                 <option key={item.id} value={item.id}>
@@ -292,7 +292,9 @@ function RepositorySearch({
   browse: () => void;
   open: (match: Match) => void;
 }) {
-  const [mode, setMode] = useState<keyof typeof scores>("semantic");
+  // Sample prompts name real symbols and can run without the hosted AI quota.
+  const defaultMode = typeof repoId === "string" ? "keyword" : "semantic";
+  const [mode, setMode] = useState<keyof typeof scores>(defaultMode);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [guided, guide] = useState(typeof repoId === "string");
   const [rerankMs, setRerankMs] = useState(0);
@@ -314,7 +316,7 @@ function RepositorySearch({
   const activeFilters =
     Number(Boolean(language)) +
     Number(Boolean(fileId)) +
-    Number(mode !== "semantic");
+    Number(mode !== defaultMode);
   async function search(event: FormEvent) {
     event.preventDefault();
     if (!query.trim() || pending) return;
@@ -345,7 +347,15 @@ function RepositorySearch({
             ?.match(/rerank;dur=([\d.]+)/)?.[1] ?? 0,
         ),
       );
-      setMatches(await response.json());
+      const results: Match[] = await response.json();
+      // Put the exact symbol before related names such as Session.prepare_request.
+      if (typeof repoId === "string" && mode === "keyword") {
+        const name = query.trim().toLowerCase();
+        const exact = (match: Match) =>
+          Number(match.symbol_name?.toLowerCase() === name);
+        results.sort((a, b) => exact(b) - exact(a));
+      }
+      setMatches(results);
     } catch (e) {
       setError(problem(e));
     } finally {
@@ -392,6 +402,7 @@ function RepositorySearch({
           disabled={pending}
           onChange={(e) => {
             setQuery(e.target.value);
+            guide(false);
             setMatches(undefined);
             setError("");
           }}
@@ -472,7 +483,7 @@ function RepositorySearch({
             onClick={() => {
               filter("");
               pick("");
-              setMode("semantic");
+              setMode(defaultMode);
               setMatches(undefined);
               setError("");
             }}
@@ -584,7 +595,7 @@ function RepositorySummary({
       ) : (
         <>
           <div>
-            <strong>Indexed files</strong>
+            <h2>Languages</h2>
             <p>
               {Object.entries(data.languages)
                 .map(
@@ -597,13 +608,14 @@ function RepositorySummary({
             </p>
             {data.readme && (
               <>
-                <strong>README excerpt</strong>
+                <h2>From the README</h2>
                 <p>{data.readme}</p>
               </>
             )}
           </div>
           <div>
-            <strong>Most imported files</strong>
+            <h2>Most imported files</h2>
+            {data.modules.length > 0 && <p>Open a file to see its source.</p>}
             {!data.modules.length && <p>No local imports found.</p>}
             {data.modules.map((file) => (
               <button key={file.id} onClick={() => open(file.id)}>
@@ -751,25 +763,41 @@ export function Browser({
   return (
     <>
       <div className="meta">
-        <span>
-          <GitBranch />
-          {repo.default_branch}
-        </span>
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href={repo.github_url + "/tree/" + progress.commit_sha}
-        >
-          <GitCommitHorizontal />
-          {progress.commit_sha?.slice(0, 7)}
-          <ArrowUpRight />
-        </a>
-        <span>
-          {files.length} {files.length === 1 ? "file" : "files"}
-        </span>
+        {typeof repo.id === "string" ? (
+          <a
+            className="sample-files"
+            target="_blank"
+            rel="noreferrer"
+            href={repo.github_url + "/tree/" + progress.commit_sha}
+          >
+            {files.length} files · {progress.commit_sha?.slice(0, 7)}
+            <ArrowUpRight size={14} />
+          </a>
+        ) : (
+          <>
+            {" "}
+            <span>
+              <GitBranch />
+              {repo.default_branch}
+            </span>
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={repo.github_url + "/tree/" + progress.commit_sha}
+            >
+              <GitCommitHorizontal />
+              {progress.commit_sha?.slice(0, 7)}
+              <ArrowUpRight />
+            </a>
+            <span>
+              {files.length} {files.length === 1 ? "file" : "files"}
+            </span>
+          </>
+        )}{" "}
         {loaded && progress.status === "READY" && (
           <button
             className="summary-toggle"
+            aria-controls={summaryOpen ? "repo-summary" : undefined}
             aria-expanded={summaryOpen}
             onClick={() => setSummaryOpen(!summaryOpen)}
           >
@@ -781,7 +809,7 @@ export function Browser({
             <Network size={16} /> Dependency graph
           </button>
         )}
-        {progress.total_chunks > 0 && (
+        {typeof repo.id === "number" && progress.total_chunks > 0 && (
           <details className="index-info">
             <summary>Index details</summary>
             <span>
@@ -1490,6 +1518,15 @@ function Workspace({
           <Folder />
           <strong>No repositories yet</strong>Paste a GitHub URL above to start
           exploring the code.
+          {!cloud && (
+            <a
+              href="https://getrepomind.pages.dev/demo"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Try the public demo first <ArrowUpRight size={15} />
+            </a>
+          )}
         </div>
       ) : (
         !error && <div className="skeleton">Loading repositories…</div>

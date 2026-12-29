@@ -3,23 +3,32 @@ import { ArrowUpRight, GitBranch } from "lucide-react";
 export default function Page() {
   return (
     <>
-      <h1>Explore a codebase</h1>
+      <h1>Choose a sample repository</h1>
       <p>
-        Search Python source in your browser. Ask questions and follow the
-        evidence back to a pinned commit.
+        Start with a suggested search, then open a result to read the source. No
+        sign-in needed.
       </p>
       <div className="cards">
-        {repos.map((r) => (
-          <a className="card" key={r.slug} href={"/" + r.slug + "/"}>
-            <GitBranch />
-            <h2>
-              {r.repo} <ArrowUpRight />
-            </h2>
-            <span>
-              {r.count} code excerpts · {r.sha.slice(0, 7)}
-            </span>
-          </a>
-        ))}
+        {[...repos]
+          .sort(
+            (a, b) =>
+              Number(b.slug === "requests") - Number(a.slug === "requests"),
+          )
+          .map((r) => (
+            <a className="card" key={r.slug} href={"/" + r.slug + "/"}>
+              <GitBranch />
+              <h2>
+                {r.repo} <ArrowUpRight />
+              </h2>
+              <span>
+                {r.slug === "requests"
+                  ? "Send an HTTP request"
+                  : r.slug === "flask"
+                    ? "Route a web request"
+                    : "Run a command"}
+              </span>
+            </a>
+          ))}
       </div>
     </>
   );

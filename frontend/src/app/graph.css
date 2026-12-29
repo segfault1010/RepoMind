@@ -7,8 +7,8 @@
   max-height: none;
   color: #f0f1f5;
   background: #17181e;
-  border: 1px solid #34424d;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 .dep-dialog::backdrop {
   background: #04070bdd;
@@ -42,11 +42,11 @@
   flex: none;
   padding: 6px 9px;
   border-radius: 7px;
-  background: #21303b;
+  background: #292b37;
 }
 .dep-selected button {
   background: var(--accent);
-  color: #08271e;
+  color: #101327;
   font-weight: 650;
 }
 .dep-selected strong {
@@ -77,8 +77,8 @@
 }
 .dep-library label:first-child,
 .dep-tools select {
-  background: #0a1016;
-  border: 1px solid #3d505f;
+  background: var(--deep);
+  border: 1px solid #454858;
   border-radius: 7px;
   padding: 0 8px;
   color: #deeaf3;
@@ -121,7 +121,7 @@
 .dep-dialog details button:hover,
 .dep-dialog details button[aria-pressed="true"],
 .dep-dialog summary:hover {
-  background: #1b3135;
+  background: #26293a;
   color: var(--accent);
 }
 .dep-main {
@@ -154,19 +154,19 @@
 }
 .dep-canvas .react-flow {
   color-scheme: dark;
-  --xy-background-color: #0a1016;
+  --xy-background-color: var(--deep);
 }
 .dep-canvas .react-flow__node {
   width: 194px;
-  border-radius: 10px;
+  border-radius: 6px;
   text-align: left;
-  background: #16222e;
+  background: var(--panel);
   border: 1px solid currentColor;
   padding: 12px 15px;
   cursor: pointer;
 }
 .dep-canvas .react-flow__node:hover {
-  background: #223847;
+  background: #313548;
 }
 .dep-canvas .react-flow__node :is(strong, span) {
   display: block;
@@ -181,13 +181,13 @@
   text-align: left;
 }
 .dep-canvas .dep-focus {
-  background: #19334a;
+  background: #293055;
   color: #e3f2ff;
   display: block;
 }
 .dep-canvas .dep-dependent,
 .dep-inspect > div:first-child {
-  color: #bcacff;
+  color: #b7bdcc;
 }
 .dep-canvas .dep-dependency,
 .dep-inspect > div:nth-child(2) {
@@ -243,5 +243,21 @@
     grid-template-columns: 1fr;
     gap: 4px;
     max-height: none;
+  }
+}
+
+.dep-canvas .dep-focus {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px #9daeff20;
+}
+.dep-inspect > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+@media (max-width: 760px) {
+  .dep-inspect > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
   }
 }

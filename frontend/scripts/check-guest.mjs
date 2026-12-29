@@ -73,7 +73,11 @@ for (const [engine, width, executablePath] of [
       "Session.request",
     );
     await button("Search").click();
-    await page.locator(".matches > button").first().click({ timeout: 60000 });
+    const suggested = page.locator(".matches > button").first();
+    await expect(suggested.locator("span")).toHaveText("Session.request", {
+      timeout: 60000,
+    });
+    await suggested.click();
     await expect(page.locator(".range-highlight").first()).toBeVisible();
     await button("Filters").click();
     await page

@@ -11,7 +11,15 @@ in the workspace and get answers with commit-specific source links.
 
 ## Public demo
 
-Use [RepoMind](https://getrepomind.pages.dev/) for GitHub imports. The following instructions cover the local sample explorer with Flask, Requests and Click.
+Open the [live demo](https://getrepomind.pages.dev/demo) without signing in.
+Choose **Search** to look up `Session.request` in Requests. Select the first
+match to read the highlighted definition. Choose **Browse files** to skip
+the prompt. The live demo starts with keyword search so the example
+works without an AI call. Cloudflare handles demo queries.
+
+## Static sample explorer
+
+The following instructions cover the separate static build with Flask, Requests and Click.
 
 Search for a symbol or enter a question and choose **Search**. Select a
 result to jump to the source. **Ask AI** sends your question and up to six
@@ -86,10 +94,16 @@ A repository may now exceed the file or size limit as more extensions qualify.
 
 Open **Repositories**, paste `https://github.com/pypa/sampleproject`
 and choose **Import repository**. The app shows progress while the worker
-fetches, parses and indexes files. The dashboard cards show file counts by
+fetches, parses and indexes files. Each saved repository row shows file counts by
 language. Choose **Open workspace** to return to a saved repository.
 Select a file to view its source or follow the commit link
 to see the original snapshot. Removal deletes only the local copy.
+
+Choose **Filters** to narrow a search by language or file, change retrieval
+mode or inspect result scores. **Reset** clears the filters and keeps the
+search text. On desktop, **Ask AI** opens beside the code. Close the panel
+to reclaim that space. Drafts and replies in progress stay available while
+the same workspace remains open.
 
 The read-only Monaco editor loads from the local Next.js server.
 Choose **Plain text** for an accessible alternative. On narrow screens
@@ -255,7 +269,7 @@ neighboring files at positions two and four before removing overlapping
 spans. With a single-file filter or no neighbors, the hybrid order stands.
 Static imports can lead to unrelated code. See the [paired comparison](../evaluation/graph.md).
 
-Search and chat default to semantic retrieval over AST chunks. On the
+In imported repositories, search and chat default to semantic retrieval over AST chunks. On the
 [Phase 8 benchmark](../evaluation/README.md), it found evidence for 13 of 17
 answerable held-out questions in the first five results with an 11.9 ms
 retrieval p95. Reranking exceeded the development latency limit.

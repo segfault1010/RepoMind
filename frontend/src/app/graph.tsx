@@ -73,8 +73,8 @@ function diagram(center: FileNode, incoming: FileNode[], outgoing: FileNode[]) {
       });
     });
   }
-  side(incoming, -1, "#ac9bff");
-  side(outgoing, 1, "#6de5c0");
+  side(incoming, -1, "#b7bdcc");
+  side(outgoing, 1, "#9daeff");
   return { nodes, edges };
 }
 
@@ -202,10 +202,12 @@ function GraphView({
             }}
           >
             <option value="Both">Both directions</option>
-            <option>Dependencies</option>
-            <option>Dependents</option>
+            <option value="Dependencies">Files this file imports</option>
+            <option value="Dependents">Files importing this file</option>
           </select>
-          <span>Arrows point to imported files</span>
+          <span>
+            Arrows point to imported files. Select a file to follow its imports.
+          </span>
           {pages > 1 && (
             <div>
               <button disabled={!page} onClick={() => setPage(page - 1)}>
@@ -233,7 +235,7 @@ function GraphView({
             elementsSelectable={false}
             onNodeClick={(_, node) => choose(Number(node.data.fileId))}
           >
-            <Background color="#344650" gap={19} />
+            <Background color="#40414b" gap={19} />
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>

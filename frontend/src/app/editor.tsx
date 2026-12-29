@@ -101,7 +101,7 @@ export default function SourceEditor({
           inherit: true,
           rules: [],
           colors: {
-            "editor.background": "#0c1119",
+            "editor.background": "#121318",
             "editorLineNumber.foreground": "#79869a",
           },
         })

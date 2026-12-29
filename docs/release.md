@@ -85,3 +85,23 @@ for model quality. Held-out Hit@5 was 76.5% against an 80% goal. Development
 citation precision was 68.4% against 90%. Only 12 of 50 answerable questions
 produced accepted cited answers with local Qwen. These scores do not
 measure the replacement hosted model.
+
+## Frontend redesign verification
+
+The five UI milestones cover the guided demo, saved repositories, code
+search, chat and repository insights. See the [workspace guide](guide.md)
+for the revised navigation. No database migration is needed.
+
+The release checks use local production builds. The guest preview runs the
+repository's sample search code with pinned files, a simulated session and
+stubbed hosted AI. The first suggested keyword search opens `Session.request`
+in `src/requests/sessions.py` without calling a model. Browser checks cover
+Chromium at 375 pixels, WebKit at 768 and Firefox at 1366. The local suite
+covers desktop and phone layouts in Chromium. Database integration also
+passed with the optional live local Qwen test enabled.
+
+Live GitHub authorization, a new private repository import, hosted AI
+responses and optional browser model downloads were not verified in this
+redesign. No first-time user study, physical device test or full accessibility
+audit was performed. Browser assertions verify that the actions work, but
+cannot establish how easily a new user discovers them.

@@ -69,7 +69,17 @@ try {
       });
       await page.goto(origin + "/" + slug + "/");
       await expect(page.getByLabel("Browse files")).toBeVisible();
-      await page.getByLabel("Search code").fill(query);
+      const suggested = page.getByLabel("Search code");
+      await expect(suggested).toHaveValue(
+        slug === "requests"
+          ? "Session.request"
+          : slug === "click"
+            ? "Command.invoke"
+            : "dispatch_request",
+      );
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await expect(page.locator(".result").first()).toBeVisible();
+      await suggested.fill(query);
       await page.getByRole("button", { name: "Search", exact: true }).click();
       await expect(page.locator(".result strong").first()).toContainText(query);
       await page.locator(".result").first().click();
