@@ -285,3 +285,21 @@ for provider outages, interrupted streams and stale snapshots was tested
 with simulated responses. The live session used one account. Physical
 devices, other users' installations, real quota exhaustion and waiting
 for scheduled deletion were outside this run.
+
+## Vercel frontend
+
+[RepoMind on Vercel](https://getrepomind.vercel.app/) builds from the
+`frontend` directory. Its `vercel.json` selects the static cloud export
+and sets `NEXT_PUBLIC_GUEST_SITE=1` for this build only. The landing page
+renders without a session request. Guest search and chat use the sample
+routes on Cloudflare via Vercel rewrites. GitHub sign-in and authenticated
+workspaces stay on the registered Cloudflare origin. No GitHub App credentials
+or database bindings belong in the Vercel project.
+
+Deploy Cloudflare before Vercel when changing sample data or API handling.
+The Worker accepts the exact production Vercel origin only for guest POSTs
+on the three pinned repositories. Preview domains cannot submit queries.
+Run the guest browser script above against both production domains and
+check the first search opens the already loaded source without a second
+file download. The script does not grant GitHub permissions or verify
+a private import.

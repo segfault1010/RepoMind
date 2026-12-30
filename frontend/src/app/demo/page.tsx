@@ -29,7 +29,15 @@ export default function Demo() {
           <Layers3 />
         </span>
         RepoMind{" "}
-        <Link className="demo-home" href="/" prefetch={false}>
+        <Link
+          className="demo-home"
+          href={
+            process.env.NEXT_PUBLIC_GUEST_SITE === "1"
+              ? "https://getrepomind.pages.dev/"
+              : "/"
+          }
+          prefetch={false}
+        >
           Sign in to import
         </Link>
       </header>

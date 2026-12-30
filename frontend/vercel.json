@@ -1,0 +1,31 @@
+{
+  "framework": null,
+  "buildCommand": "NEXT_PUBLIC_APP_MODE=cloud NEXT_PUBLIC_GUEST_SITE=1 npm run build",
+  "installCommand": "SHARP_IGNORE_GLOBAL_LIBVIPS=1 ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci",
+  "outputDirectory": "out",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/examples/:path*",
+      "destination": "https://getrepomind.pages.dev/examples/:path*"
+    },
+    {
+      "source": "/api/demo/:repo(requests|flask|click)/search",
+      "destination": "https://getrepomind.pages.dev/api/demo/:repo/search"
+    },
+    {
+      "source": "/api/demo/:repo(requests|flask|click)/chat/stream",
+      "destination": "https://getrepomind.pages.dev/api/demo/:repo/chat/stream"
+    }
+  ]
+}

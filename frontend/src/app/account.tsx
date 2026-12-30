@@ -46,6 +46,75 @@ type Pull = {
   }[];
 };
 
+export function Welcome({
+  loginUrl = "/api/v1/auth/login",
+}: {
+  loginUrl?: string;
+}) {
+  return (
+    <main className="welcome">
+      <header>
+        <Layers3 />
+        RepoMind<a href="#import">Import a repository ↓</a>
+      </header>
+      <div className="opening">
+        <div>
+          <h1>Find your way through a codebase.</h1>
+          <p>
+            Search a real Python project, follow imports and check AI answers
+            against the source.
+          </p>
+          <a className="primary" href="/demo">
+            Try Live Demo <ArrowUpRight size={17} />
+          </a>
+          <p className="caption">
+            Requests, Flask and Click · No sign-in needed
+          </p>
+        </div>
+        <figure aria-label="Example from the Requests library">
+          <figcaption>
+            psf / requests <span>sessions.py</span>
+          </figcaption>
+          <pre>
+            <span>
+              <b>557</b> <em>def</em> <strong>request</strong>(
+            </span>
+            <span>
+              <b>558</b> self,
+            </span>
+            <span>
+              <b>559</b> method: <em>str</em>,
+            </span>
+            <span>
+              <b>560</b> url: _t.UriType,
+            </span>
+            <span>
+              <b>561</b> params: _t.ParamsType = <em>None</em>,
+            </span>
+            <span>
+              <b>562</b> data: _t.DataType = <em>None</em>,
+            </span>
+          </pre>
+        </figure>
+      </div>
+      <div id="import">
+        <div>
+          <h2>Explore your own repositories</h2>
+          <p>
+            Choose what to share on GitHub. Cloudflare stores imported source
+            and chats until you delete them or set an expiry. Workers AI
+            processes code, searches and questions. Only import code you have
+            permission to share.
+          </p>
+        </div>
+        <a href={loginUrl}>
+          Continue with GitHub <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </main>
+  );
+}
+
 export function SessionGate({
   children,
 }: {
@@ -128,68 +197,7 @@ export function SessionGate({
     !session.login &&
     process.env.NEXT_PUBLIC_APP_MODE === "cloud"
   )
-    return (
-      <main className="welcome">
-        <header>
-          <Layers3 />
-          RepoMind<a href="#import">Import a repository ↓</a>
-        </header>
-        <div className="opening">
-          <div>
-            <h1>Find your way through a codebase.</h1>
-            <p>
-              Search a real Python project, follow imports and check AI answers
-              against the source.
-            </p>
-            <a className="primary" href="/demo">
-              Try Live Demo <ArrowUpRight size={17} />
-            </a>
-            <p className="caption">
-              Requests, Flask and Click · No sign-in needed
-            </p>
-          </div>
-          <figure aria-label="Example from the Requests library">
-            <figcaption>
-              psf / requests <span>sessions.py</span>
-            </figcaption>
-            <pre>
-              <span>
-                <b>557</b> <em>def</em> <strong>request</strong>(
-              </span>
-              <span>
-                <b>558</b> self,
-              </span>
-              <span>
-                <b>559</b> method: <em>str</em>,
-              </span>
-              <span>
-                <b>560</b> url: _t.UriType,
-              </span>
-              <span>
-                <b>561</b> params: _t.ParamsType = <em>None</em>,
-              </span>
-              <span>
-                <b>562</b> data: _t.DataType = <em>None</em>,
-              </span>
-            </pre>
-          </figure>
-        </div>
-        <div id="import">
-          <div>
-            <h2>Explore your own repositories</h2>
-            <p>
-              Choose what to share on GitHub. Cloudflare stores imported source
-              and chats until you delete them or set an expiry. Workers AI
-              processes code, searches and questions. Only import code you have
-              permission to share.
-            </p>
-          </div>
-          <a href="/api/v1/auth/login">
-            Continue with GitHub <ArrowUpRight size={16} />
-          </a>
-        </div>
-      </main>
-    );
+    return <Welcome />;
   if (session.enabled && !session.login)
     return (
       <main className="signin">

@@ -1041,6 +1041,25 @@ test("guest requests use only pinned public assets, with no account or database"
     "v1/repos/1/search",
   ])
     assert.equal((await post(path, { query: "x" })).status, 401);
+  const vercel = "https://getrepomind.vercel.app";
+  const sample = { mode: "keyword", query: "compute" };
+  assert.equal((await post(search, sample, vercel)).status, 403);
+  env.ORIGIN = "https://getrepomind.pages.dev";
+  const deployed = (path, from = vercel) =>
+    worker.fetch(
+      new Request(env.ORIGIN + "/api/" + path, {
+        method: "POST",
+        headers: { Origin: from, "Content-Type": "application/json" },
+        body: JSON.stringify(sample),
+      }),
+      env,
+    );
+  assert.equal((await deployed(search)).status, 200);
+  assert.equal((await deployed(search, vercel + ".example.org")).status, 403);
+  assert.equal((await deployed("v1/repos/1/search")).status, 403);
+  assert.equal((await deployed("demo/requests/sync")).status, 403);
   env.LIMIT.limit = async () => ({ success: false });
+  assert.equal((await deployed(search)).status, 429);
+  env.ORIGIN = origin;
   assert.equal((await post(search, { query: "x" })).status, 429);
 });

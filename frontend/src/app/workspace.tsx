@@ -696,8 +696,10 @@ export function Browser({
       active = false;
     };
   }, [repo.id, attempt]);
+  const sampleSource = typeof repo.id === "string" ? source?.id : undefined;
   useEffect(() => {
-    if (!selected) return;
+    // Pinned sample files are immutable for this Browser instance.
+    if (!selected || sampleSource === selected.id) return;
     let active = true;
     api<Source>(
       selected.archive
@@ -718,7 +720,7 @@ export function Browser({
     return () => {
       active = false;
     };
-  }, [repo.id, selected]);
+  }, [repo.id, selected, sampleSource]);
   if (error)
     return (
       <div role="alert">

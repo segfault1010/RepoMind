@@ -472,9 +472,19 @@ export async function route(req, env) {
   );
   if (url.pathname === "/api/v1/github/webhook" && req.method === "POST")
     return webhook(req, env);
+  const demo =
+    /^\/api\/demo\/(requests|flask|click)\/(search|chat\/stream)$/.exec(
+      url.pathname,
+    );
+  // Only the public, stateless demo accepts the production Vercel origin.
+  const vercelDemo =
+    demo &&
+    req.method === "POST" &&
+    env.ORIGIN === "https://getrepomind.pages.dev" &&
+    req.headers.get("Origin") === "https://getrepomind.vercel.app";
   if (req.method !== "GET")
     check(
-      req.headers.get("Origin") === env.ORIGIN,
+      req.headers.get("Origin") === env.ORIGIN || vercelDemo,
       403,
       "Invalid workspace origin.",
     );
@@ -483,10 +493,6 @@ export async function route(req, env) {
       (await env.LIMIT.limit({ key: ip })).success,
       429,
       "Rate limit reached. Retry in a minute.",
-    );
-  const demo =
-    /^\/api\/demo\/(requests|flask|click)\/(search|chat\/stream)$/.exec(
-      url.pathname,
     );
   if (demo && req.method === "POST") {
     check(

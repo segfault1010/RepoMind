@@ -72,6 +72,12 @@ for (const [engine, width, executablePath] of [
     await expect(page.getByLabel("Search repository")).toHaveValue(
       "Session.request",
     );
+    const extraFiles = [];
+    const watch = (request) => {
+      if (new URL(request.url()).pathname.includes("/requests/files/"))
+        extraFiles.push(request.url());
+    };
+    page.on("request", watch);
     await button("Search").click();
     const suggested = page.locator(".matches > button").first();
     await expect(suggested.locator("span")).toHaveText("Session.request", {
@@ -79,6 +85,12 @@ for (const [engine, width, executablePath] of [
     });
     await suggested.click();
     await expect(page.locator(".range-highlight").first()).toBeVisible();
+    page.off("request", watch);
+    assert.deepEqual(
+      extraFiles,
+      [],
+      "Opening the suggested symbol should reuse sessions.py",
+    );
     await button("Filters").click();
     await page
       .getByLabel("Retrieval mode")
