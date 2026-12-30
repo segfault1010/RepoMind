@@ -323,6 +323,11 @@ import list.
 
 During live verification, GitHub sign-in and an existing public snapshot sync
 succeeded. A new private fixture was denied before installation access was
-granted. A successful first-time private import in production remains pending
-GitHub verification. The automated cloud suite covers both denied access and
-successful private indexing with a simulated GitHub service.
+granted. After selecting that fixture in the GitHub App, the first production
+import indexed five files. A subsequent sync reused all seven vectors.
+The browser showed the expected two-file cycle, isolated README, TypeScript
+import and reverse impact. Graph navigation and a chat citation opened the
+expected source. A graph-assisted follow-up identified the caller. The
+greeting and conversation history survived a reload. When asked about a
+nonexistent database table, the model reported insufficient evidence but
+still linked all six retrieved excerpts. This check used synthetic data.
