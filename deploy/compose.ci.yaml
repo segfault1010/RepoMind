@@ -1,0 +1,6 @@
+# The disposable HTTPS check needs only one ephemeral loopback port.
+services:
+  gateway:
+    ports: !override
+      - target: 443
+        host_ip: 127.0.0.1

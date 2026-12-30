@@ -8,7 +8,7 @@ GITHUB_APP_CLIENT_SECRET=$(openssl rand -hex 32)
 GITHUB_WEBHOOK_SECRET=$(openssl rand -hex 32)
 SESSION_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
 export POSTGRES_PASSWORD GITHUB_APP_CLIENT_SECRET GITHUB_WEBHOOK_SECRET SESSION_ENCRYPTION_KEY
-stack=(docker compose -p "repomind-test-$$" -f compose.yaml)
+stack=(docker compose -p "repomind-test-$$" -f compose.yaml -f compose.ci.yaml)
 if GITHUB_APP_CLIENT_SECRET='' "${stack[@]}" config --quiet 2>/dev/null; then
   echo "Missing GitHub credentials should stop deployment" >&2
   exit 1
@@ -23,7 +23,10 @@ trap '"${stack[@]}" down -v' EXIT
 # Caddy issues a local certificate for localhost. Trust only this test CA.
 tmp=$(mktemp -d)
 "${stack[@]}" cp gateway:/data/caddy/pki/authorities/local/root.crt "$tmp/root.crt"
-request=(curl --cacert "$tmp/root.crt" -sS --retry 5 --retry-connrefused)
+# Route the connection to Docker's port while keeping TLS, Host and OAuth on localhost.
+gateway=$("${stack[@]}" port gateway 443)
+[[ "$gateway" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+request=(curl --connect-to "localhost:443:$gateway" --cacert "$tmp/root.crt" -sS --retry 5 --retry-connrefused)
 "${request[@]}" -f https://localhost/ -o "$tmp/index"
 grep -q RepoMind "$tmp/index"
 "${request[@]}" -f https://localhost/api/v1/auth/session | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["enabled"] and s["login"] is None'

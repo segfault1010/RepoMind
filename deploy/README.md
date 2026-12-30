@@ -60,7 +60,10 @@ in the environment alone does not rotate an initialized PostgreSQL role.
 Run `bash deploy/check.sh --config-only` to validate Compose locally.
 The ARM workflow builds the containers, checks a disposable HTTPS workspace
 and tests anonymous denial, OAuth redirect, worker registration and encoding.
-It uses synthetic credentials. It does not provision a VM or use a live
+The test adds `compose.ci.yaml` to publish HTTPS on an ephemeral loopback
+port. Curl connects to that port while verifying the certificate and OAuth
+redirect for `https://localhost`. Production continues to use ports 80 and 443.
+The workflow uses synthetic credentials. It does not provision a VM or use a live
 GitHub session. On the deployed origin complete **Continue with GitHub**,
 choose **Manage GitHub access**, install for a test repository, import its URL,
 search a known symbol, ask a question and open a citation. Confirm another
