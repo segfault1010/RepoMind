@@ -1,3 +1,10 @@
+import {
+  fields,
+  expandEvidence,
+  evidencePrompt,
+  groundedClaim,
+  supportedBy,
+} from "./evidence.mjs";
 import { ai, limitFor, limitDetail } from "./limits.mjs";
 import { rows, sql, check } from "./auth.mjs";
 import { embedding } from "./indexing.mjs";
@@ -123,8 +130,6 @@ export const nodes = (env, r) =>
     r.active,
     "",
   );
-const fields =
-  "SELECT c.id chunk_id,file_id,path,symbol_name,symbol_type,start_line,end_line,c.content FROM chunks c JOIN files f ON f.id=c.file_id WHERE f.run=?";
 export async function search(
   env,
   r,
@@ -332,6 +337,8 @@ export async function chat(env, r, body) {
       ...intro,
       ...matches.filter((m) => !intro.some((i) => i.chunk_id === m.chunk_id)),
     ];
+  } else {
+    matches = await expandEvidence(env, r, query, matches);
   }
   const { commit_sha } = await sql(
     env,
@@ -408,6 +415,15 @@ function citedText(raw, sources) {
   return references(expanded, sources);
 }
 
+async function generate(env, messages) {
+  return ai(env, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+    messages,
+    stream: true,
+    temperature: 0,
+    max_tokens: 512,
+  });
+}
+
 export function streamAnswer(
   env,
   r,
@@ -417,7 +433,7 @@ export function streamAnswer(
   cid = 0,
   previousQuestion,
 ) {
-  const sources = matches.slice(0, 6).map((m, i) => ({
+  const sources = matches.slice(0, cid ? 12 : 6).map((m, i) => ({
     ...m,
     id: m.chunk_id,
     number: i + 1,
@@ -436,7 +452,19 @@ export function streamAnswer(
         try {
           send("sources", { conversation_id: cid });
           let answer = "";
+          let incomplete = false;
+          const complex =
+            question.length >= 80 ||
+            /\b(?:compare|versus|trace|contrast|calculate)\b/i.test(question);
           function publish(sentence) {
+            if (!sentence.trim()) return;
+            if (complex) {
+              sentence = groundedClaim(sentence.trim(), sources);
+              if (!sentence) {
+                incomplete = true;
+                return;
+              }
+            }
             if (unsupported(sentence)) return;
             const { text, refs } = citedText(sentence.trim(), sources);
             if (
@@ -444,6 +472,25 @@ export function streamAnswer(
               !/[\p{L}\p{N}]/u.test(text.replace(/\[\d+\]/g, ""))
             )
               return;
+            if (
+              !supportedBy(
+                text,
+                refs.map(({ number }) => sources[number - 1]),
+              )
+            ) {
+              incomplete = true;
+              return;
+            }
+            for (const [, quote] of text.matchAll(/["“]([^"”\n]{4,})["”]/g)) {
+              if (
+                !refs.some(({ number }) =>
+                  sources[number - 1].text?.includes(quote),
+                )
+              ) {
+                incomplete = true;
+                return;
+              }
+            }
             const delta = (answer ? " " : "") + text;
             answer += delta;
             send("delta", { text: delta });
@@ -456,20 +503,14 @@ export function streamAnswer(
             );
             messages[0].content +=
               " Answer only the current question. For a single fact, give one direct sentence and stop. Do not repeat the answer or infer a class from a file path. Use previousQuestion only to resolve references, never as evidence. If no part is supported, reply exactly INSUFFICIENT without citations. Never guess. For a partially supported question, answer the supported part with citations and state separately which part is unknown without citations. Put citations before final punctuation.";
-            const stream = await ai(
-              env,
-              "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-              {
-                messages,
-                stream: true,
-                temperature: 0.1,
-                max_tokens: 512,
-              },
-            );
-            // A source marker or a refusal can span several model events.
+            if (complex) messages[0].content = evidencePrompt;
+            const stream = await generate(env, messages);
+            // Hold a whole claim, including any split citation markers.
             let pending = "";
             for await (const delta of events(stream)) {
-              const sentences = (pending + delta).split(sentenceBoundary);
+              const sentences = (pending + delta).split(
+                complex ? /\r?\n/ : sentenceBoundary,
+              );
               pending = sentences.pop();
               for (const sentence of sentences) publish(sentence);
             }
@@ -480,6 +521,12 @@ export function streamAnswer(
               ? "Hi! What would you like to know about this repository?"
               : insufficient;
             send("delta", { text: answer });
+          }
+          if (incomplete && answer !== insufficient) {
+            const text =
+              " The available excerpts do not establish the rest of the answer.";
+            answer += text;
+            send("delta", { text });
           }
           const { refs } = references(answer, sources);
           const citations = refs.map(({ number, id }) => {

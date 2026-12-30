@@ -1242,3 +1242,112 @@ test("partial answers keep the numeric result and drop citations for missing con
     [1],
   );
 });
+
+test("chat follows same-file helpers and constants, keeping unrelated snapshots out", async () => {
+  const { env, db } = fixture();
+  const { expandEvidence } = await import("./evidence.mjs");
+  db.exec(`INSERT INTO repos(uid,github_id,owner,name,default_branch,private) VALUES(1,7,'test','example','main',1);
+    INSERT INTO runs(repo,status) VALUES(1,'READY'),(1,'READY');
+    INSERT INTO files(run,path,language,oid) VALUES(1,'core.ts','typescript','a'),(2,'core.ts','typescript','b'),(1,'screen.tsx','tsx','c');`);
+  const add = db.prepare(
+    "INSERT INTO chunks(file_id,start_line,end_line,start_char,char_count,symbol_name,symbol_type,content) VALUES(?,1,2,?,10,?,?,?)",
+  );
+  add.run(1, 0, "UNIT", "const", "const UNIT=2; const MIN_SIZE=10;");
+  add.run(
+    1,
+    10,
+    "checkSize",
+    "function",
+    "function checkSize(n){ return allowedSize(n) }",
+  );
+  add.run(
+    1,
+    20,
+    "allowedSize",
+    "function",
+    "function allowedSize(n){ return n >= MIN_SIZE }",
+  );
+  add.run(
+    2,
+    0,
+    "allowedSize",
+    "function",
+    "function allowedSize(n){ return false }",
+  );
+  add.run(
+    3,
+    0,
+    null,
+    "source",
+    "<button disabled={!canResize}>Resize</button>",
+  );
+  const start = {
+    chunk_id: 10,
+    file_id: 1,
+    path: "core.ts",
+    content: "function resize(n){checkSize(n)}",
+    symbol_name: "resize",
+  };
+  const result = await expandEvidence(
+    env,
+    { active: 1 },
+    "How does resize work and what does the user see?",
+    [start],
+  );
+  assert.deepEqual(
+    result.map((x) => x.chunk_id).sort((a, b) => a - b),
+    [1, 2, 3, 5, 10],
+  );
+});
+
+test("complex chat maps quotes to real chunks and drops unsupported recovery claims", async () => {
+  let calls = 0;
+  const env = {
+    AI: {
+      async run() {
+        calls++;
+        const response =
+          'It writes once. ::: writeOnce()\nIt rolls back on failure. ::: writeOnce()\nA forged quote. ::: invented recovery\nThe user sees "Please try again" ::: render(error)\nThe tables store everything. ::: writeOnce()\nThe user sees an alert. ::: writeOnce()\nUNKNOWN';
+        return new Response(
+          "data: " + JSON.stringify({ response }) + "\n\ndata: [DONE]\n\n",
+        ).body;
+      },
+    },
+  };
+  const matches = ["writeOnce()", "render(error)"].map((content, i) => ({
+    content,
+    chunk_id: i + 1,
+    path: "app.js",
+  }));
+  const stream = await streamAnswer(
+    env,
+    { owner: "test", name: "example" },
+    matches,
+    "Trace how the app writes the record and what recovery message is displayed?",
+    "a",
+  ).text();
+  assert.equal(calls, 1);
+  assert.match(stream, /It writes once \[1\]/);
+  assert.doesNotMatch(
+    stream,
+    /tables store|sees an alert|rolls back|forged quote|invented recovery|Please try again|UNKNOWN|\[2\]/,
+  );
+});
+
+test("literal arguments are not evidence of a stored value", async () => {
+  const { supportedBy } = await import("./evidence.mjs");
+  const caller = {
+    text: "if (active) state.rev = Math.max(state.rev ?? 0, remaining); else update(state, 0)",
+    path: "caller.js",
+  };
+  const helper = {
+    text: "state.remaining = active ? seconds : null",
+    path: "helper.js",
+  };
+  assert.equal(supportedBy("The timer is set to 0", [caller]), false);
+  assert.equal(supportedBy("The timer is set to null", [caller]), false);
+  assert.equal(supportedBy("The timer is set to null", [helper]), true);
+  assert.equal(supportedBy("It passes 0 to update", [caller]), true);
+  assert.equal(supportedBy("The data is stored in tables", [caller]), false);
+  assert.equal(supportedBy("The player sees a message", [caller]), false);
+});

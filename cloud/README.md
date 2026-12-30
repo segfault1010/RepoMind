@@ -344,3 +344,14 @@ such as `Where is it called?` immediately after the function question.
 These checks use English phrasing and source numbers. They cannot establish
 that every cited statement follows from the source. Check the linked lines
 before relying on a claim.
+
+For multi-part questions (80 or more characters, or explicit comparison,
+trace or calculation cues), the Worker requests a short verbatim excerpt
+for every claim. It maps each excerpt to a unique source chunk before
+displaying the claim. A missing or ambiguous match can leave a partial
+answer. This uses one generation call. Signed-in chat can include up to
+12 chunks, including same-file helper definitions up to two calls away,
+file-level constants and relevant JSX or TSX controls. These are heuristic
+lookups. Dynamic dispatch and unindexed formats such as SQL can leave gaps.
+A citation shows where an excerpt came from. It cannot verify every inference,
+so check the definition, branch conditions and constants together.
