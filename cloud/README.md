@@ -328,6 +328,19 @@ import indexed five files. A subsequent sync reused all seven vectors.
 The browser showed the expected two-file cycle, isolated README, TypeScript
 import and reverse impact. Graph navigation and a chat citation opened the
 expected source. A graph-assisted follow-up identified the caller. The
-greeting and conversation history survived a reload. When asked about a
-nonexistent database table, the model reported insufficient evidence but
-still linked all six retrieved excerpts. This check used synthetic data.
+greeting and conversation history survived a reload. This check used
+synthetic data.
+
+The cloud chat now checks each sentence before displaying it. If no cited
+claim survives, it returns an insufficient-evidence message without links.
+Reopening older chats filters recognized abstentions without rewriting stored
+messages. The invoice-table question that previously showed six unrelated
+links returned none on retest, including after reopening the original chat.
+
+Test topic changes by asking for a real function's return value, then asking
+which file implements a nonexistent OAuth callback and where it redirects.
+The model should decline the second question. Also check a genuine follow-up
+such as `Where is it called?` immediately after the function question.
+These checks use English phrasing and source numbers. They cannot establish
+that every cited statement follows from the source. Check the linked lines
+before relying on a claim.

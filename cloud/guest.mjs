@@ -95,5 +95,13 @@ export async function guest(env, slug, action, body) {
     .map(({ id, score }) => ({ ...rows[id], score }));
   if (!chat) return json(matches);
   const [owner, name] = repo.split("/");
-  return streamAnswer(env, { owner, name }, matches, query, sha);
+  return streamAnswer(
+    env,
+    { owner, name },
+    matches,
+    body.question,
+    sha,
+    0,
+    query === body.question ? undefined : body.previous,
+  );
 }

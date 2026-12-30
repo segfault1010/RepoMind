@@ -6,7 +6,7 @@ import { randomBytes, createHmac } from "node:crypto";
 import { access } from "./auth.mjs";
 import worker from "./worker.mjs";
 import { backgroundAccess } from "./installation.mjs";
-import { graph } from "./search.mjs";
+import { graph, streamAnswer } from "./search.mjs";
 import {
   processJob,
   scheduled,
@@ -1124,6 +1124,16 @@ test("greetings skip retrieval and independent questions ignore stale topics", a
     "What does this project do?",
   );
   assert.match(chatQuery("Where is it called?", "Explain Session"), /Session/);
+  for (const question of [
+    "Which file implements the OAuth callback and what URL does it redirect to?",
+    "Which files import each other, and what do they import?",
+    "What does launchCode return and who approved that value?",
+    "What does thatMissingSymbol do?",
+  ])
+    assert.equal(
+      chatQuery(question, "What do alpha(0) and beta(0) return?"),
+      question,
+    );
 });
 
 test("overview starts with README and grouped references link each valid source", async (t) => {
@@ -1151,4 +1161,84 @@ test("overview starts with README and grouped references link each valid source"
   assert.equal(done.citations[0].file_path, "README.md");
   assert.notEqual(done.citations[1].file_path, "README.md");
   assert.doesNotMatch(stream, /99/);
+});
+
+test("abstentions never stream or save references, including legacy history", async (t) => {
+  const { env, api, call, login, drain, db } = fixture();
+  t.mock.method(globalThis, "fetch", api);
+  const cookie = await login("alice");
+  await call("/repos", cookie, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await drain();
+  const original = env.AI.run;
+  const legacy =
+    "The provided excerpts do not mention PostgreSQL or customer invoices [1][2][3]. Therefore, the evidence is insufficient to determine which table stores invoices.";
+  for (const reply of [
+    legacy,
+    "INSUFFICIENT",
+    "There is no evidence of an invoice table [1, 2].",
+    "I can't determine that from the provided code [2].",
+    "The table is invoices.",
+  ]) {
+    env.AI.run = async (model, body) =>
+      model.includes("bge")
+        ? original(model, body)
+        : new Response(
+            [...reply]
+              .map(
+                (response) => "data: " + JSON.stringify({ response }) + "\n\n",
+              )
+              .join("") + "data: [DONE]\n\n",
+          ).body;
+    const stream = await (
+      await call("/repos/1/chat/stream", cookie, "POST", {
+        question: "Which table stores invoices?",
+      })
+    ).text();
+    const done = JSON.parse(stream.split("event: done\ndata: ")[1]);
+    assert.deepEqual(done.citations, []);
+    assert.match(done.answer, /insufficient/i);
+    assert.doesNotMatch(stream, /\[\d|INSUFFICIENT|table is invoices/);
+  }
+  const history = async () =>
+    (await (await call("/conversations/1", cookie)).json()).messages;
+  assert.deepEqual((await history())[1].citations, []);
+  db.prepare("UPDATE messages SET content=?,citations=? WHERE id=2").run(
+    legacy,
+    JSON.stringify([{ source_id: 1 }]),
+  );
+  const messages = await history();
+  assert.equal(messages[0].content, "Which table stores invoices?");
+  assert.deepEqual(messages[1].citations, []);
+  assert.doesNotMatch(messages[1].content, /\[1\]/);
+});
+
+test("partial answers keep the numeric result and drop citations for missing context", async () => {
+  const reply =
+    "42 [1]. The method is defined in the config.ts class [2]. The excerpts do not specify a database [2].";
+  const env = {
+    AI: {
+      run: async () =>
+        new Response(
+          "data: " +
+            JSON.stringify({ response: reply }) +
+            "\n\ndata: [DONE]\n\n",
+        ).body,
+    },
+  };
+  const stream = await streamAnswer(
+    env,
+    { owner: "test", name: "example" },
+    [1, 2].map((chunk_id) => ({ chunk_id, path: chunk_id + ".ts" })),
+    "What number and database?",
+    "a".repeat(40),
+  ).text();
+  assert.doesNotMatch(stream, /\[2\]|database|config.ts class/);
+  const done = JSON.parse(stream.split("event: done\ndata: ")[1]);
+  assert.equal(done.answer, "42 [1].");
+  assert.deepEqual(
+    done.citations.map((c) => c.source_id),
+    [1],
+  );
 });

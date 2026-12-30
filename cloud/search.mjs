@@ -268,8 +268,10 @@ const greeting = /^(?:hi|hello|hey)(?:\s+there)?[\s!.,?👋️]*$/iu;
 export const isGreeting = (text) => greeting.test(text.trim());
 
 export function chatQuery(question, previous) {
+  // A pronoun in a later clause can refer to a subject in this question.
+  // Only infer a follow-up from the opening words of the first clause.
   const followUp =
-    /\b(it|its|they|them|their|that|those|these|the same)\b|^(and|also|what about|how about|where else|explain further)\b|^why\W*$/i;
+    /^(?:(?:\w+\s+){0,4}(?:it|its|they|them|their|that|those|these|the same)\b|(?:and|also|what about|how about|where else|explain further)\b|why\W*$)/i;
   return previous && !isGreeting(previous) && followUp.test(question.trim())
     ? previous.slice(0, 400) + "\nFollow-up: " + question
     : question;
@@ -346,11 +348,56 @@ export async function chat(env, r, body) {
         question.slice(0, 96),
       ).first()
     ).id;
-  return streamAnswer(env, r, matches, query, commit_sha, cid, question);
+  return streamAnswer(
+    env,
+    r,
+    matches,
+    question,
+    commit_sha,
+    cid,
+    query === question ? undefined : prev?.content,
+  );
 }
 
-// Expand grouped markers before checking each source number, including when
-// a group spans multiple stream events.
+const insufficient =
+  "There is insufficient cited repository evidence to answer this question.";
+
+// Require evidence for claims, not for statements about missing context.
+// Keep supported sentences when the model can answer only part of a question.
+function unsupported(sentence) {
+  // A source filename cannot be a class name in the indexed languages.
+  if (/\b[\w-]+\.(?:py|[cm]?[jt]sx?)[`'"]? class\b/i.test(sentence))
+    return true;
+  return [
+    /^INSUFFICIENT\b/i,
+    /\b(?:insufficient|not enough|no(?: relevant| direct| clear| specific)?)\s+(?:evidence|information|context|details?)\b/i,
+    /\b(?:evidence|information|context) (?:is |was )?(?:insufficient|lacking|missing|not (?:enough|available|provided))\b/i,
+    /\b(?:cannot|can't|couldn't|unable to) (?:be )?(?:determine[ds]?|answer(?:ed)?|confirm(?:ed)?|infer(?:red)?|find|tell|identify|identified|establish(?:ed)?)\b/i,
+    /\b(?:excerpts?|sources?|snippets?|context|provided code|repository|files?)\b.{0,60}\b(?:do not|does not|don't|doesn't|never) (?:explicitly )?(?:mention|specify|show|contain|provide|include|describe|indicate|cover)\b/i,
+    /\b(?:not (?:mentioned|specified|shown|covered|provided|found|described) in|no mention of)\b/i,
+  ].some((pattern) => pattern.test(sentence));
+}
+
+const sentenceBoundary = /(?<=[.!?])\s+(?=[A-Z`*])/;
+
+export function cleanHistory(message) {
+  const citations = JSON.parse(message.citations);
+  if (message.role !== "assistant" || !citations.length)
+    return { ...message, citations };
+  const sentences = message.content.split(sentenceBoundary);
+  if (!sentences.some(unsupported)) return { ...message, citations };
+  const content = sentences.filter((s) => !unsupported(s)).join(" ");
+  const kept = citations.filter((c) =>
+    content.includes("[" + c.source_id + "]"),
+  );
+  return {
+    ...message,
+    content: kept.length ? content : insufficient,
+    citations: kept,
+  };
+}
+
+// Expand grouped markers before checking each source number.
 function citedText(raw, sources) {
   const expanded = raw.replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g, (_, ids) =>
     ids
@@ -365,10 +412,10 @@ export function streamAnswer(
   env,
   r,
   matches,
-  query,
+  question,
   commit_sha,
   cid = 0,
-  question,
+  previousQuestion,
 ) {
   const sources = matches.slice(0, 6).map((m, i) => ({
     ...m,
@@ -388,37 +435,53 @@ export function streamAnswer(
           );
         try {
           send("sources", { conversation_id: cid });
-          let raw = "",
-            pending = "";
+          let answer = "";
+          function publish(sentence) {
+            if (unsupported(sentence)) return;
+            const { text, refs } = citedText(sentence.trim(), sources);
+            if (
+              !refs.length ||
+              !/[\p{L}\p{N}]/u.test(text.replace(/\[\d+\]/g, ""))
+            )
+              return;
+            const delta = (answer ? " " : "") + text;
+            answer += delta;
+            send("delta", { text: delta });
+          }
           if (sources.length) {
+            const messages = prompt(
+              question,
+              sources,
+              previousQuestion?.slice(0, 400),
+            );
+            messages[0].content +=
+              " Answer only the current question. For a single fact, give one direct sentence and stop. Do not repeat the answer or infer a class from a file path. Use previousQuestion only to resolve references, never as evidence. If no part is supported, reply exactly INSUFFICIENT without citations. Never guess. For a partially supported question, answer the supported part with citations and state separately which part is unknown without citations. Put citations before final punctuation.";
             const stream = await ai(
               env,
               "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
               {
-                messages: prompt(query, sources),
+                messages,
                 stream: true,
                 temperature: 0.1,
                 max_tokens: 512,
               },
             );
+            // A source marker or a refusal can span several model events.
+            let pending = "";
             for await (const delta of events(stream)) {
-              raw += delta;
-              const part = pending + delta;
-              pending = part.match(/\[[\d,\s]*$/)?.[0] ?? "";
-              const text = citedText(
-                part.slice(0, part.length - pending.length),
-                sources,
-              ).text;
-              if (text) send("delta", { text });
+              const sentences = (pending + delta).split(sentenceBoundary);
+              pending = sentences.pop();
+              for (const sentence of sentences) publish(sentence);
             }
+            publish(pending);
           }
-          const { text, refs } = citedText(raw, sources);
-          const answer = isGreeting(query)
-            ? "Hi! What would you like to know about this repository?"
-            : refs.length
-              ? text
-              : "There is insufficient cited repository evidence to answer this question.";
-          if (!sources.length) send("delta", { text: answer });
+          if (!answer) {
+            answer = isGreeting(question)
+              ? "Hi! What would you like to know about this repository?"
+              : insufficient;
+            send("delta", { text: answer });
+          }
+          const { refs } = references(answer, sources);
           const citations = refs.map(({ number, id }) => {
             const m = sources[number - 1];
             return {

@@ -30,7 +30,7 @@ import {
   processJob,
   scheduled,
 } from "./indexing.mjs";
-import { chat, graph, nodes, search } from "./search.mjs";
+import { chat, cleanHistory, graph, nodes, search } from "./search.mjs";
 
 async function input(req, max = 8192) {
   check(req.body, 400, "Missing request body.");
@@ -251,9 +251,8 @@ async function history(env, user, id, feedback, req) {
   return json({
     id,
     messages: messages.map((m) => ({
-      ...m,
+      ...cleanHistory(m),
       status: "complete",
-      citations: JSON.parse(m.citations),
     })),
   });
 }
