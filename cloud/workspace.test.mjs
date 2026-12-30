@@ -1125,3 +1125,30 @@ test("greetings skip retrieval and independent questions ignore stale topics", a
   );
   assert.match(chatQuery("Where is it called?", "Explain Session"), /Session/);
 });
+
+test("overview starts with README and grouped references link each valid source", async (t) => {
+  const { env, api, call, login, drain } = fixture();
+  t.mock.method(globalThis, "fetch", api);
+  const cookie = await login("alice");
+  await call("/repos", cookie, "POST", {
+    url: "https://github.com/test/private",
+  });
+  await drain();
+  const original = env.AI.run;
+  env.AI.run = async (model, body) =>
+    model.includes("bge")
+      ? original(model, body)
+      : new Response(
+          'data: {"response":"Project [1,"}\n\ndata: {"response":" 2,99]."}\n\ndata: [DONE]\n\n',
+        ).body;
+  const response = await call("/repos/1/chat/stream", cookie, "POST", {
+    question: "What does this project do?",
+  });
+  const stream = await response.text();
+  const done = JSON.parse(stream.split("event: done\ndata: ")[1]);
+  assert.equal(done.answer, "Project [1][2].");
+  assert.equal(done.citations.length, 2);
+  assert.equal(done.citations[0].file_path, "README.md");
+  assert.notEqual(done.citations[1].file_path, "README.md");
+  assert.doesNotMatch(stream, /99/);
+});

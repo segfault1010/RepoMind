@@ -123,6 +123,8 @@ export const nodes = (env, r) =>
     r.active,
     "",
   );
+const fields =
+  "SELECT c.id chunk_id,file_id,path,symbol_name,symbol_type,start_line,end_line,c.content FROM chunks c JOIN files f ON f.id=c.file_id WHERE f.run=?";
 export async function search(
   env,
   r,
@@ -223,8 +225,6 @@ export async function search(
     .sort((a, b) => scores.get(b) - scores.get(a))
     .slice(0, 20);
   if (!ids.length) return [];
-  const fields =
-    "SELECT c.id chunk_id,file_id,path,symbol_name,symbol_type,start_line,end_line,c.content FROM chunks c JOIN files f ON f.id=c.file_id WHERE f.run=?";
   const matches = await rows(
     env,
     fields + " AND c.id IN (SELECT value FROM json_each(?))",
@@ -302,9 +302,35 @@ export async function chat(env, r, body) {
       ).first()
     : null;
   const query = chatQuery(question, prev?.content);
-  const matches = isGreeting(question)
+  let matches = isGreeting(question)
     ? []
     : await search(env, r, { query, mode: body.mode });
+  // Broad questions often rank individual features over the project description.
+  const topic = question
+    .trim()
+    .toLowerCase()
+    .replace(/[?.!]+$/, "")
+    .replace(/\b(?:this|the) (?:repo|repository|project)\b/, "this project");
+  if (
+    [
+      "what does this project do",
+      "what is this project",
+      "what is this project about",
+      "summarize this project",
+      "describe this project",
+      "where should i start reading",
+    ].includes(topic)
+  ) {
+    const intro = await rows(
+      env,
+      fields + " AND lower(f.path)='readme.md' ORDER BY c.start_char LIMIT 2",
+      r.active,
+    );
+    matches = [
+      ...intro,
+      ...matches.filter((m) => !intro.some((i) => i.chunk_id === m.chunk_id)),
+    ];
+  }
   const { commit_sha } = await sql(
     env,
     "SELECT commit_sha FROM runs WHERE id=?",
@@ -321,6 +347,18 @@ export async function chat(env, r, body) {
       ).first()
     ).id;
   return streamAnswer(env, r, matches, query, commit_sha, cid, question);
+}
+
+// Expand grouped markers before checking each source number, including when
+// a group spans multiple stream events.
+function citedText(raw, sources) {
+  const expanded = raw.replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g, (_, ids) =>
+    ids
+      .split(",")
+      .map((id) => "[" + id.trim() + "]")
+      .join(""),
+  );
+  return references(expanded, sources);
 }
 
 export function streamAnswer(
@@ -366,15 +404,15 @@ export function streamAnswer(
             for await (const delta of events(stream)) {
               raw += delta;
               const part = pending + delta;
-              pending = part.match(/\[\d*$/)?.[0] ?? "";
-              const text = references(
+              pending = part.match(/\[[\d,\s]*$/)?.[0] ?? "";
+              const text = citedText(
                 part.slice(0, part.length - pending.length),
                 sources,
               ).text;
               if (text) send("delta", { text });
             }
           }
-          const { text, refs } = references(raw, sources);
+          const { text, refs } = citedText(raw, sources);
           const answer = isGreeting(query)
             ? "Hi! What would you like to know about this repository?"
             : refs.length
