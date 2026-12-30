@@ -678,3 +678,26 @@ test("closing chat preserves a draft and a pending answer", async ({
   await button(page, "Ask AI").click();
   await expect(page.locator(".citation")).toBeVisible();
 });
+
+test("sync dismisses the previous duplicate import warning", async ({
+  page,
+}) => {
+  await button(page, "Repositories").click();
+  await page.route("**/api/v1/repos", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 409,
+          json: { detail: "Already imported. Use Sync to refresh." },
+        })
+      : route.fallback(),
+  );
+  await page.route("**/repos/7/sync", (route) => route.fulfill({ json: {} }));
+  await page
+    .getByLabel("GitHub repository URL")
+    .fill("https://github.com/test/example");
+  await button(page, "Import repository").click();
+  const warning = page.getByText("Already imported. Use Sync to refresh.");
+  await expect(warning).toBeVisible();
+  await button(page, "Sync").click();
+  await expect(warning).toBeHidden();
+});

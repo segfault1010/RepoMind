@@ -4,6 +4,44 @@ import { embedding } from "./indexing.mjs";
 import { prompt, references } from "../frontend/demo/runtime/grounding.mjs";
 import { events } from "../public-worker/src/index.mjs";
 
+// Kosaraju's algorithm groups mutually reachable files across the snapshot.
+// The file picker needs every group, even when focus is outside a cycle.
+function circularGroups(out, incoming) {
+  const seen = new Set(),
+    order = [],
+    groups = [];
+  function visit(id, edges, result) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    for (const next of edges.get(id) || []) visit(next, edges, result);
+    result.push(id);
+  }
+  for (const id of out.keys()) visit(id, out, order);
+  seen.clear();
+  for (const id of order.reverse()) {
+    const group = [];
+    visit(id, incoming, group);
+    if (group.length > 1) groups.push(group);
+  }
+  return groups;
+}
+
+const extensions = [
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+];
+const suffixes = [
+  "",
+  ...extensions,
+  ...extensions.map((ext) => "/index" + ext),
+];
+
 export function graph(files, focus) {
   const paths = new Map(files.map((f) => [f.path, f.id]));
   const out = new Map(),
@@ -13,6 +51,8 @@ export function graph(files, focus) {
     for (let name of JSON.parse(f.imports || "[]")) {
       let parts = f.path.split("/").slice(0, -1);
       const python = f.language === "python";
+      if (!python && (f.language === "markdown" || !/^\.{1,2}\//.test(name)))
+        continue;
       const absolute = python && !name.startsWith(".");
       if (python) {
         const dots = name.match(/^[.]+/)?.[0].length || 0;
@@ -38,23 +78,21 @@ export function graph(files, focus) {
         }
         continue;
       }
-      for (const suffix of [
-        "",
-        ".js",
-        ".jsx",
-        ".mjs",
-        ".ts",
-        ".tsx",
-        "/index.ts",
-        "/index.js",
-        "/index.tsx",
-      ]) {
-        const id = paths.get(base + suffix);
-        if (id && id !== f.id) {
-          links.add(id);
-          break;
+      let id = paths.get(base);
+      if (!id) {
+        const emitted = base.match(/\.(?:js|jsx|mjs|cjs)$/)?.[0];
+        const candidates = emitted
+          ? (emitted === ".js"
+              ? [".ts", ".tsx"]
+              : [emitted.replace("j", "t")]
+            ).map((ext) => base.slice(0, -emitted.length) + ext)
+          : suffixes.map((suffix) => base + suffix);
+        for (const path of candidates) {
+          id = paths.get(path);
+          if (id) break;
         }
       }
+      if (id && id !== f.id) links.add(id);
     }
     out.set(f.id, [...links]);
     for (const id of links) {
@@ -69,14 +107,12 @@ export function graph(files, focus) {
     return [...seen];
   }
   const impacted = reach(focus, incoming);
-  const forward = new Set(reach(focus, out));
-  const cycle = impacted.filter((id) => forward.has(id));
   return {
     nodes: files.map(({ id, path, language }) => ({ id, path, language })),
     dependencies: out.get(focus) || [],
     dependents: incoming.get(focus) || [],
     impact: impacted,
-    cycles: cycle.length ? [[focus, ...cycle]] : [],
+    cycles: circularGroups(out, incoming),
     incoming,
   };
 }
@@ -228,6 +264,17 @@ export async function search(
     10,
   );
 }
+const greeting = /^(?:hi|hello|hey)(?:\s+there)?[\s!.,?👋️]*$/iu;
+export const isGreeting = (text) => greeting.test(text.trim());
+
+export function chatQuery(question, previous) {
+  const followUp =
+    /\b(it|its|they|them|their|that|those|these|the same)\b|^(and|also|what about|how about|where else|explain further)\b|^why\W*$/i;
+  return previous && !isGreeting(previous) && followUp.test(question.trim())
+    ? previous.slice(0, 400) + "\nFollow-up: " + question
+    : question;
+}
+
 export async function chat(env, r, body) {
   const { question, conversation_id: id } = body;
   check(
@@ -254,10 +301,10 @@ export async function chat(env, r, body) {
         id,
       ).first()
     : null;
-  const query = prev
-    ? prev.content.slice(0, 400) + "\nFollow-up: " + question
-    : question;
-  const matches = await search(env, r, { query, mode: body.mode });
+  const query = chatQuery(question, prev?.content);
+  const matches = isGreeting(question)
+    ? []
+    : await search(env, r, { query, mode: body.mode });
   const { commit_sha } = await sql(
     env,
     "SELECT commit_sha FROM runs WHERE id=?",
@@ -328,9 +375,12 @@ export function streamAnswer(
             }
           }
           const { text, refs } = references(raw, sources);
-          const answer = refs.length
-            ? text
-            : "There is insufficient cited repository evidence to answer this question.";
+          const answer = isGreeting(query)
+            ? "Hi! What would you like to know about this repository?"
+            : refs.length
+              ? text
+              : "There is insufficient cited repository evidence to answer this question.";
+          if (!sources.length) send("delta", { text: answer });
           const citations = refs.map(({ number, id }) => {
             const m = sources[number - 1];
             return {

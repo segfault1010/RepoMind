@@ -190,6 +190,13 @@ test("authenticated private import, search, citations, history, sync and deletio
   const get = async (path) => (await call("/repos/1/" + path, alice)).json();
   const post = (path, data) => call("/repos/1/" + path, alice, "POST", data);
   assert.equal((await call("/repos")).status, 401);
+  state.revoked = true;
+  const denied = await call("/repos", alice, "POST", {
+    url: "https://github.com/test/private",
+  });
+  assert.equal(denied.status, 404);
+  assert.match((await denied.json()).detail, /Manage GitHub access/);
+  state.revoked = false;
   assert.equal(
     (
       await call(
@@ -241,7 +248,13 @@ test("authenticated private import, search, citations, history, sync and deletio
   ).text();
   assert.match(result, /event: done/);
   assert.doesNotMatch(result, /\[99\]/);
+  const greeting = await (
+    await post("chat/stream", { question: "hi", conversation_id: 1 })
+  ).text();
+  assert.match(greeting, /Hi!/);
+  assert.match(greeting, /"citations":\[\]/);
   const conversation = await (await call("/conversations/1", alice)).json();
+  assert.match(conversation.messages[3].content, /Hi!/);
   const citation = conversation.messages[1].citations[0];
   assert.equal(citation.commit_sha, "a".repeat(40));
   assert.equal(
@@ -1062,4 +1075,53 @@ test("guest requests use only pinned public assets, with no account or database"
   assert.equal((await deployed(search)).status, 429);
   env.ORIGIN = origin;
   assert.equal((await post(search, { query: "x" })).status, 429);
+});
+
+test("graph reports all cycles even when the selected file is isolated", () => {
+  const files = ["README.md", "a.ts", "b.ts", "lib/index.mjs", "c.tsx"].map(
+    (path, i) => ({
+      id: i + 1,
+      path,
+      language: i ? "typescript" : "markdown",
+      imports: imports(
+        [
+          "",
+          "import './b.js'",
+          "export * from './a'",
+          "require('../c')",
+          "import('./lib')",
+        ][i],
+      ),
+    }),
+  );
+  const view = graph(files, 1);
+  assert.deepEqual(view.cycles.map((group) => group.sort()).sort(), [
+    [2, 3],
+    [4, 5],
+  ]);
+  assert.deepEqual(view.impact, []);
+  assert.deepEqual(graph(files, 2).dependents, [3]);
+  assert.deepEqual(graph(files, 2).impact, [3]);
+});
+
+test("greetings skip retrieval and independent questions ignore stale topics", async () => {
+  const { guest } = await import("./guest.mjs");
+  const { chatQuery } = await import("./search.mjs");
+  const response = await guest({}, "requests", "chat/stream", {
+    question: " Hi there! 👋 ",
+    previous: "Explain Session",
+  });
+  const data = await response.text();
+  assert.match(data, /event: done/);
+  assert.match(data, /Hi!/);
+  assert.match(data, /"citations":\[\]/);
+  assert.equal(
+    chatQuery("Hi, explain login", "Explain Session"),
+    "Hi, explain login",
+  );
+  assert.equal(
+    chatQuery("What does this project do?", "hi"),
+    "What does this project do?",
+  );
+  assert.match(chatQuery("Where is it called?", "Explain Session"), /Session/);
 });

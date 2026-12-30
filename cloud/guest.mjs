@@ -1,7 +1,7 @@
 import { check, json } from "./auth.mjs";
 import { ai } from "./limits.mjs";
 import { embedding } from "./indexing.mjs";
-import { streamAnswer } from "./search.mjs";
+import { chatQuery, isGreeting, streamAnswer } from "./search.mjs";
 import { rank } from "../frontend/demo/runtime/search.mjs";
 
 function lexical(rows, query) {
@@ -42,8 +42,9 @@ export async function guest(env, slug, action, body) {
     422,
     "Unknown retrieval mode.",
   );
-  if (chat && typeof body.previous === "string" && body.previous)
-    query = body.previous.slice(0, 400) + "\nFollow-up: " + query;
+  if (chat && isGreeting(query)) return streamAnswer(env, null, [], query);
+  if (chat && typeof body.previous === "string")
+    query = chatQuery(query, body.previous);
   async function asset(file) {
     const response = await env.EXAMPLES.fetch(
       "https://examples.invalid/" + slug + "/" + file,

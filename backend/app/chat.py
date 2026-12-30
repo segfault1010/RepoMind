@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -37,6 +38,17 @@ from .repositories import (
 router = APIRouter(prefix="/api/v1", tags=["chat"])
 
 
+GREETING = "Hi! What would you like to know about this repository?"
+
+
+def is_greeting(text: str) -> bool:
+    return bool(
+        re.fullmatch(
+            r"(?:hi|hello|hey)(?:\s+there)?[\s!.,?👋️]*", text.strip(), re.IGNORECASE
+        )
+    )
+
+
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     mode: retrieval.Mode = "semantic"
@@ -52,6 +64,7 @@ class Turn:
     repo_url: str
     prompt: str
     sources: list[rag.Source]
+    greeting: bool = False
     completed: bool = False
 
 
@@ -91,22 +104,31 @@ def prepare(db: DB, id: RepoId, data: Question):
     else:
         chat = Conversation(repository_id=id, title=data.question[:100])
 
-    query = rag.rewrite(data.question, history)
-    try:
-        rows, _ = search_snapshot(
-            db, id, SearchRequest(query=query, mode=data.mode, top_k=8)
+    greeting = is_greeting(data.question)
+    if greeting:
+        prompt, sources = "", []
+    else:
+        history = [
+            h
+            for h in history
+            if h["content"] != GREETING and not is_greeting(h["content"])
+        ]
+        query = rag.rewrite(data.question, history)
+        try:
+            rows, _ = search_snapshot(
+                db, id, SearchRequest(query=query, mode=data.mode, top_k=8)
+            )
+        except HTTPException as exc:
+            if exc.status_code != 422 or query == data.question:
+                raise
+            rows, _ = search_snapshot(
+                db, id, SearchRequest(query=data.question, mode=data.mode, top_k=8)
+            )
+        prompt, sources = rag.prompt(
+            data.question,
+            history,
+            [Match.model_validate(row, from_attributes=True) for row in rows],
         )
-    except HTTPException as exc:
-        if exc.status_code != 422 or query == data.question:
-            raise
-        rows, _ = search_snapshot(
-            db, id, SearchRequest(query=data.question, mode=data.mode, top_k=8)
-        )
-    prompt, sources = rag.prompt(
-        data.question,
-        history,
-        [Match.model_validate(row, from_attributes=True) for row in rows],
-    )
     db.add(chat)
     db.flush()
     # Reserve the pair before inference. A disconnect or process exit leaves
@@ -126,7 +148,7 @@ def prepare(db: DB, id: RepoId, data: Question):
     )
     db.add_all([user, reply])
     db.flush()
-    turn = Turn(chat.id, user.id, reply.id, repo.github_url, prompt, sources)
+    turn = Turn(chat.id, user.id, reply.id, repo.github_url, prompt, sources, greeting)
     db.commit()
     try:
         yield turn
@@ -190,9 +212,11 @@ async def events(request, db, turn: Turn, provider: rag.Provider):
                     if ready:
                         yield "delta", {"text": ready}
         else:
-            text = rag.INSUFFICIENT
+            text = GREETING if turn.greeting else rag.INSUFFICIENT
             yield "delta", {"text": text}
-        answer, cited = rag.validate(text, turn.sources)
+        answer, cited = (
+            (GREETING, []) if turn.greeting else rag.validate(text, turn.sources)
+        )
         if pending and answer == rag.INSUFFICIENT:
             yield "delta", {"text": answer}
         latency = round((monotonic() - started) * 1000)

@@ -150,7 +150,14 @@ async function add(env, user, req) {
   );
   const owner = m[1].toLowerCase(),
     name = m[2].toLowerCase();
-  const info = await gh(user.token, pathFor({ owner, name }));
+  const info = await gh(user.token, pathFor({ owner, name })).catch((error) => {
+    if (error instanceof Problem && error.status === 404)
+      throw new Problem(
+        404,
+        "Check the repository URL. For a private repository, open Manage GitHub access, select the repository, save and retry.",
+      );
+    throw error;
+  });
   check(
     info.full_name?.toLowerCase() === owner + "/" + name &&
       Number.isSafeInteger(info.id) &&

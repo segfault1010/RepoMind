@@ -324,3 +324,15 @@ async def test_ollama_outage_keeps_index_usable(repo, client, monkeypatch):
     assert "private upstream" not in stream.text and "event: done" not in stream.text
     result = await client.post(repo + "/search", json={"query": "connect_database"})
     assert result.raise_for_status().json()[0]["symbol_name"] == "connect_database"
+
+
+@pytest.mark.anyio
+async def test_greeting_without_generation(repo, client, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Greetings must bypass retrieval")
+
+    monkeypatch.setattr("app.chat.search_snapshot", unexpected)
+    response = await client.post(repo + "/chat", json={"question": "Hi!"})
+    result = response.raise_for_status().json()
+    assert result["answer"].startswith("Hi!")
+    assert result["citations"] == []

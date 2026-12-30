@@ -303,3 +303,26 @@ Run the guest browser script above against both production domains and
 check the first search opens the already loaded source without a second
 file download. The script does not grant GitHub permissions or verify
 a private import.
+
+## Chat and graph regression checks
+
+A standalone greeting such as `hi`, `Hello!` or `hey there` should return a
+short welcome with no citations, including after a code question. A question
+such as `Hi, where is login defined?` still searches the repository. The
+workspace and guest demo use the last question only for likely follow-ups.
+This heuristic can miss ambiguous references. Verify technical claims against
+the linked source.
+
+The circular filter counts files in all multi-file cycles, including when
+an unrelated README is selected. Check both directions of an import and
+confirm indirect dependents appear only once under potential impact. Cloud
+graphs use static import patterns. Computed paths and project-specific aliases
+can be missing. Newly recognized dynamic imports with literal paths appear
+when the importing file is indexed again. An unchanged sync reuses its saved
+import list.
+
+During live verification, GitHub sign-in and an existing public snapshot sync
+succeeded. A new private fixture was denied before installation access was
+granted. A successful first-time private import in production remains pending
+GitHub verification. The automated cloud suite covers both denied access and
+successful private indexing with a simulated GitHub service.

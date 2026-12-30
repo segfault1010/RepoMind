@@ -88,7 +88,7 @@ export function split(content) {
 export function imports(text) {
   const found = new Set();
   for (const match of text.matchAll(
-    /(?:^\s*(?:from|import)\s+([.\w]+)|\b(?:from\s*|import\s*|require\(\s*)["']([.][^"'\n]+)["'])/gm,
+    /(?:^\s*(?:from|import)\s+([.\w]+)|\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)["']([.][^"'\n]+)["'])/gm,
   ))
     found.add(match[1] || match[2]);
   return JSON.stringify([...found].slice(0, 150));

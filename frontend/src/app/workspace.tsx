@@ -1022,6 +1022,7 @@ function Snapshot({
   authenticated,
   overview,
   enter,
+  onSync,
   repo,
   refresh,
   submit,
@@ -1031,6 +1032,7 @@ function Snapshot({
   authenticated: boolean;
   overview?: boolean;
   enter?: () => void;
+  onSync?: () => void;
   repo: Repo;
   refresh: () => void;
   submit: (url: string) => void;
@@ -1040,6 +1042,7 @@ function Snapshot({
   const [state, setState] = useState<Progress>();
   const [starting, setStarting] = useState(false);
   async function sync() {
+    onSync?.();
     setStarting(true);
     setError("");
     try {
@@ -1452,6 +1455,7 @@ function Workspace({
                 authenticated={!!login}
                 key={r.id + "-" + version}
                 overview
+                onSync={() => setImportError("")}
                 enter={() => {
                   choose(r.id);
                   overview(false);
